@@ -73,7 +73,7 @@
         ]
       },
       {
-        id: 'lapangan', name: 'Lapangan & Kelas IV', iconKey: 'lapangan', bgKey: 'lapangan',
+        id: 'lapangan', name: 'Lapangan & Kelas', iconKey: 'lapangan', bgKey: 'lapangan',
         desc: 'Siapkan kegiatan sekolah.',
         questions: [
           { id: 'l1', level: 1, speaker: 'Bima', avatarKey: 'siswa', itemIconKey: 'bendera', a: 23, b: 13,

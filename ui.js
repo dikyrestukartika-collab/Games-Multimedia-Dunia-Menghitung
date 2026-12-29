@@ -124,7 +124,38 @@
   .g-pemain{position:absolute;left:2px;bottom:22.5%;width:min(21vw,110px);height:min(25vw,132px)}
   @keyframes g-datang{from{transform:translateX(-60vw)}}
   @keyframes g-naik{to{top:8%;opacity:0}}
-  @media (orientation:landscape){.g-antre{flex-direction:row;justify-content:center;align-items:flex-end}.g-balon{max-height:100%;width:min(50vw,520px)}.g-stan .g-avatar{height:min(42vh,340px)}}`;
+  @media (orientation:landscape){.g-antre{flex-direction:row;justify-content:center;align-items:flex-end}.g-balon{max-height:100%;width:min(50vw,520px)}.g-stan .g-avatar{height:min(42vh,340px)}}
+  .g-lobi small{display:block;font-size:.5em}
+  .g-putarhp{display:none;position:fixed;inset:0;z-index:200;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#2a1608;color:#fff6e5;text-align:center;font-size:1.3em}
+  .g-putarhp b{font-size:3em}
+  @media (orientation:portrait){.g-putarhp{display:flex}}
+  .g-lembar{padding-top:6px}
+  .g-hitung .g-simpan input{width:80%;height:24px;background:#ffe0a3;border:2px dashed #e08a1e;font-size:.7em}
+  .g-hitung .g-simpan td{height:auto}
+  @media (orientation:landscape) and (max-height:600px){
+    #hud.g{padding:4px;gap:6px}#hud .g-gir{min-height:40px;min-width:40px}
+    .g-menu{flex-direction:row;top:58px}
+    .g-layar .g-sapa{right:182px;bottom:24px}
+    .g-layar .g-masuk{bottom:96px}
+    .g-layar .g-keluar{top:58px}
+    .g-lobi h1{top:58px;font-size:1.6em}.g-lobi div{bottom:10px}
+    .g-modal>.g-layar{width:min(100%,680px)}.g-pilih{grid-template-columns:repeat(4,1fr)}.g-pilih div{height:70px}
+    .g-stan{font-size:14px}.g-stan::before{height:18%}
+    .g-antre{top:56px;bottom:18%}
+    .g-balon{width:min(44vw,420px);padding:6px 10px}.g-balon p{margin:4px 0}.g-pesanan{font-size:1.3em}
+    .g-stan .g-avatar{height:min(40vh,200px)}
+    .g-pemain,.g-penghuni,.g-tunggu{bottom:18%}.g-pemain,.g-penghuni{height:30vh;width:12vw}
+    .g-aksi{bottom:2px}
+    .g-lembar{font-size:14px}
+    .g-hitung{--s:clamp(24px,calc((100vh - 170px) / 8),44px);border-spacing:3px}
+    .g-hitung td,.g-hitung input{width:calc(var(--s) * 1.4);height:var(--s);font-size:calc(var(--s) * .55)}
+    .g-hitung .g-simpan input{height:calc(var(--s) * .7)}
+    .g-hitung .garis td{height:3px}.g-hitung .garis td.op{width:28px}
+    [data-step="3"]{scroll-margin-top:4px;margin-top:4px;padding:4px}
+    [data-step="3"] .g-opsi{display:flex;gap:12px;align-items:center;justify-content:center}
+    [data-step="3"] table{margin:0}
+    .g-layar [data-step="3"] .g-opsi>button{flex:0 0 150px;width:150px}
+  }`;
 
   const $ = (s, el = document) => el.querySelector(s);
   const buat = (tag, kelas, html = '') => { const e = document.createElement(tag); e.className = kelas; e.innerHTML = html; return e; };
@@ -152,6 +183,10 @@
     if (nama.length > 20 || !/^[a-zà-ÿ .'-]+$/i.test(nama) || (nama.match(/[a-zà-ÿ]/gi) || []).length < 2) return 'Nama cukup pakai huruf ya, paling banyak 20.';
     return '';
   };
+  const cekSekolah = n => n.length < 3 ? 'Tulis nama sekolahmu, ya.' : adaKataKasar(n) ? 'Ups, kata itu kurang sopan.'
+    : n.length > 40 || !/^[a-zà-ÿ0-9 .'-]+$/i.test(n) ? 'Nama sekolah pakai huruf dan angka, paling banyak 40.' : '';
+  let sekolah = baca('playerSchool') || '';
+  if (cekSekolah(sekolah)) sekolah = 'SD Negeri Wonosari';
   let namaSiswa = '', modalNama = null;
   const KARAKTER = [
     ['siswa', 'Siswa', 'Seragam merah-putih dan tas.'], ['guru', 'Guru', 'Seragam batik, membawa buku.'],
@@ -199,19 +234,21 @@
   }
   const kunci = ya => ['#app', '#hud'].forEach(q => { const e = $(q); if (e) e.inert = ya; });
   function mintaNama() {
-    const m = modalNama = modal('<h2>Siapa namamu?</h2><input maxlength="30" autocomplete="off" aria-label="Nama siswa" placeholder="Nama siswa"><p class="g-pesan err" role="alert"></p>', 'g-wajib');
+    const m = modalNama = modal('<h2>Siapa namamu?</h2><input maxlength="30" autocomplete="off" aria-label="Nama siswa" placeholder="Nama siswa"><h3>Nama Sekolah / SD</h3><input class="g-sd" maxlength="40" aria-label="Nama Sekolah / SD"><p class="g-pesan err" role="alert"></p>', 'g-wajib');
     const isian = $('input', m), lama = baca('jwc_nama') || '';
     if (!cekNama(lama)) isian.value = lama;
+    const sd = $('.g-sd', m); sd.value = sekolah;
     kunci(true);
     const kirim = () => {
-      const nama = isian.value.trim().replace(/\s+/g, ' '), salah = cekNama(nama);
+      const nama = isian.value.trim().replace(/\s+/g, ' '), sdBaru = sd.value.trim().replace(/\s+/g, ' '), salah = cekNama(nama) || cekSekolah(sdBaru);
       if (salah) { $('.g-pesan', m).textContent = salah; suara('wrong'); return; }
       namaSiswa = nama; simpan('jwc_nama', nama);
+      sekolah = sdBaru; simpan('playerSchool', sekolah); W?.setSekolah(sekolah);
       const chip = $('.g-nama'); if (chip) chip.textContent = '👤 ' + nama;
       simpan('playerName', nama); pilihKarakter(m);
     };
     $('.g-papan', m).append(tombol('Lanjut', kirim));
-    isian.onkeydown = e => { if (e.key === 'Enter') kirim(); };
+    sd.onkeydown = isian.onkeydown = e => { if (e.key === 'Enter') kirim(); };
     isian.focus();
   }
   // langkah 2 di overlay yang sama; tidak bisa dilewati
@@ -287,6 +324,7 @@
     let hud = $('#hud'); if (!hud) { hud = buat('header', ''); hud.id = 'hud'; bg.after(hud); }
     hud.className = 'g';
     let app = $('#app'); if (!app) { app = buat('main', ''); app.id = 'app'; document.body.append(app); }
+    document.body.append(buat('div', 'g-putarhp', '<b>📱🔄</b><p>Putar HP ke mode mendatar (Landscape) untuk bermain</p>'));
     app.innerHTML = ID.map(i => `<section class="g-layar" id="g-${i}" hidden></section>`).join('');
     terapkan(); isiHUD(0, 0); mintaNama(); siapkan3D();
   }
@@ -301,7 +339,7 @@
     warung: { nama: 'Warung Cilik', meja: 'Mesin Kasir', buka: 'Hitung Pesanan', lanjut: 'Pembeli berikutnya' },
     kantin: { nama: 'Kantin Sehat', meja: 'Mesin Kasir', buka: 'Hitung Pesanan', lanjut: 'Pembeli berikutnya' },
     perpustakaan: { nama: 'Perpustakaan', meja: 'Meja Pustaka', buka: 'Bantu Hitung Buku', lanjut: 'Permintaan berikutnya', warga: 'siswi', ikon: '📚' },
-    lapangan: { nama: 'Kelas IV', meja: 'Papan Tulis Kelas IV', buka: 'Kerjakan Soal Cerita', lanjut: 'Soal berikutnya', warga: 'guru', ikon: '📖' }
+    lapangan: { nama: 'Kelas', meja: 'Papan Tulis Kelas', buka: 'Kerjakan Soal Cerita', lanjut: 'Soal berikutnya', warga: 'guru', ikon: '📖' }
   };
   // ---- Pembersih scene & loading ----
   let sedangMuat = false, petaArgs = null, scene = new AbortController();
@@ -340,7 +378,7 @@
     const t = { x: P.x, y: P.y - 90 };
     if (lobi) {
       jamLobi += SET.efek === 'mati' ? 0 : dt; zum = 1.25;
-      cam = { x: t.x + Math.sin(jamLobi * .25) * 140, y: t.y + Math.cos(jamLobi * .25) * 70 };
+      cam = { x: t.x + Math.sin(jamLobi * .045) * 140, y: t.y + Math.cos(jamLobi * .045) * 70 };
     } else if (sinema >= 0) {
       sinema += dt;
       const n = Math.min(1, sinema), e = n * n * (3 - 2 * n), g = d.spots.gerbang || { x: d.W / 2, y: 150 };
@@ -466,7 +504,7 @@
     (window.THREE ? Promise.resolve() : skrip('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'))
       .then(() => window.WORLD3D || skrip('world3d.js')).then(() => {
         const wadah = buat('div', ''); wadah.id = 'g3d'; $('#gbg').after(wadah);
-        W = window.WORLD3D.init(wadah, { avatar: avatarPemain, settings: SET });
+        W = window.WORLD3D.init(wadah, { avatar: avatarPemain, settings: SET, sekolah });
         if (!W) return wadah.remove();
         W.onDekat = p => {
           if (!dunia) return;
@@ -484,7 +522,7 @@
     const tampil = id === 'map' || id === 'menu';
     document.body.classList.toggle('g-tiga', tampil);
     if (!tampil) return W.pause();
-    W.resume(); W.setMode(id === 'menu' ? 'lobi' : 'main'); W.setAvatar(avatarPemain);
+    W.resume(); W.setMode(id === 'menu' ? 'lobi' : 'main'); W.setAvatar(avatarPemain); W.setSekolah(sekolah);
     if (dunia) W.tandai(Object.fromEntries(dunia.tanda.map(([el, z]) => [z, el.textContent])));
   }
   function jalan3D() {
@@ -586,7 +624,7 @@
       const ke = (nama, tujuan) => () => aksi[nama] ? aksi[nama]() : UI.showScreen(tujuan);
       if (id === 'menu') {
         const el = layar(id);
-        el.innerHTML = '<div class="g-lobi"><h1>Juragan Warung Cilik</h1><div></div></div>';
+        el.innerHTML = '<div class="g-lobi"><h1>Juragan Warung Cilik<small></small></h1><div></div></div>';
         const mulai = () => {
           ke('onStart', 'map')();
           if (!dunia) return;
@@ -597,6 +635,7 @@
           const s = buat('div', 'g-sambut'); s.textContent = `Selamat Datang, ${namaSiswa}!`;
           document.body.append(s); nanti(() => s.remove(), 2300);
         };
+        $('.g-lobi small', el).textContent = sekolah;
         $('.g-lobi div', el).append(tombol('Mulai bermain', mulai), tombol('Cara bermain', ke('onGuide', 'guide')));
       }
       if (id === 'guide') {
@@ -678,7 +717,7 @@
         ['Diketahui dan ditanyakan', 'Kalimat matematika', 'Papan hitung bersusun'].map((judul, i) =>
           `<fieldset class="g-papan" data-step="${i + 1}"><legend class="g-chip">${i + 1}. ${judul}</legend><div class="g-opsi"></div><p class="g-pesan" role="status"></p></fieldset>`).join('') + '</div>';
       const lembar = $('.g-lembar', el);
-      const hitung = tombol(R.buka, () => { lembar.hidden = false; lembar.scrollTop = 0; });
+      const hitung = tombol(R.buka, () => { lembar.style.top = $('#hud').getBoundingClientRect().bottom + 'px'; lembar.hidden = false; lembar.scrollTop = 0; });
       hitung.className = 'g-buka';
       const keluar = tombol('Keluar ke Halaman', () => { const kembali = cb.onBack; muat('Halaman Sekolah', () => kembali ? kembali() : UI.showScreen('map')); });
       keluar.className = 'g-keluar';
@@ -712,6 +751,7 @@
         : `<input inputmode="numeric" maxlength="1" autocomplete="off" data-k="${k}" aria-label="${label}, ${['satuan', 'puluhan', 'ratusan', 'ribuan'][k]}">`}</td>`).join('')}</tr>`;
       const garis = op => `<tr class="garis"><td colspan="${n}"></td><td class="op"><span>${op}</span></td></tr>`;
       const t = buat('table', 'g-hitung', `<tr>${kolom.map(k => `<th class="k${k}">${['Satuan', 'Puluhan', 'Ratusan', 'Ribuan'][k]}</th>`).join('')}</tr>` +
+        `<tr class="g-simpan">${kolom.map(k => `<td>${k ? `<input inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Simpanan ${['', 'puluhan', 'ratusan', 'ribuan'][k]}">` : ''}</td>`).join('')}<td><small>Simpan</small></td></tr>` +
         angka(a) + angka(b) + garis('×') + isian('baris1', 'Baris pertama') +
         (b >= 10 ? isian('baris2', 'Baris kedua', true) + garis('+') + isian('hasil', 'Hasil') : ''));
       t.addEventListener('input', e => {
@@ -731,6 +771,7 @@
       const f = $(`[data-step="${stepNum}"]`, layar('play'));
       if (!f) return;
       f.disabled = status !== 'active';
+      if (stepNum === 3 && status === 'active') nanti(() => f.scrollIntoView({ block: 'start' }), 100);
       f.style.opacity = status === 'locked' ? .45 : 1;
       const pesan = $('.g-pesan', f);
       pesan.textContent = feedbackText || (status === 'solved' ? 'Hebat, jawabanmu benar!' : '');
@@ -758,7 +799,7 @@
       const { coins = 0, stars = 0, totalStars = 0, storyPct = 0, mathPct = 0 } = stats;
       const bar = (nama, v) => `<p>${nama}: <b>${Math.round(v)}%</b><br><progress max="100" value="${v}" style="width:90%;height:22px"></progress></p>`;
       const el = layar('report');
-      el.innerHTML = `<div class="g-papan"><h2>Rapor harian</h2><p>👤 <b>${namaSiswa}</b></p><p>🪙 ${coins} koin<br>⭐ ${stars}${totalStars ? ' dari ' + totalStars : ''} bintang</p>${bar('Pemahaman cerita', storyPct)}${bar('Ketelitian hitung bersusun', mathPct)}</div>`;
+      el.innerHTML = `<div class="g-papan"><h2>Rapor harian</h2><p>🏫 ${sekolah}<br>👤 <b>${namaSiswa}</b></p><p>🪙 ${coins} koin<br>⭐ ${stars}${totalStars ? ' dari ' + totalStars : ''} bintang</p>${bar('Pemahaman cerita', storyPct)}${bar('Ketelitian hitung bersusun', mathPct)}</div>`;
       el.firstChild.append(tombol('Ke peta sekolah', () => aksi.onMap ? aksi.onMap() : UI.showScreen('map')),
         tombol('Main dari awal', () => aksi.onReset ? aksi.onReset() : UI.showScreen('menu')));
       UI.showScreen('report');

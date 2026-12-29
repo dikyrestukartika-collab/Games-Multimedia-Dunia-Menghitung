@@ -1,6 +1,6 @@
 # CHECKPOINT: Juragan Warung Cilik (SD Negeri Wonosari)
 
-## Status: v4.0 Tahap 2 — Dunia 3D tersambung, siap uji
+## Status: v4.1 — Siap Uji Landscape
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -137,3 +137,11 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - 3D: lobi orbit, sinematik, joystick/Lari/Lompat, geser layar = putar kamera, 4 NPC + Sapa, pintu -> Counter Simulator (2D), pengaturan resolusi/Ultra.
 - `background.js` dan `art.js` masih dipakai (counter, pilih karakter, cadangan 2D).
 - [ ] Uji HP Android dengan `index.html`, `data.js`, `background.js` asli.
+
+## v4.1 (patch `ui.js`, `world3d.js`, `data.js`)
+- `playerSchool` (default SD Negeri Wonosari, difilter): gerbang 3D, lobi, rapor.
+- Label "Kelas". Overlay potret; tata letak landscape pendek (maks tinggi 600px).
+- Baris "Simpan" di papan bersusun (tidak dinilai). Orbit lobi 0.02 rad/dtk.
+- Tekstur `CanvasTexture`; NPC berkeliling dan mengobrol berpasangan.
+- [ ] Cek teks "Kelas IV"/nama SD di `background.js` (cadangan 2D + counter) dan `index.html` (tidak dilampirkan).
+- [ ] Uji HP Android landscape dengan file asli.

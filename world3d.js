@@ -27,20 +27,39 @@
   const balok = (w, h, d, c, x, y, z, p) => mesh(new T.BoxGeometry(w, h, d), c, x, y, z, p);
   const faset = g => { const n = g.toNonIndexed(); n.computeVertexNormals(); g.dispose(); return n; };
 
+  // tekstur prosedural 128px: bintik, helai rumput, bata, paving
+  function tekstur(jenis, dasar, rx, ry) {
+    const kunciT = jenis + dasar + rx + ry; if (mat[kunciT]) return mat[kunciT];
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const k = c.getContext('2d'); k.fillStyle = '#' + dasar.toString(16).padStart(6, '0'); k.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 450; i++) {
+      k.fillStyle = i % 2 ? 'rgba(255,255,230,.18)' : 'rgba(30,60,10,.16)';
+      k.fillRect((i * 73) % 128, (i * 151 + (i >> 3) * 7) % 128, 2, jenis === 'rumput' ? 7 : 2);
+    }
+    if (jenis === 'bata' || jenis === 'paving') {
+      k.fillStyle = 'rgba(90,60,40,.22)';
+      for (let y = 0; y < 128; y += 32) { k.fillRect(0, y, 128, 2); for (let x = y % 64 ? 32 : 0; x < 128; x += 64) k.fillRect(x, y, 2, 32); }
+    }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4;
+    return mat[kunciT] = new T.MeshToonMaterial({ map: t });
+  }
+
+  const gerbang = [];
   function papan(teks, w, x, y, z, ry = 0) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 96;
     const k = c.getContext('2d');
     k.fillStyle = '#4a2c16'; k.fillRect(0, 0, 512, 96);
     k.fillStyle = '#fff6e5'; k.font = 'bold 46px sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
-    k.fillText(teks, 256, 50, 490);
-    const m = new T.Mesh(new T.PlaneGeometry(w, w * 96 / 512), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c) }));
-    m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
+    const tulis = isi => { k.fillStyle = '#4a2c16'; k.fillRect(0, 0, 512, 96); k.fillStyle = '#fff6e5'; k.fillText(isi, 256, 50, 490); if (m) m.material.map.needsUpdate = true; };
+    let m = null; tulis(teks);
+    m = new T.Mesh(new T.PlaneGeometry(w, w * 96 / 512), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c) }));
+    m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return tulis;
   }
 
   // hadap: arah pintu (rotasi Y). Bangunan 10 x 7.
   function gedung(key, nama, x, z, hadap, warna, atap) {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = hadap; scene.add(g);
-    balok(10, 4, 7, warna, 0, 2, 0, g);
+    balok(10, 4, 7, warna, 0, 2, 0, g).material = tekstur('bata', warna, 5, 2);
     const a = mesh(faset(new T.ConeGeometry(1, 2.4, 4)), atap, 0, 5.2, 0, g);
     a.geometry.rotateY(Math.PI / 4); a.scale.set(7.8, 1, 5.6);
     balok(1.6, 2.6, .2, 0x6b3f1f, 0, 1.3, 3.55, g);
@@ -82,37 +101,39 @@
   }
 
   function gelembung(x, y, z, induk = scene) {
-    const c = document.createElement('canvas'); c.width = 384; c.height = 80;
+    const c = document.createElement('canvas'); c.width = 512; c.height = 80;
     const tx = new T.CanvasTexture(c), s = new T.Sprite(new T.SpriteMaterial({ map: tx, fog: false }));
-    s.position.set(x, y, z); s.scale.set(3.4, .71, 1); induk.add(s);
+    s.position.set(x, y, z); s.scale.set(4.5, .7, 1); induk.add(s);
     s.tulis = t => {
       if (s.teks === t) return; s.teks = t; s.visible = !!t;
-      const k = c.getContext('2d'); k.fillStyle = '#4a2c16'; k.fillRect(0, 0, 384, 80);
-      k.fillStyle = '#fff6e5'; k.fillRect(5, 5, 374, 70);
+      const k = c.getContext('2d'); k.fillStyle = '#4a2c16'; k.fillRect(0, 0, 512, 80);
+      k.fillStyle = '#fff6e5'; k.fillRect(5, 5, 502, 70);
       k.fillStyle = '#2a1608'; k.font = 'bold 36px sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
-      k.fillText(t, 192, 42, 360); tx.needsUpdate = true;
+      k.fillText(t, 256, 42, 490); tx.needsUpdate = true;
     };
     s.tulis(''); return s;
   }
-  let teman = null;
+  let teman = null, obrol = null, ke = 0;
+  const OBROLAN = [['Hai, kamu tadi makan apa?', 'Aku beli kue lapis di kantin!'], ['Hai, siapa namamu?', 'Aku Dito! Ayo main di lapangan.'], ['PR perkalian sudah?', 'Sudah dong, gampang!']];
 
   function bangun() {
     scene.background = new T.Color(0x9fdcff);
     scene.fog = new T.Fog(0x9fdcff, 45, 110);
-    balok(90, 1, 90, 0x78b957, 0, -.5, 0);
-    balok(26, .06, 30, 0xd9b77c, 0, .03, 0);        // lapangan
-    balok(4, .08, 12, 0xb9b4a8, 0, .04, 21);        // jalan gerbang
+    balok(90, 1, 90, 0x78b957, 0, -.5, 0).material = tekstur('rumput', 0x78b957, 18, 18);
+    balok(26, .06, 30, 0xd9b77c, 0, .03, 0).material = tekstur('paving', 0xd9b77c, 7, 8);
+    [[0, -13, 22, .2], [0, 13, 22, .2], [-11, 0, .2, 26], [11, 0, .2, 26], [0, 5, 22, .2]].forEach(([x, z, a, b]) => balok(a, .03, b, 0xffffff, x, .08, z));        // lapangan
+    balok(4, .08, 12, 0xb9b4a8, 0, .04, 21).material = tekstur('paving', 0xb9b4a8, 2, 6);        // jalan gerbang
     mesh(new T.CylinderGeometry(.9, 1.1, .4, 8), 0xb9b4a8, 0, .2, -4);
     mesh(new T.CylinderGeometry(.08, .1, 9, 6), 0xdddddd, 0, 4.5, -4);
     balok(2.4, .7, .06, 0xd32f2f, 1.25, 8.6, -4); balok(2.4, .7, .06, 0xffffff, 1.25, 7.9, -4);
     dinding.push({ x: 0, z: -4, w: 1, d: 1, h: 9 });
     [-4, 4].forEach(x => { balok(1.2, 5, 1.2, 0x8d5a34, x, 2.5, 26); dinding.push({ x, z: 26, w: .6, d: .6, h: 5 }); });
-    papan('SD NEGERI WONOSARI', 9, 0, 5.3, 26.1); papan('SD NEGERI WONOSARI', 9, 0, 5.3, 25.9, Math.PI);
+    gerbang.push(papan('SD NEGERI WONOSARI', 9, 0, 5.3, 26.1), papan('SD NEGERI WONOSARI', 9, 0, 5.3, 25.9, Math.PI));
     for (let x = -28; x <= 28; x += 2) if (Math.abs(x) > 4) balok(.3, 1.2, .3, 0xfff6e5, x, .6, 26);
     gedung('warung', 'WARUNG CILIK', -19, -8, Math.PI / 2, 0xffd58a, 0xd9542f);
     gedung('kantin', 'KANTIN SEHAT', 19, -8, -Math.PI / 2, 0xc8ecb0, 0x2e8b57);
     gedung('perpustakaan', 'PERPUSTAKAAN', -19, 10, Math.PI / 2, 0xbcd8f5, 0x3f62a8);
-    gedung('lapangan', 'KELAS IV', 0, -23, 0, 0xfff1d0, 0xb5452f);
+    gedung('lapangan', 'KELAS', 0, -23, 0, 0xfff1d0, 0xb5452f);
     [[-12, -20], [12, -20], [-25, 1], [23, 4], [20, 14], [-14, 21], [14, 21], [27, -20], [-27, -20]].forEach(p => pohon(...p));
     scene.add(new T.HemisphereLight(0xffffff, 0x6f8f55, .55));
     matahari = new T.DirectionalLight(0xfff0c8, .55);
@@ -123,7 +144,7 @@
     [['siswa', -5, 3, ['Ayo main!', 'Kejar aku!']], ['siswi', 5, 1, ['Seru sekali!', 'Ayo main!']],
       ['guru', 3, -17, ['Semangat belajar!', 'Rajin berhitung, ya!']], ['siswi', 12, -5, ['Jajan yuk!', 'Kuenya enak!']]].forEach(([k, x, z, kata]) => {
       const g = orang(k); g.position.set(x, 0, z); g.scale.setScalar(.85);
-      Object.assign(g, { x0: x, kata, balas: 0, gel: gelembung(0, 3.3, 0, g) }); npc.push(g);
+      Object.assign(g, { x0: x, z0: z, jeda: 3, tuju: null, kata, balas: 0, gel: gelembung(0, 3.3, 0, g) }); npc.push(g);
     });
   }
 
@@ -162,14 +183,38 @@
     npc.forEach((g, i) => {
       const jarakNpc = Math.hypot(p.x - g.position.x, p.z - g.position.z);
       if (jarakNpc < jk) { kawan = g; jk = jarakNpc; }
-      const main = i < 2 && g.balas <= 0 && g !== teman;
-      if (main) { const lamaX = g.position.x; g.position.x = g.x0 + Math.sin(waktu + i * 2) * 2; g.rotation.y = g.position.x > lamaX ? 1.57 : -1.57; }
-      else g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z);
-      ayun(g, waktu * 6 + i, main ? .5 : 0);
-      g.balas -= dt;
+      g.balas -= dt; g.jeda -= dt;
+      if (obrol && (g === obrol.a || g === obrol.b)) {
+        if (g.balas <= 0 && g !== teman) return;
+        obrol.a.gel.tulis(''); obrol.b.gel.tulis(''); obrol.a.jeda = obrol.b.jeda = 8; obrol = null;
+      }
+      let jalanNpc = false;
+      if (g === teman || g.balas > 0) g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z);
+      else {
+        if (!g.tuju) {
+          const lain = npc[(i + 1 + Math.floor(Math.random() * 3)) % 4].position;
+          g.tuju = Math.random() < .5 ? { x: lain.x, z: lain.z } : { x: g.x0 + Math.random() * 10 - 5, z: g.z0 + Math.random() * 10 - 5 };
+        }
+        const dx = g.tuju.x - g.position.x, dz = g.tuju.z - g.position.z, r = Math.hypot(dx, dz);
+        const x = g.position.x + dx / r * 1.5 * dt, z = g.position.z + dz / r * 1.5 * dt;
+        if (r < 1.5 || tabrak(x, z, 0, .5)) g.tuju = null;
+        else { g.position.x = x; g.position.z = z; g.rotation.y = Math.atan2(dx, dz); jalanNpc = true; }
+      }
+      ayun(g, waktu * 6 + i, jalanNpc ? .5 : 0);
       const giliran = Math.floor(waktu / 3) + i;
-      g.gel.tulis(g.balas > 0 ? g.balasan : giliran % 2 ? '' : g.kata[(giliran >> 1) % g.kata.length]);
+      g.gel.tulis(g.balas > 0 ? g.balasan : giliran % 4 ? '' : g.kata[(giliran >> 2) % g.kata.length]);
     });
+    if (!obrol) {
+      const siap = npc.filter(g => g.visible && g.jeda <= 0 && g.balas <= 0 && g !== teman);
+      siap.some((a, i) => siap.slice(i + 1).some(b => a.position.distanceTo(b.position) < 3 && (obrol = { a, b, t: 0, isi: OBROLAN[ke++ % OBROLAN.length] })));
+    }
+    if (obrol) {
+      const { a, b, isi } = obrol, dx = b.position.x - a.position.x, dz = b.position.z - a.position.z;
+      a.rotation.y = Math.atan2(dx, dz); b.rotation.y = Math.atan2(-dx, -dz); ayun(a, 0, 0); ayun(b, 0, 0);
+      obrol.t += dt;
+      a.gel.tulis(obrol.t < 1.5 ? isi[0] : ''); b.gel.tulis(obrol.t < 1.5 ? '' : isi[1]);
+      if (obrol.t > 3.5) { a.jeda = b.jeda = 14; a.tuju = b.tuju = null; b.gel.tulis(''); obrol = null; }
+    }
     if (mode !== 'main') kawan = null;
     if (kawan !== teman) { teman = kawan; api.onTeman?.(!!teman); }
 
@@ -182,7 +227,7 @@
     }
     let fx = p.x, fy = 1.8 + p.y * .5, fz = p.z, k = 1 - Math.exp(-7 * dt);
     if (mode === 'lobi') {
-      const a = waktu * .12;
+      const a = waktu * .02;
       tx = Math.sin(a) * 27; ty = 13; tz = Math.cos(a) * 27; fx = 0; fy = 2; fz = -3; k = 1;
     }
     const tuju = new T.Vector3(tx, ty, tz), fokus = new T.Vector3(fx, fy, fz);
@@ -219,6 +264,7 @@
       R.domElement.addEventListener('pointermove', e => { if (geser?.id === e.pointerId && mode === 'main') { yaw -= (e.clientX - geser.x) * .008; geser.x = e.clientX; } });
       R.domElement.addEventListener('pointerup', () => { geser = null; });
       addEventListener('resize', ukuran);
+      if (opsi.sekolah) api.setSekolah(opsi.sekolah);
       api.setSettings(opsi.settings || window.GAME_SETTINGS || {});
       api.resume(); return api;
     },
@@ -230,6 +276,7 @@
       Object.values(mat).forEach(m => { m.needsUpdate = true; });
       ukuran();
     },
+    setSekolah(n) { gerbang.forEach(f => f(n.toUpperCase())); },
     setAvatar(k) {
       if (!pemain) return;
       const lama = pemain; pemain = orang(k);
