@@ -1,6 +1,6 @@
 # CHECKPOINT: Juragan Warung Cilik (SD Negeri Wonosari)
 
-## Status: v4.0 Tahap 1 — Migrasi Three.js 3D TPP
+## Status: v4.0 Tahap 2 — Dunia 3D tersambung, siap uji
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -122,3 +122,18 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Belum: Tahap 2 = sambungkan `ui.js` (nama + filter, avatar, joystick, pintu -> Counter Simulator, `pause` di counter/`resume` di halaman, lobi, sinematik, pengaturan) dan tag skrip di `index.html`.
 - Belum dipakai lagi setelah Tahap 2: `background.js` (cek dulu apakah counter masih memakainya).
 - [ ] Uji HP Android asli (baru diuji di browser tiruan).
+
+## v3.4 (patch `ui.js`, `art.js`; basis v3.3, jalur 2D)
+- Layar biru: `getItemSVG` hilang dari `art.js`; kini ada ikon emoji cadangan. Jika ada `art.js` lama yang berisi ikon asli, taruh di atas blok v3.2.
+- Avatar lobi dikunci 56x68; `Keluar ke Halaman` tetap di kiri atas; meja counter cadangan.
+- Jalan 75/dtk, Lari 1.5x, `dt` maks 0.034.
+- 4 NPC bergelembung chat + tombol `Sapa 👋`.
+- Avatar: `siswa`/`siswi`, `guru`/`guru_p`, `kepsek`/`kepsek_p`, `kebersihan`/`kebersihan_p`.
+- v4.0 Tahap 1 (`world3d.js`) tetap tersimpan, belum disambungkan.
+- [ ] Uji HP Android dengan `index.html`, `data.js`, `background.js` asli.
+
+## v4.0 Tahap 2
+- `ui.js` memuat sendiri Three.js r128 + `world3d.js`; `index.html` tidak perlu diubah. Gagal dimuat/tanpa WebGL = peta 2D.
+- 3D: lobi orbit, sinematik, joystick/Lari/Lompat, geser layar = putar kamera, 4 NPC + Sapa, pintu -> Counter Simulator (2D), pengaturan resolusi/Ultra.
+- `background.js` dan `art.js` masih dipakai (counter, pilih karakter, cadangan 2D).
+- [ ] Uji HP Android dengan `index.html`, `data.js`, `background.js` asli.

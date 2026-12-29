@@ -9,7 +9,10 @@
     siswi: { baju: 0xf4f4f4, bawah: 0xc62828, jilbab: 0xf4f4f4, tas: 0x8e4fb0 },
     guru: { baju: 0x9a6b3f, bawah: 0x5d4026 },
     kepsek: { baju: 0x2d3a55, bawah: 0x222c42, topi: 0x1c1c1c },
-    kebersihan: { baju: 0x2e8b73, bawah: 0x40505a, topi: 0xf28c28, sapu: true }
+    kebersihan: { baju: 0x2e8b73, bawah: 0x40505a, topi: 0xf28c28, sapu: true },
+    guru_p: { baju: 0x9a6b3f, bawah: 0x5d4026, jilbab: 0xc9855a },
+    kepsek_p: { baju: 0x2d3a55, bawah: 0x222c42, jilbab: 0x3f5180 },
+    kebersihan_p: { baju: 0x2e8b73, bawah: 0x40505a, jilbab: 0xf28c28, sapu: true }
   };
   const mat = {}, dinding = [], pintu = [], npc = [], input = { x: 0, y: 0, lari: false };
   let el, R, scene, cam, matahari, pemain, mode = 'main', jalan = 0, raf = 0, lalu = 0;
@@ -78,6 +81,21 @@
     g.tangan[0].rotation.x = -s; g.tangan[1].rotation.x = s;
   }
 
+  function gelembung(x, y, z, induk = scene) {
+    const c = document.createElement('canvas'); c.width = 384; c.height = 80;
+    const tx = new T.CanvasTexture(c), s = new T.Sprite(new T.SpriteMaterial({ map: tx, fog: false }));
+    s.position.set(x, y, z); s.scale.set(3.4, .71, 1); induk.add(s);
+    s.tulis = t => {
+      if (s.teks === t) return; s.teks = t; s.visible = !!t;
+      const k = c.getContext('2d'); k.fillStyle = '#4a2c16'; k.fillRect(0, 0, 384, 80);
+      k.fillStyle = '#fff6e5'; k.fillRect(5, 5, 374, 70);
+      k.fillStyle = '#2a1608'; k.font = 'bold 36px sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+      k.fillText(t, 192, 42, 360); tx.needsUpdate = true;
+    };
+    s.tulis(''); return s;
+  }
+  let teman = null;
+
   function bangun() {
     scene.background = new T.Color(0x9fdcff);
     scene.fog = new T.Fog(0x9fdcff, 45, 110);
@@ -102,8 +120,10 @@
     Object.assign(matahari.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, far: 90 });
     matahari.shadow.mapSize.set(1024, 1024); matahari.shadow.bias = -.001; matahari.shadow.normalBias = .05;
     scene.add(matahari);
-    ['siswa', 'siswi', 'guru', 'siswa', 'siswi'].forEach((k, i) => {
-      const g = orang(k); g.fase = i * 1.3; g.scale.setScalar(.85); npc.push(g);
+    [['siswa', -5, 3, ['Ayo main!', 'Kejar aku!']], ['siswi', 5, 1, ['Seru sekali!', 'Ayo main!']],
+      ['guru', 3, -17, ['Semangat belajar!', 'Rajin berhitung, ya!']], ['siswi', 12, -5, ['Jajan yuk!', 'Kuenya enak!']]].forEach(([k, x, z, kata]) => {
+      const g = orang(k); g.position.set(x, 0, z); g.scale.setScalar(.85);
+      Object.assign(g, { x0: x, kata, balas: 0, gel: gelembung(0, 3.3, 0, g) }); npc.push(g);
     });
   }
 
@@ -119,12 +139,12 @@
 
   function langkah(kini) {
     raf = requestAnimationFrame(langkah);
-    const dt = Math.min(.05, (kini - lalu) / 1000 || 0); lalu = kini; waktu += dt;
+    const dt = Math.min(.034, (kini - lalu) / 1000 || 0); lalu = kini; waktu += dt;
     const p = pemain.position;
     let ax = 0, ay = 0;
     if (mode === 'main') { ax = input.x; ay = input.y; }
     const n = Math.hypot(ax, ay); if (n > 1) { ax /= n; ay /= n; }
-    const gerak = n > .08, laju = input.lari ? 9 : 5;
+    const gerak = n > .08, laju = input.lari ? 5.4 : 3.6;
     if (gerak) {
       yaw -= ax * 1.4 * dt; // kamera ikut berbelok
       const s = Math.sin(yaw), c = Math.cos(yaw);
@@ -138,11 +158,20 @@
     vy -= 22 * dt; p.y = Math.max(0, p.y + vy * dt); if (!p.y) vy = 0;
     ayun(pemain, jalan, gerak ? (input.lari ? 1 : .65) : 0);
 
+    let kawan = null, jk = 2.6;
     npc.forEach((g, i) => {
-      g.visible = i < (RES[set.grafik] < 720 ? 3 : 5);
-      const a = waktu * (.12 + i * .015) + g.fase * 1.7, r = 6 + i * 1.4;
-      g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); g.rotation.y = -a; ayun(g, waktu * 6 + i, .5);
+      const jarakNpc = Math.hypot(p.x - g.position.x, p.z - g.position.z);
+      if (jarakNpc < jk) { kawan = g; jk = jarakNpc; }
+      const main = i < 2 && g.balas <= 0 && g !== teman;
+      if (main) { const lamaX = g.position.x; g.position.x = g.x0 + Math.sin(waktu + i * 2) * 2; g.rotation.y = g.position.x > lamaX ? 1.57 : -1.57; }
+      else g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z);
+      ayun(g, waktu * 6 + i, main ? .5 : 0);
+      g.balas -= dt;
+      const giliran = Math.floor(waktu / 3) + i;
+      g.gel.tulis(g.balas > 0 ? g.balasan : giliran % 2 ? '' : g.kata[(giliran >> 1) % g.kata.length]);
     });
+    if (mode !== 'main') kawan = null;
+    if (kawan !== teman) { teman = kawan; api.onTeman?.(!!teman); }
 
     // kamera TPP: di belakang-atas punggung, mendekat bila terhalang bangunan
     let jarak = 7.5, tx, ty, tz;
@@ -207,9 +236,13 @@
       pemain.position.copy(lama.position); pemain.rotation.copy(lama.rotation);
       lama.traverse(o => o.geometry?.dispose()); scene.remove(lama);
     },
+    sapa(nama) { if (teman) { teman.balas = 3; teman.balasan = `Halo, ${nama}!`; } },
+    tandai(status) {
+      pintu.forEach(q => { if (!q.tanda) { q.tanda = gelembung(q.x, 4.6, q.z); q.tanda.scale.set(2.4, .5, 1); } q.tanda.tulis(status[q.key] || ''); });
+    },
     setInput(x, y, lari) { input.x = x; input.y = y; input.lari = !!lari; },
     lompat() { if (mode === 'main' && pemain && !pemain.position.y) vy = 7.5; },
-    setMode(m) { mode = m; api.t = 0; api.setInput(0, 0); },
+    setMode(m) { mode = m; dekat = teman = undefined; api.t = 0; api.setInput(0, 0); },
     pause() { cancelAnimationFrame(raf); raf = 0; api.setInput(0, 0); },
     resume() { if (R && !raf) { lalu = performance.now(); ukuran(); raf = requestAnimationFrame(langkah); } }
   };

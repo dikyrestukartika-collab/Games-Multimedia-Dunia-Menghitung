@@ -47,9 +47,18 @@
   body.g-ultra-nyala .g-alam i{box-shadow:0 0 8px 2px #fff3a0}
   .g-lobi h1{position:fixed;top:84px;left:12px;right:12px;margin:0;text-align:center;color:#fff6e5;text-shadow:0 3px 0 #4a2c16,0 0 14px #000a}
   .g-lobi div{position:fixed;left:0;right:0;bottom:24px;display:flex;justify-content:center;flex-wrap:wrap;z-index:5}
-  body.g-diam :is(.g-stik,.g-tombol,.g-menu,.g-masuk){display:none!important}
+  body.g-diam :is(.g-stik,.g-tombol,.g-menu,.g-masuk,.g-sapa){display:none!important}
   .g-sambut{position:fixed;left:8px;right:8px;top:24%;z-index:30;text-align:center;font-size:2em;font-weight:800;color:#fff;text-shadow:0 3px 0 #4a2c16,0 0 16px #000;pointer-events:none;animation:g-sambut 2.2s forwards}
   @keyframes g-sambut{0%{opacity:0;transform:translateY(24px) scale(.8)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
+  .g-jiwa{width:50px;height:60px;overflow:hidden}
+  .g-jiwa>svg{max-width:60px;max-height:72px}
+  body.g-lobby .g-jiwa{width:56px!important;height:68px!important}
+  .g-stan::before{content:"";position:absolute;left:0;right:0;bottom:0;height:22.5%;background:linear-gradient(#e0a96d 0 12px,#8a5530 12px)}
+  .g-layar .g-keluar{position:fixed;left:8px;top:76px;z-index:15;font-size:.8em;margin:0}
+  .g-layar .g-sapa{position:fixed;right:10px;bottom:96px;z-index:5;background:#f2b134;color:#2a1608}
+  #g3d{position:fixed;inset:0;display:none;z-index:0}
+  body.g-tiga #g3d{display:block}
+  body.g-tiga #gbg,body.g-tiga .g-dunia{display:none}
   .g-hitung .op span{display:block;height:4px;line-height:4px;font-size:1.8em}
   #hud{position:relative;z-index:12}
   .g-dunia,.g-stan{position:fixed;inset:0;overflow:hidden}
@@ -148,7 +157,7 @@
     ['siswa', 'Siswa', 'Seragam merah-putih dan tas.'], ['guru', 'Guru', 'Seragam batik, membawa buku.'],
     ['kepsek', 'Kepala Sekolah', 'Jas rapi, peci, lencana.'], ['kebersihan', 'Petugas Kebersihan', 'Rompi, topi, dan sapu.']];
   let avatarPemain = baca('playerAvatar');
-  if (!['siswa', 'siswi', 'guru', 'kepsek', 'kebersihan'].includes(avatarPemain)) avatarPemain = 'siswa';
+  if (!['siswa', 'siswi', 'guru', 'guru_p', 'kepsek', 'kepsek_p', 'kebersihan', 'kebersihan_p'].includes(avatarPemain)) avatarPemain = 'siswa';
 
   const PILIHAN = [
     ['grafik', 'Resolusi Grafik', ['360p', '480p', '720p', '1080p']],
@@ -175,6 +184,7 @@
   function terapkan() {
     PILIHAN.forEach(([k, , opsi]) => opsi.forEach(o => document.body.classList.toggle(`g-${k}-${o}`, SET[k] === o)));
     const A = window.GAME_AUDIO; // bungkus
+    window.WORLD3D?.setSettings(SET);
     A?.musikAtur?.(SET.musik === 'nyala', SET.volume / 100);
     // sekali agar suara dari controller ikut senyap
     if (A?.play && !A.gBungkus) {
@@ -207,18 +217,25 @@
   // langkah 2 di overlay yang sama; tidak bisa dilewati
   function pilihKarakter(m) {
     const papan = $('.g-papan', m);
+    let cewek = avatarPemain === 'siswi' || avatarPemain.endsWith('_p');
+    const versi = (k, p) => !p ? (k === 'siswi' ? 'siswa' : k.replace('_p', '')) : /^sisw/.test(k) ? 'siswi' : k.replace('_p', '') + '_p';
     const gambarPilihan = () => {
-      papan.innerHTML = '<h2>Pilih Karaktermu</h2><div class="g-pilih"></div>';
+      avatarPemain = versi(avatarPemain, cewek);
+      papan.innerHTML = '<h2>Pilih Karaktermu</h2><p class="g-jk"></p><div class="g-pilih"></div>';
+      [['Laki-laki', false], ['Perempuan', true]].forEach(([teks, p]) => {
+        const b = tombol((cewek === p ? '✅ ' : '') + teks, () => { cewek = p; gambarPilihan(); });
+        b.setAttribute('aria-pressed', cewek === p); $('.g-jk', papan).append(b);
+      });
       KARAKTER.forEach(([k, nama, ket]) => {
-        const kunciK = k === 'siswa' && avatarPemain === 'siswi' ? 'siswi' : k;
-        const b = tombol(`<div>${avatar(kunciK, 'happy')}</div><b>${nama}</b><small>${ket}</small>`, () => { avatarPemain = kunciK; gambarPilihan(); });
+        const kunciK = versi(k, cewek), judul = k === 'siswa' && cewek ? 'Siswi' : nama;
+        const b = tombol(`<div>${avatar(kunciK, 'happy')}</div><b>${judul}</b><small>${k === 'kepsek' && cewek ? 'Jas rapi, jilbab, lencana.' : ket}</small>`, () => { avatarPemain = kunciK; gambarPilihan(); });
         const aktif = avatarPemain === kunciK; b.classList.toggle('pilih', aktif); b.setAttribute('aria-pressed', aktif);
         $('.g-pilih', papan).append(b);
       });
-      if (avatarPemain.startsWith('sisw')) papan.append(tombol(avatarPemain === 'siswa' ? 'Ganti ke Siswi' : 'Ganti ke Siswa', () => { avatarPemain = avatarPemain === 'siswa' ? 'siswi' : 'siswa'; gambarPilihan(); }));
       papan.append(tombol('Mulai', () => {
         simpan('playerAvatar', avatarPemain);
         if (dunia) { dunia.pemain.key = avatarPemain; dunia.pemain.jalan = null; }
+        W?.setAvatar(avatarPemain);
         m.remove(); modalNama = null; kunci(false);
       }));
     };
@@ -256,7 +273,7 @@
   }
   const suara = nama => { try { window.GAME_AUDIO?.play?.(nama); } catch (e) { /* audio opsional */ } };
   const avatar = (k, m) => window.GAME_ART?.getAvatarSVG(k, m) ?? '<div style="font-size:64px">🙂</div>';
-  const item = k => window.GAME_ART?.getItemSVG(k) ?? '<div style="font-size:48px">📦</div>';
+  const item = k => window.GAME_ART?.getItemSVG?.(k) ?? '<div style="font-size:48px">📦</div>';
   const tombol = (teks, aksi) => { const b = buat('button', '', teks); b.type = 'button'; b.onclick = () => { suara('click'); aksi?.(); }; return b; };
   const ID = ['menu', 'guide', 'map', 'play', 'report'];
   let aksi = {}, siap = false, soal = null, cb = {};
@@ -271,12 +288,12 @@
     hud.className = 'g';
     let app = $('#app'); if (!app) { app = buat('main', ''); app.id = 'app'; document.body.append(app); }
     app.innerHTML = ID.map(i => `<section class="g-layar" id="g-${i}" hidden></section>`).join('');
-    terapkan(); isiHUD(0, 0); mintaNama();
+    terapkan(); isiHUD(0, 0); mintaNama(); siapkan3D();
   }
   const layar = id => { siapkan(); return $('#g-' + id); };
   const latar = key => {
     const el = $('#gbg');
-    if (window.GAME_BG) window.GAME_BG.renderBackground(el, key); else el.innerHTML = '';
+    try { window.GAME_BG?.renderBackground(el, key); } catch (e) { console.error(e); el.innerHTML = ''; }
   };
 
   // ---- Ruangan & transisi ----
@@ -303,7 +320,11 @@
     sedangMuat = true;
     const t = buat('div', 'g-muat', `<i></i><span>Memuat ${nama}...</span>`); t.setAttribute('role', 'status'); document.body.append(t);
     cleanupScene();
-    setTimeout(() => { try { ganti(); } catch (e) { console.error(e); } }, 250);
+    setTimeout(() => { try { ganti(); } catch (e) {
+      console.error(e);
+      const x = buat('div', 'g-modal', `<div class="g-layar"><div class="g-papan"><p>Ruangan gagal dibuka.</p></div></div>`);
+      $('.g-papan', x).append(tombol('Keluar ke Halaman', () => location.reload())); document.body.append(x);
+    } }, 250);
     setTimeout(() => { t.remove(); sedangMuat = false; }, 500);
   }
 
@@ -372,7 +393,7 @@
     $('.g-tombol .aktif')?.classList.remove('aktif');
   }
   function berhenti() { cancelAnimationFrame(raf); raf = 0; tujuan = null; waktuLompat = -1; lepasInput(); }
-  function lompat() { if (raf && waktuLompat < 0) { waktuLompat = 0; suara('click'); } }
+  function lompat() { if (W && raf) { W.lompat(); suara('click'); } else if (raf && waktuLompat < 0) { waktuLompat = 0; suara('click'); } }
   function pasangKontrol(el) {
     const alas = $('.g-stik', el), knop = $('i', alas);
     let jari = null;
@@ -423,17 +444,70 @@
     n.el.classList.toggle('g-idle', !jalan);
     return ikon;
   }
+  function warga4(d) {
+    const t = d.spots.tengah || d.awal, kl = d.spots.lapangan, kn = d.spots.kantin;
+    return [['siswa', t.x - 90, t.y + 30, ['Ayo main!', 'Kejar aku!']], ['siswi', t.x + 90, t.y + 50, ['Seru sekali!', 'Ayo main!']],
+      ['guru', kl.x - 70, kl.y + 80, ['Semangat belajar!', 'Rajin berhitung, ya!']], ['siswi', kn.x - 40, kn.y + 90, ['Jajan yuk!', 'Kuenya enak!']]]
+      .map(([key, x, y, kata]) => ({ key, x, y, x0: x, kata, balas: 0 }));
+  }
+  function ngobrol(n, i, t, dt) {
+    const main = i < 2 && n.balas <= 0 && n !== dunia.teman;
+    if (main) n.x = n.x0 + Math.sin(t * 1.2 + i * 2) * 35;
+    gambar(n, main);
+    if (n.balas > 0) { n.balas -= dt; return `Halo, ${namaSiswa}!`; }
+    const giliran = Math.floor(t / 3) + i;
+    return giliran % 2 ? '' : n.kata[(giliran >> 1) % n.kata.length];
+  }
+  // ---- Dunia 3D (Three.js); peta 2D tetap jadi cadangan bila gagal dimuat ----
+  let W = null, layarKini = 'menu', muat3d = false;
+  function siapkan3D() {
+    if (muat3d) return; muat3d = true;
+    const skrip = src => new Promise((ok, gagal) => { const s = buat('script', ''); s.src = src; s.onload = ok; s.onerror = gagal; document.head.append(s); });
+    (window.THREE ? Promise.resolve() : skrip('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'))
+      .then(() => window.WORLD3D || skrip('world3d.js')).then(() => {
+        const wadah = buat('div', ''); wadah.id = 'g3d'; $('#gbg').after(wadah);
+        W = window.WORLD3D.init(wadah, { avatar: avatarPemain, settings: SET });
+        if (!W) return wadah.remove();
+        W.onDekat = p => {
+          if (!dunia) return;
+          dunia.dekat = p ? dunia.zona[p.key] || null : null; dunia.masuk.hidden = !dunia.dekat;
+          if (dunia.dekat) dunia.masuk.textContent = `🚪 Masuk ${RUANG[p.key].nama}`;
+        };
+        W.onTeman = ada => { if (dunia) dunia.sapa.hidden = !ada; };
+        W.onSiap = () => document.body.classList.remove('g-diam');
+        UI.showScreen(layarKini);
+      }).catch(e => console.error('3D gagal dimuat', e));
+  }
+  function atur3D(id) {
+    layarKini = id;
+    if (!W) return;
+    const tampil = id === 'map' || id === 'menu';
+    document.body.classList.toggle('g-tiga', tampil);
+    if (!tampil) return W.pause();
+    W.resume(); W.setMode(id === 'menu' ? 'lobi' : 'main'); W.setAvatar(avatarPemain);
+    if (dunia) W.tandai(Object.fromEntries(dunia.tanda.map(([el, z]) => [z, el.textContent])));
+  }
+  function jalan3D() {
+    const langkah = () => {
+      let ax = stik.x + (tekan.kanan ? 1 : 0) - (tekan.kiri ? 1 : 0), ay = stik.y + (tekan.bawah ? 1 : 0) - (tekan.atas ? 1 : 0);
+      if ($('.g-modal') || document.body.classList.contains('g-diam')) { lepasInput(); ax = ay = 0; }
+      W.setInput(ax, ay, lariTahan || tekan.lari);
+      raf = requestAnimationFrame(langkah);
+    };
+    langkah();
+  }
   function jalankan() {
     berhenti();
+    if (W) return jalan3D();
     if (!dunia) return;
     let lalu = performance.now();
     const langkah = kini => {
       if ((SET.grafik === '360p' || SET.grafik === '480p') && kini - lalu > 0 && kini - lalu < 30) { raf = requestAnimationFrame(langkah); return; }
-      const dt = Math.min(.05, Math.max(0, (kini - lalu) / 1000)); lalu = kini;
+      const dt = Math.min(.034, Math.max(0, (kini - lalu) / 1000)); lalu = kini;
       const d = denah(), v = layarKeDunia(d), P = dunia.pemain;
       let ax = stik.x + (tekan.kanan ? 1 : 0) - (tekan.kiri ? 1 : 0), ay = stik.y + (tekan.bawah ? 1 : 0) - (tekan.atas ? 1 : 0);
       const panjang = Math.hypot(ax, ay); if (panjang > 1) { ax /= panjang; ay /= panjang; }
-      const lari = lariTahan || tekan.lari, laju = 170 * (lari ? 1.6 : 1);
+      const lari = lariTahan || tekan.lari, laju = 75 * (lari ? 1.5 : 1);
       let gerak = false;
       if ($('.g-modal') || lobi || sinema >= 0) { lepasInput(); tujuan = null; }
       else if (ax || ay) { tujuan = null; P.x += ax * laju * dt; P.y += ay * laju * dt; gerak = true; }
@@ -457,11 +531,15 @@
       const batas = { '360p': 5, '480p': 5, '720p': 6, '1080p': 7 }[SET.grafik];
       dunia.npc.forEach((n, i) => {
         n.el.hidden = i >= batas;
-        const ikon = i < batas ? rutinitas(n, d, dt) : '';
+        const ikon = i >= batas ? '' : n.kata ? ngobrol(n, i, kini / 1000, dt) : rutinitas(n, d, dt);
         taruh(n, k);
         n.balon.hidden = !ikon; n.balon.textContent = ikon;
         n.balon.style.left = k.ox + n.x * k.s + 'px'; n.balon.style.top = k.oy + (n.y - 100) * k.s + 'px';
+        if (n.kata) n.balon.style.top = k.oy + n.y * k.s - 68 + 'px';
       });
+      let teman = null, jarakT = 75;
+      dunia.npc.forEach(n => { const j = Math.hypot(P.x - n.x, P.y - n.y); if (n.kata && !n.el.hidden && j < jarakT) { teman = n; jarakT = j; } });
+      dunia.teman = teman; dunia.sapa.hidden = !teman;
       let dekat = null;
       PINTU.forEach(k => { const t = pintu(d, k); if (dunia.zona[k] && Math.hypot(P.x - t.x, P.y - t.y) < 55) dekat = dunia.zona[k]; });
       if (dekat !== dunia.dekat) {
@@ -489,6 +567,7 @@
       siapkan();
       if (id === 'map' && keLobi) id = 'menu';
       lobi = id === 'menu';
+      document.body.classList.toggle('g-lobby', lobi);
       if (lobi && !dunia) {
         keLobi = true;
         if (petaArgs) UI.renderMap(...petaArgs);
@@ -501,7 +580,8 @@
       window.GAME_AUDIO?.musik?.(id !== 'play' && id !== 'report');
       if (id === 'map' && !dunia && petaArgs) return UI.renderMap(...petaArgs);
       ID.forEach(i => { layar(i).hidden = i !== id && !(lobi && i === 'map'); });
-      latar(id === 'play' && soal ? soal.zone.bgKey : 'map');
+      if (!W || id !== 'map' && id !== 'menu') latar(id === 'play' && soal ? soal.zone.bgKey : 'map');
+      atur3D(id);
       if (id === 'map' || lobi) jalankan(); else berhenti();
       const ke = (nama, tujuan) => () => aksi[nama] ? aksi[nama]() : UI.showScreen(tujuan);
       if (id === 'menu') {
@@ -512,7 +592,8 @@
           if (!dunia) return;
           const d = denah(), P = dunia.pemain;
           Object.assign(P, d.spots.tengah || d.awal); P.depan = false; pos = { x: P.x, y: P.y };
-          sinema = SET.efek === 'mati' ? 1 : 0; document.body.classList.add('g-diam');
+          if (W) { if (SET.efek !== 'mati') { W.setMode('sinema'); document.body.classList.add('g-diam'); } }
+          else { sinema = SET.efek === 'mati' ? 1 : 0; document.body.classList.add('g-diam'); }
           const s = buat('div', 'g-sambut'); s.textContent = `Selamat Datang, ${namaSiswa}!`;
           document.body.append(s); nanti(() => s.remove(), 2300);
         };
@@ -549,7 +630,7 @@
       dunia = {
         zona: Object.fromEntries(zones.map(z => [z.bgKey, z])), dekat: null, tanda: [], alam,
         pemain: warga(avatarPemain, pos.x, pos.y),
-        npc: (d.npc || []).map(a => { const n = Object.assign(warga(a.key, a.x, a.y), a); n.balon = buat('div', 'g-ikonnpc'); n.balon.hidden = true; arena.append(n.balon); return n; })
+        npc: [...warga4(d), ...(d.npc || [])].map(a => { const n = Object.assign(warga(a.key, a.x, a.y), a); n.balon = buat('div', 'g-ikonnpc'); n.balon.hidden = true; arena.append(n.balon); return n; })
       };
       zones.filter(z => d.spots[z.bgKey]).forEach(z => {
         const t = buat('div', 'g-tanda', `${completedZoneIds.includes(z.id) ? '✅' : '❗'}${z.stars ? ' ⭐' + z.stars : ''}`);
@@ -562,6 +643,8 @@
       };
       dunia.bayang = buat('div', 'g-bayang'); arena.append(dunia.bayang);
       pasangKontrol(el);
+      dunia.sapa = tombol('Sapa 👋', () => { const n = dunia?.teman; if (W) { W.sapa(namaSiswa); suara('correct'); } else if (n) { n.balas = 3; suara('correct'); } });
+      dunia.sapa.className = 'g-sapa'; dunia.sapa.hidden = true; el.append(dunia.sapa);
       $('.g-menu', el).append(tombol('Lihat rapor', () => aksi.onReport ? aksi.onReport() : UI.showScreen('report')),
         tombol('Menu', () => UI.showScreen('menu')));
       dunia.masuk = tombol('', () => {
@@ -597,7 +680,9 @@
       const lembar = $('.g-lembar', el);
       const hitung = tombol(R.buka, () => { lembar.hidden = false; lembar.scrollTop = 0; });
       hitung.className = 'g-buka';
-      $('.g-aksi', el).append(hitung, tombol('Keluar ke Halaman', () => { const kembali = cb.onBack; muat('Halaman Sekolah', () => kembali?.()); }));
+      const keluar = tombol('Keluar ke Halaman', () => { const kembali = cb.onBack; muat('Halaman Sekolah', () => kembali ? kembali() : UI.showScreen('map')); });
+      keluar.className = 'g-keluar';
+      $('.g-aksi', el).append(hitung); $('.g-stan', el).parentNode.append(keluar);
       [q.step1Options, q.step2Options].forEach((opsi, n) => {
         const wadah = $(`[data-step="${n + 1}"] .g-opsi`, el);
         opsi.forEach((o, i) => {
