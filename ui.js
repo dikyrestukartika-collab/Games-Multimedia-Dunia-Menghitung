@@ -74,7 +74,10 @@
   .g-ruang .g-pintu{position:fixed;left:8px;top:64px;width:150px;margin:0;font-size:.8em}
   .g-ruang button{background:#7b4c24;color:#fff6e5;border:3px solid #4a2c16;border-radius:12px;font:inherit;font-weight:700;min-height:40px}.g-ruang button:disabled{opacity:.45}
   .g-latar{position:fixed;inset:0;z-index:-1}
-  .baca .g-latar{transform-origin:50% 95%;background:linear-gradient(transparent 76%,#a5693a 76% 80%,#7b4c24 80%),repeating-linear-gradient(transparent 0 62px,#5a3418 62px 72px),repeating-linear-gradient(90deg,#c0392b 0 14px,#2e86c1 14px 26px,#f1c40f 26px 36px,#27ae60 36px 52px,#8e44ad 52px 62px,#e67e22 62px 78px)}
+  .baca .g-latar{transform-origin:50% 95%;background:#3b2210;display:flex;flex-direction:column;padding-bottom:16vh;border-bottom:8vh solid #a5693a}
+  .g-baris{flex:1;display:flex;align-items:flex-end;gap:3px;overflow:hidden;border-bottom:10px solid #a5693a;padding:0 4px;min-height:0}
+  .g-baris i{flex:none;border:1px solid #1c0f06;border-radius:3px 3px 0 0;box-shadow:inset 0 8px 0 #ffffff40,inset 0 -10px 0 #00000035}
+  .g-baris i.g-sekatrak{width:12px;height:100%;background:#a5693a;margin:0 8px;box-shadow:none}
   .zoom .g-latar{animation:g-zoom 1s ease-out forwards}
   @keyframes g-zoom{to{transform:scale(1.35)}}
   .zoom .g-isi{animation:g-muncul .6s .5s both}
@@ -96,6 +99,10 @@
   .g-sekat{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:#cfd8dc;border:2px solid #90a4ae;border-radius:8px;padding:3px;margin-top:3px;color:#263238}
   .g-sekat i{grid-column:span 2;background:#eceff1;border-radius:5px;font-style:normal;font-weight:600;font-size:.85em;padding:2px}
   .g-sekat i:nth-child(n+4){grid-column:span 3}
+  #hud button.g-chip{display:none}
+  .g-ruang.kelas{background:linear-gradient(#e9f0d2 70%,#b98552 70%)}
+  .g-papantulis{background:#2f6b4a;color:#f1f8e9;border:6px solid #8a5530;border-radius:8px;padding:12px;font-size:1.25em;font-weight:800}
+  .g-ruang.kelas .g-pilihan button{min-width:90px}
   .g-ompreng{font-size:2em;background:#cfd8dc;border-radius:12px;margin:4px}
   .g-mbg{position:absolute;left:8px;bottom:4px;margin:0}
   .g-ruang .g-mulut{animation:g-omong .32s 10}
@@ -388,7 +395,7 @@
     const hud = $('#hud');
     hud.innerHTML = `<span class="g-chip g-nama"></span><span class="g-chip">🪙 ${coins + bonus}</span><span class="g-chip">⭐ ${stars}${totalStars ? ' / ' + totalStars : ''}</span><button type="button" class="g-gir" aria-label="Pengaturan">⚙️</button>`;
     $('.g-nama', hud).textContent = '👤 ' + namaSiswa;
-    const fs = tombol('⛶', () => layarPenuh(true)); fs.className = 'g-gir g-fs'; fs.setAttribute('aria-label', 'Layar penuh'); hud.append(fs);
+    
     $('.g-gir', hud).onclick = () => { suara('click'); bukaPengaturan(); };
   }
   const suara = nama => { try { window.GAME_AUDIO?.play?.(nama); } catch (e) { /* audio opsional */ } };
@@ -448,7 +455,7 @@
   const acakKelas = () => 1 + Math.floor(Math.random() * 6);
   const isiK = t => t.replaceAll('{k}', kelasMBG);
   const dibawa = () => misiAktif && !(misiAktif === 'mbg' && EX().misi.mbg.tujuan === 'mbg');
-  const misiBeres = new Set(), dibaca = new Set(ambil('dm_baca')), porsiBeres = new Set();
+  const misiBeres = new Set(), dibaca = new Set(ambil('dm_baca2')), porsiBeres = new Set();
   function segarkanMisi() {
     W?.setMisi?.(misiAktif ? [] : Object.keys(EX().misi).filter(k => !misiBeres.has(k)));
     W?.bawa?.(!!dibawa(), misiAktif === 'mbg' ? menuMBG().warna : null);
@@ -468,8 +475,34 @@
     const r = buat('div', 'g-ruang ' + kelas, `<div class="g-latar"></div><div class="g-isi"><h2>${judul}</h2><div class="g-badan"></div></div>`);
     const tutup = () => { r.remove(); W?.resume(); };
     const k = tombol('Keluar ke Halaman', tutup); k.className = 'g-pintu';
+    if (kelas.startsWith('baca')) for (let y = 0; y < 3; y++) {
+      const baris = buat('div', 'g-baris');
+      for (let x = 0; x < 80; x++) {
+        const bk = buat('i', x % 9 === 8 ? 'g-sekatrak' : '');
+        if (x % 9 !== 8) bk.style.cssText = `width:${9 + Math.random() * 11 | 0}px;height:${55 + Math.random() * 40 | 0}%;background:${['#c0392b', '#2e86c1', '#f1c40f', '#27ae60', '#8e44ad', '#e67e22', '#ecd9b0'][Math.random() * 7 | 0]}`;
+        baris.append(bk);
+      }
+      $('.g-latar', r).append(baris);
+    }
     r.append(k); document.body.append(r); W?.pause(); lepasInput();
     return [$('.g-badan', r), tutup];
+  }
+  function kuisKelas(n) {
+    const [b, tutup] = ruang(`Kelas ${n}`, 'kelas'), soal = EX().soalKelas(n);
+    let i = 0, benar = 0, salah = false;
+    const tampil = () => {
+      const q = soal[i]; salah = false;
+      b.innerHTML = `<div class="g-papantulis">${q.t}</div><p class="g-kata" role="status">Soal ${i + 1} dari ${soal.length}</p><div class="g-pilihan"></div>`;
+      q.opsi.forEach(o => $('.g-pilihan', b).append(tombol(o, () => {
+        if (o !== q.j) { salah = true; suara('wrong'); $('.g-kata', b).textContent = 'Belum tepat, coba hitung lagi.'; return; }
+        suara('correct');
+        if (!salah) { benar++; tambahKoin(2); }
+        if (++i < soal.length) return tampil();
+        b.innerHTML = `<div class="g-papantulis">${benar} dari ${soal.length} benar sekali coba!</div><div class="g-pilihan"></div>`;
+        $('.g-pilihan', b).append(tombol('Main lagi', () => { tutup(); kuisKelas(n); }));
+      })));
+    };
+    tampil();
   }
   function ruangBK() {
     const [b] = ruang('Ruang BK', 'bk'), d = EX().bk;
@@ -491,7 +524,7 @@
       const sebelum = tombol('Sebelumnya', () => buka(n, h - 1, 'mundur')); sebelum.disabled = !h;
       $('.g-pilihan', b).append(sebelum, tombol(akhir ? 'Selesai ✔' : 'Berikutnya', () => {
         if (!akhir) return buka(n, h + 1, 'maju');
-        if (!dibaca.has(n)) { dibaca.add(n); simpan('dm_baca', JSON.stringify([...dibaca])); tambahKoin(5); raih('buku'); }
+        if (!dibaca.has(n)) { dibaca.add(n); simpan('dm_baca2', JSON.stringify([...dibaca])); tambahKoin(5); raih('buku'); }
         rak();
       }), tombol('Tutup', rak));
     };
@@ -901,6 +934,7 @@
         if (!z || sedangMuat) return;
         if (z.bgKey === 'bk') return ruangBK();
         if (z.bgKey === 'mbg') return ruangMBG();
+        if (z.bgKey === 'lapangan' && W && +kelasNo !== 4) return kuisKelas(+kelasNo);
         pos = pintu(denah(), z.bgKey); // keluar nanti = depan pintu ini
         const masuk = () => muat(z.bgKey === 'lapangan' && W ? 'Kelas ' + kelasNo : RUANG[z.bgKey].nama, () => onSelectZone?.(z.id));
         if (z.bgKey === 'perpustakaan') pilihPerpus(masuk); else masuk();

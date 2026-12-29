@@ -193,6 +193,7 @@
     };
     s.tulis(''); return s;
   }
+  let jedaAjak = 0, umurAjak = 0;
   let teman = null, obrol = null, ke = 0, bicara = null, suaraku = null, kotak = null, nampan = null;
   const DIALOG = [['Sudah makan?', 'Sudah, kue lapis enak!', 'Wah, aku mau juga!'], ['Kamu suka berhitung?', 'Suka, apalagi perkalian!', 'Hebat, ayo berlatih!'], ['Mau ke mana?', 'Mau ke Koperasi.', 'Selamat melayani!']];
   const OBROLAN = [['Hai, kamu tadi makan apa?', 'Aku beli kue lapis di kantin!'], ['Hai, siapa namamu?', 'Aku Dito! Ayo main di lapangan.'], ['PR perkalian sudah?', 'Sudah dong, gampang!']];
@@ -310,7 +311,6 @@
       jalan += dt * laju * 2.6;
     }
     vy -= 22 * dt; p.y = Math.max(0, p.y + vy * dt); if (!p.y) vy = 0;
-    if (api.pegang) pemain.tangan.forEach(t => { t.rotation.x = -1.1; });
     kedip(pemain, dt, suaraku.visible); npc.forEach(g => kedip(g, dt, g.gel.visible));
     surya.position.copy(matahari.position).normalize().multiplyScalar(150).add(cam.position);
     awan.forEach(a => {
@@ -330,14 +330,14 @@
       }
       const jarakNpc = Math.hypot(p.x - g.position.x, p.z - g.position.z);
       g.tunda -= dt;
-      if (g.visible && g.tunda <= 0 && jarakNpc < jk) { kawan = g; jk = jarakNpc; }
+      if (g.visible && g.tunda <= 0 && (jedaAjak <= 0 || g.seru?.visible) && jarakNpc < jk) { kawan = g; jk = jarakNpc; }
       g.balas -= dt; g.jeda -= dt;
       if (obrol && (g === obrol.a || g === obrol.b)) {
         if (g.balas <= 0 && g !== teman) return;
         obrol.a.gel.tulis(''); obrol.b.gel.tulis(''); obrol.a.jeda = obrol.b.jeda = 8; obrol = null;
       }
       let jalanNpc = false;
-      if (g === teman || g.balas > 0 || g.seru?.visible) g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z);
+      if (g.balas > 0 || g.seru?.visible) g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z);
       else {
         if (!g.tuju) {
           const q = pintu[Math.floor(Math.random() * pintu.length)];
@@ -365,6 +365,8 @@
       const dx = b.position.x - a.position.x, dz = b.position.z - a.position.z, d = Math.hypot(dx, dz) || .01, kurang = a.radius + b.radius - d;
       if (kurang <= 0 || Math.abs(a.position.y - b.position.y) > 1) return;
       const nx = dx / d * kurang / 2, nz = dz / d * kurang / 2;
+      // pemain tidak pernah ditahan: NPC yang menyingkir
+      if (a === pemain) { if (!geser(b, nx * 2, nz * 2)) geser(a, -nx, -nz); return; }
       if (!geser(a, -nx, -nz)) geser(b, nx, nz);
       if (!geser(b, nx, nz)) geser(a, -nx, -nz);
     }));
@@ -387,6 +389,11 @@
     }
     if (mode !== 'main') kawan = null;
     if (bicara) kawan = null;
+    jedaAjak -= dt; umurAjak += dt;
+    // ajakan bertahan sebentar walau NPC terus berjalan
+    if (!kawan && teman && !bicara && mode === 'main' && teman.visible && umurAjak < 6 && teman.position.distanceTo(p) < 4) kawan = teman;
+    if (teman && !kawan) { jedaAjak = 13; teman.tunda = 13; }
+    if (kawan && kawan !== teman) umurAjak = 0;
     if (kawan !== teman) { teman = kawan; api.onTeman?.(!!teman, teman?.seru?.visible ? teman.misi : null); }
 
     // kamera TPP: di belakang-atas punggung, mendekat bila terhalang bangunan
@@ -423,6 +430,8 @@
     const hemat = set.grafik === '360p' || set.grafik === '480p';
     if (set.grafik !== '360p') angin.value = waktu;
     taman.forEach(im => { im.count = hemat ? im.penuh >> 1 : im.penuh; });
+    // pose memegang ompreng dikunci paling akhir, sesudah semua ayunan
+    if (api.pegang) pemain.tangan.forEach(t => { t.rotation.set(-1.1, 0, 0); });
     R.render(scene, cam);
   }
 
@@ -488,7 +497,7 @@
       if (misi) g.tunda = 8;
       else if (ya) bicara = { g, t: 0, isi: DIALOG[ke++ % DIALOG.length] };
       else { g.balas = 1.5; g.balasan = '😊 Sampai jumpa!'; g.tunda = 10; }
-      teman = null; api.onTeman?.(false);
+      jedaAjak = 13; g.tunda = 13; teman = null; api.onTeman?.(false);
     },
     tandai(status) {
       pintu.forEach(q => { if (!q.tanda) { q.tanda = gelembung(q.x, 3.35, q.z); q.tanda.scale.set(1.5, .3, 1); } q.tanda.tulis(status[q.key.startsWith('kelas') ? 'lapangan' : q.key] || ''); });

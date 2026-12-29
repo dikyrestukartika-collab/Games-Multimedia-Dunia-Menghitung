@@ -106,9 +106,9 @@ window.GAME_EXTRA = {
     mbg: { ajak: 'Bantu antar MBG ke Kelas {k}, yuk?', tujuan: 'mbg', nama: 'Ruang MBG', kiat: 'Wah, aku harus mengantarkan MBG ini ke Kelas {k}!', koin: 20 }
   },
   buku: [
-    { judul: 'Makanan Sehat dari Nusantara', ikon: '🥗', hal: [['🌾', 'Di sawah, petani menanam padi. Dari padi kita mendapat nasi, sumber tenaga.'], ['🐟', 'Di laut dan sungai ada ikan. Ikan, telur, dan tempe membantu tubuh tumbuh.'], ['🥦', 'Sayur dan buah membantu tubuh tetap sehat. Makanlah beragam warna!']] },
-    { judul: 'Trik Mudah Perkalian', ikon: '✖️', hal: [['🔟', 'Kali 10: tambahkan satu nol. 23 × 10 = 230.'], ['✂️', 'Pecah angkanya. 12 × 14 = 12 × 10 + 12 × 4 = 168.'], ['🔁', 'Urutan boleh ditukar. 4 × 25 sama dengan 25 × 4, yaitu 100.']] },
-    { judul: 'Payung untuk Dua Sahabat', ikon: '🤝', hal: [['🌧️', 'Hujan turun. Sinta lupa membawa payung.'], ['☂️', 'Dina mengajak Sinta berjalan bersama di bawah payungnya.'], ['😊', 'Besoknya, Sinta membantu Dina belajar. Sahabat saling menolong.']] }
+    { judul: 'Panduan Dunia Menghitung', ikon: '🗺️', hal: [['🕹️', 'Gerakkan analog untuk berjalan. Geser layar untuk memutar kamera. Berdiri di pintu, lalu tekan Masuk.'], ['🏫', 'Kelas 1–6 berisi soal sesuai tingkatnya. Kelas 4 melatih perkalian bersusun.'], ['🛒', 'Di Koperasi dan Kantin, layani pembeli dan hitung pesanannya.'], ['🍱', 'Di Ruang MBG, pilih paket lalu antar ke kelas. Ruang BK untuk bercerita, tanpa hitungan.']] },
+    { judul: 'Buku Menu & Gizi MBG', ikon: '🍱', hal: [['🍚', 'Sekat 1, makanan pokok: nasi sebagai sumber tenaga.'], ['🍗', 'Sekat 2, lauk: ayam, ikan, telur, tahu, atau tempe untuk pertumbuhan.'], ['🥦', 'Sekat 3, sayur: serat dan vitamin.'], ['🍌', 'Sekat 4, buah: vitamin. Sekat 5, susu: kalsium untuk tulang.']] },
+    { judul: 'Trik Menghitung di Koperasi', ikon: '🧮', hal: [['1️⃣', 'Susun angka: satuan di bawah satuan, puluhan di bawah puluhan.'], ['📝', 'Hitung dari satuan. Jika hasilnya 10 atau lebih, tulis puluhannya di kotak Simpan.'], ['➕', 'Saat mengalikan dengan puluhan, mulai dengan 0 di satuan. Lalu jumlahkan kedua baris.']] }
   ],
   bk: {
     rasa: { '😊 Senang': 'Senang sekali mendengarnya! Bagikan senyummu pada teman hari ini.', '😮‍💨 Lelah': 'Tidak apa-apa merasa lelah. Minum air, istirahat sebentar, lalu coba lagi.', '🤔 Bingung': 'Bingung itu awal belajar. Tanyakan pada guru atau temanmu, ya.', '💪 Semangat': 'Hebat! Mulai dari satu langkah kecil dan selesaikan dengan teliti.' },
@@ -123,3 +123,26 @@ window.GAME_EXTRA.menu = [
   { nama: 'Paket C (Ikan Pintar)', isi: ['🍚 Nasi putih', '🐟 Ikan krispi + tahu', '🥦 Capcay', '🍊 Jeruk', '🥛 Susu stroberi'], warna: [0xffffff, 0xd9a441, 0x7cb342, 0xfb8c00, 0xf48fb1] },
   { nama: 'Paket D (Semangat Pagi)', isi: ['🍚 Nasi uduk', '🍳 Telur dadar + nugget', '🥒 Timun selada', '🍎 Apel', '🥛 Susu vanila'], warna: [0xfff3d6, 0xf2c14e, 0x9ccc65, 0xc62828, 0xffe0a3] }
 ];
+
+// v4.8: soal otomatis per kelas (Kelas 4 memakai counter perkalian bersusun)
+window.GAME_EXTRA.soalKelas = function (kelas) {
+  const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pilih = a => a[r(0, a.length - 1)];
+  const angka = n => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+  const buat = {
+    1: () => { const a = r(1, 19); if (Math.random() < .5) { const b = r(1, 20 - a); return [`${a} + ${b} = …`, a + b]; } const b = r(1, a); return [`${a} − ${b} = …`, a - b]; },
+    2: () => pilih([() => { const a = r(20, 70), b = r(5, 100 - a); return [`${a} + ${b} = …`, a + b]; }, () => { const a = r(40, 100), b = r(5, a - 20); return [`${a} − ${b} = …`, a - b]; }, () => { const a = pilih([2, 3, 5]), b = r(1, 10); return [`${a} × ${b} = …`, a * b]; }])(),
+    3: () => { const a = r(2, 10), b = r(2, 10); return Math.random() < .5 ? [`${a} × ${b} = …`, a * b] : [`${a * b} : ${a} = …`, b]; },
+    5: () => pilih([() => { const a = r(11, 40), b = r(3, 9), c = r(5, 30); return [`${a} × ${b} + ${c} = …`, a * b + c]; }, () => { const a = r(1, 9) / 10, b = r(1, 9) / 10; return [`${angka(a)} + ${angka(b)} = …`, a + b]; }, () => { const p = pilih([2, 4, 5]), n = p * r(3, 12); return [`1/${p} dari ${n} = …`, n / p]; }])(),
+    6: () => pilih([() => { const h = r(4, 12) * 1000, n = r(3, 6), d = pilih([10, 20, 25]); return [`Di Koperasi, ${n} buku @Rp${angka(h)} mendapat diskon ${d}%. Berapa rupiah yang dibayar?`, n * h * (100 - d) / 100]; }, () => { const k = r(4, 6), s = r(24, 32), c = r(5, 20); return [`Stok MBG: ${k} kelas × ${s} ompreng, ditambah ${c} cadangan. Lalu ${s} ompreng sudah dibagikan. Sisanya?`, k * s + c - s]; }])()
+  }[kelas];
+  const hasil = [], sudah = new Set();
+  while (hasil.length < 5) {
+    const [t, j] = buat();
+    if (sudah.has(t)) continue; sudah.add(t);
+    const langkah = j % 1 ? .1 : j >= 1000 ? 1000 : 1, opsi = new Set([angka(j)]);
+    while (opsi.size < 3) { const x = j + pilih([-10, -2, -1, 1, 2, 10]) * langkah; if (x >= 0) opsi.add(angka(x)); }
+    hasil.push({ t, j: angka(j), opsi: [...opsi].sort(() => Math.random() - .5) });
+  }
+  return hasil;
+};

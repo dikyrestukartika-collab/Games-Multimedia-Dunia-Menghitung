@@ -1,6 +1,6 @@
 # CHECKPOINT: Dunia Menghitung (SD Negeri Wonosari)
 
-## Status: v4.7 — Fullscreen, MBG & Poles Karakter
+## Status: v4.8 — HUD Bersih, Soal Kelas 1–6 & Mode Baca Baru
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -185,3 +185,10 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Model laki-laki dirapikan; sapu di tangan kanan; dialog NPC kontekstual; Ulang Pilih Karakter.
 - Latar interior penuh di counter; kelas berpapan tulis.
 - [ ] Uji HP Android; ikon untuk Add to Home Screen belum ada.
+
+## v4.8 (patch `ui.js`, `world3d.js`, `data.js`)
+- HUD: Nama, Koin, Bintang, ⚙️. Suara & layar penuh di Pengaturan.
+- NPC tidak menahan pemain; jeda ajakan 13 dtk. Pose ompreng dikunci paling akhir.
+- Kelas 1,2,3,5,6: kuis 5 soal acak (+2 koin), di luar bintang/rapor. Kelas 4: counter bersusun.
+- Rak buku DOM bersekat; 3 buku panduan (`dm_baca2`).
+- [ ] Uji HP Android.
