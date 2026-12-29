@@ -1,6 +1,6 @@
-# CHECKPOINT: Juragan Warung Cilik (SD Negeri Wonosari)
+# CHECKPOINT: Dunia Menghitung (SD Negeri Wonosari)
 
-## Status: v4.1 — Siap Uji Landscape
+## Status: v4.2 — Dunia Menghitung (Siap Uji)
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -145,3 +145,9 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Tekstur `CanvasTexture`; NPC berkeliling dan mengobrol berpasangan.
 - [ ] Cek teks "Kelas IV"/nama SD di `background.js` (cadangan 2D + counter) dan `index.html` (tidak dilampirkan).
 - [ ] Uji HP Android landscape dengan file asli.
+
+## v4.2 (patch `index.html`, `ui.js`, `world3d.js`, `background.js`)
+- Judul Dunia Menghitung + font Fredoka; `index.html` memuat skrip tanpa `js/`.
+- Prestasi: `dm_prestasi`, `dm_kunjung`. Kasir Teliti = 3 soal beruntun tanpa salah. Juara Hitung = semua soal dalam satu sesi.
+- Dewasa 1.25x; NPC Ibu Kantin & Pustakawan; ajakan Ya/Tidak; etalase emoji + sorot barang; numpad virtual (input readonly).
+- [ ] Uji HP Android landscape.

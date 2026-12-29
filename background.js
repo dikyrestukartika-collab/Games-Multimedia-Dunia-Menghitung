@@ -89,7 +89,7 @@
     s += gedung(p.warung.x, p.warung.y, w, 'Warung Cilik', '#e8622c') +
       gedung(p.kantin.x, p.kantin.y, w, 'Kantin Sehat', '#d9482b', '#fbe8bd') +
       gedung(p.perpustakaan.x, p.perpustakaan.y, w, 'Perpustakaan', '#c2502a') +
-      gedung(p.lapangan.x, p.lapangan.y, w, 'Kelas IV', '#e0702f', '#fbe8bd');
+      gedung(p.lapangan.x, p.lapangan.y, w, 'Kelas', '#e0702f', '#fbe8bd');
     // lapangan olahraga di depan Kelas IV
     const fx = p.lapangan.x, fw = w * .5;
     s += P([[fx - fw + 10, 590], [fx + fw - 10, 590], [fx + fw, 650], [fx - fw, 650]], '#e08a4a') +
@@ -121,17 +121,14 @@
       s += faset(0, 390, W, 410, '#6cc04a', 60, .1);
     } else {
       s += faset(0, 400, W, 400, '#d9b47c', 75, .1) + balok(0, 396, W, 12, 4, '#7c4d25');
-      // rak belakang
-      const lebar = Math.min(W - 30, 640), x0 = cx - lebar / 2;
-      [225, 305, 385].forEach(y => {
-        for (let x = x0 + 14; x < x0 + lebar - 26; x += 34) {
-          const c = t.barang[Math.floor(acak() * 4)];
-          const tinggi = key === 'perpustakaan' ? 40 + acak() * 20 : 26 + acak() * 22;
-          s += balok(x, y - tinggi, key === 'perpustakaan' ? 18 : 24, tinggi, 6, c);
-        }
-        s += balok(x0, y, lebar, 10, 8, '#7c4d25');
-      });
     }
+    // etalase berisi produk sesuai zona
+    const produk = { kantin: ['🍰', '🍊', '🥤'], warung: ['✏️', '📒'], perpustakaan: ['📕', '🃏'], lapangan: ['🚩', '🥛'] }[key];
+    const lebar = Math.min(W - 30, 640), x0 = cx - lebar / 2;
+    [225, 305, 385].forEach((y, baris) => {
+      for (let x = x0 + 44, i = baris; x < x0 + lebar - 30; x += 70, i++) s += `<text x="${x}" y="${y - 6}" font-size="46" text-anchor="middle">${produk[i % produk.length]}</text>`;
+      s += balok(x0, y, lebar, 10, 8, '#7c4d25');
+    });
     // tenda bergerigi + papan nama
     const n = Math.ceil(W / 52), lw = W / n;
     for (let i = 0; i < n; i++) {
