@@ -35,10 +35,21 @@
   .g-modal input{font:inherit;width:100%;box-sizing:border-box;padding:10px;border:3px solid #4a2c16;border-radius:10px;text-align:center}
   .g-modal h3{margin:8px 0 0;font-size:1em}
   body.g-bayangan-mati [fill="#1b2a10"],body.g-bayangan-hemat #gbg [fill="#1b2a10"]{display:none}
-  body.g-grafik-rendah svg{shape-rendering:optimizeSpeed}
+  body.g-grafik-360p svg{shape-rendering:optimizeSpeed}
   body.g-efek-mati .g-koin{display:none}
   body.g-efek-mati .g-stan .g-avatar,body.g-efek-hemat .g-stan .g-avatar{animation:none}
   body.g-efek-hemat .g-koin{animation:none}
+  .g-jiwa>svg{display:block;width:100%;height:100%}
+  body.g-grafik-1080p svg{shape-rendering:geometricPrecision}
+  body.g-ultra-nyala .g-jiwa>svg{filter:drop-shadow(1px 0 #1a0f08) drop-shadow(-1px 0 #1a0f08) drop-shadow(0 -2px #fff3b0)}
+  body.g-ultra-nyala .g-chip{box-shadow:0 0 12px 3px #ffd54f}
+  body.g-ultra-nyala .g-dunia::after{content:"";position:absolute;inset:0;z-index:3001;pointer-events:none;background:radial-gradient(circle at 88% 8%,#fffbe0cc,#ffd54f55 12%,#0000 38%)}
+  body.g-ultra-nyala .g-alam i{box-shadow:0 0 8px 2px #fff3a0}
+  .g-lobi h1{position:fixed;top:84px;left:12px;right:12px;margin:0;text-align:center;color:#fff6e5;text-shadow:0 3px 0 #4a2c16,0 0 14px #000a}
+  .g-lobi div{position:fixed;left:0;right:0;bottom:24px;display:flex;justify-content:center;flex-wrap:wrap;z-index:5}
+  body.g-diam :is(.g-stik,.g-tombol,.g-menu,.g-masuk){display:none!important}
+  .g-sambut{position:fixed;left:8px;right:8px;top:24%;z-index:30;text-align:center;font-size:2em;font-weight:800;color:#fff;text-shadow:0 3px 0 #4a2c16,0 0 16px #000;pointer-events:none;animation:g-sambut 2.2s forwards}
+  @keyframes g-sambut{0%{opacity:0;transform:translateY(24px) scale(.8)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
   .g-hitung .op span{display:block;height:4px;line-height:4px;font-size:1.8em}
   #hud{position:relative;z-index:12}
   .g-dunia,.g-stan{position:fixed;inset:0;overflow:hidden}
@@ -69,7 +80,7 @@
   .g-koin{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:20;font-size:2em;font-weight:800;color:#4a2c16;background:#ffe082;border-radius:30px;padding:8px 20px;white-space:nowrap;pointer-events:none;animation:g-naik 1.6s forwards}
   #gbg{overflow:hidden}
   .g-dunia{z-index:0}
-  body.g-grafik-rendah #gbg .hias{display:none}
+  body.g-grafik-360p #gbg .hias{display:none}
   .g-alam{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:3000}
   .g-alam i{position:absolute;width:14px;height:8px;border-radius:8px 0;background:#d9912b;animation:g-daun 7s linear infinite}
   .g-alam i.debu{width:10px;height:10px;border-radius:50%;background:#f3d9a8;animation-duration:3s}
@@ -140,27 +151,32 @@
   if (!['siswa', 'siswi', 'guru', 'kepsek', 'kebersihan'].includes(avatarPemain)) avatarPemain = 'siswa';
 
   const PILIHAN = [
-    ['grafik', 'Grafik', ['rendah', 'sedang', 'tinggi']],
+    ['grafik', 'Resolusi Grafik', ['360p', '480p', '720p', '1080p']],
+    ['ultra', 'Mode Ultra', ['mati', 'nyala']],
+    ['musik', 'Musik Latar', ['nyala', 'senyap']],
     ['bayangan', 'Bayangan', ['mati', 'hemat', 'normal']],
     ['efek', 'Partikel & Efek', ['mati', 'hemat', 'normal']],
     ['suara', 'Suara', ['nyala', 'senyap']]
   ];
   const saranPerangkat = () => {
     const inti = navigator.hardwareConcurrency || 4, ram = navigator.deviceMemory || 4;
-    const set = ram <= 2 || inti <= 4 ? { grafik: 'rendah', bayangan: 'hemat', efek: 'hemat' }
-      : inti >= 8 && ram >= 8 ? { grafik: 'tinggi', bayangan: 'normal', efek: 'normal' }
-      : { grafik: 'sedang', bayangan: 'normal', efek: 'normal' };
+    const set = ram <= 2 || inti <= 4 ? { grafik: '360p', bayangan: 'hemat', efek: 'hemat' }
+      : inti >= 8 && ram >= 8 ? { grafik: '1080p', bayangan: 'normal', efek: 'normal' }
+      : { grafik: '720p', bayangan: 'normal', efek: 'normal' };
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) set.efek = 'mati';
-    return { ...set, suara: 'nyala' };
+    return { ...set, suara: 'nyala', ultra: 'mati', musik: 'nyala', volume: 50 };
   };
   const SET = window.GAME_SETTINGS = saranPerangkat();
   try {
     const lama = JSON.parse(baca('jwc_set') || '{}');
     PILIHAN.forEach(([k, , opsi]) => { if (opsi.includes(lama[k])) SET[k] = lama[k]; });
+    if (lama.volume >= 0) SET.volume = lama.volume;
   } catch (e) { /* pakai saran */ }
   function terapkan() {
     PILIHAN.forEach(([k, , opsi]) => opsi.forEach(o => document.body.classList.toggle(`g-${k}-${o}`, SET[k] === o)));
-    const A = window.GAME_AUDIO; // bungkus sekali agar suara dari controller ikut senyap
+    const A = window.GAME_AUDIO; // bungkus
+    A?.musikAtur?.(SET.musik === 'nyala', SET.volume / 100);
+    // sekali agar suara dari controller ikut senyap
     if (A?.play && !A.gBungkus) {
       const asli = A.play.bind(A);
       try { A.play = (...x) => SET.suara === 'senyap' ? undefined : asli(...x); A.gBungkus = true; } catch (e) { /* objek beku */ }
@@ -222,6 +238,12 @@
         b.classList.toggle('pilih', SET[k] === o); b.setAttribute('aria-pressed', SET[k] === o);
         baris.append(b);
       });
+      if (k === 'musik') {
+        const v = buat('input', ''); Object.assign(v, { type: 'range', min: 0, max: 100, value: SET.volume });
+        v.setAttribute('aria-label', 'Volume musik'); v.style.width = '100%';
+        v.oninput = () => { SET.volume = +v.value; simpan('jwc_set', JSON.stringify(SET)); terapkan(); };
+        baris.append(v);
+      }
       papan.append(baris);
     });
     papan.append(tombol('Tutup', () => m.remove()));
@@ -292,36 +314,49 @@
   const denah = () => window.GAME_BG?.getLayout($('#gbg'), 'map') ?? { W: 400, H: 800, awal: { x: 200, y: 690 }, spots: {
     warung: { x: 100, y: 270 }, kantin: { x: 300, y: 270 }, perpustakaan: { x: 100, y: 540 }, lapangan: { x: 300, y: 540 }, tengah: { x: 200, y: 410 } } };
   const pintu = (d, k) => ({ x: d.spots[k].x, y: d.spots[k].y + 24 });
-  let cam = null; // pusat kamera (satuan dunia)
+  let cam = null, zum = 1.35, lobi = false, keLobi = false, sinema = -1, jamLobi = 0; // kamera
+  function kamera(d, P, dt) {
+    const t = { x: P.x, y: P.y - 90 };
+    if (lobi) {
+      jamLobi += SET.efek === 'mati' ? 0 : dt; zum = 1.25;
+      cam = { x: t.x + Math.sin(jamLobi * .25) * 140, y: t.y + Math.cos(jamLobi * .25) * 70 };
+    } else if (sinema >= 0) {
+      sinema += dt;
+      const n = Math.min(1, sinema), e = n * n * (3 - 2 * n), g = d.spots.gerbang || { x: d.W / 2, y: 150 };
+      zum = 1 + .35 * e; cam = { x: g.x + (t.x - g.x) * e, y: g.y + (t.y - g.y) * e };
+      if (n >= 1) { sinema = -1; document.body.classList.remove('g-diam'); }
+    } else { zum = 1.35; ikuti(t, dt); }
+  }
   function layarKeDunia(d) {
     const cw = $('#gbg').clientWidth || innerWidth, ch = $('#gbg').clientHeight || innerHeight;
-    const s = Math.max(Math.min(cw, ch) / 500, cw / d.W, ch / d.H);
+    const s = Math.max(Math.min(cw, ch) / 500, cw / d.W, ch / d.H) * zum;
     const jepit = (v, setengah, maks) => Math.min(maks - setengah, Math.max(setengah, v));
     const c = cam || d.awal || { x: d.W / 2, y: d.H / 2 };
     return { s, ox: cw / 2 - jepit(c.x, cw / 2 / s, d.W) * s, oy: ch / 2 - jepit(c.y, ch / 2 / s, d.H) * s, cw };
   }
   function ikuti(P, dt) {
-    const t = { x: P.x, y: P.y - 60 }, k = 1 - Math.exp(-6 * dt);
+    const t = { x: P.x, y: P.y }, k = 1 - Math.exp(-6 * dt);
     if (!cam) cam = t; else { cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k; }
   }
   // daun di pohon & debu di lapangan
   function partikel(el, d) {
-    if (el.dataset.efek === SET.efek) return;
-    el.dataset.efek = SET.efek;
-    const n = { mati: 0, hemat: 6, normal: 16 }[SET.efek];
+    if (el.dataset.efek === SET.efek + SET.ultra) return;
+    el.dataset.efek = SET.efek + SET.ultra;
+    let n = { mati: 0, hemat: 6, normal: 16 }[SET.efek]; if (SET.ultra === 'nyala') n *= 2;
     el.innerHTML = Array.from({ length: n }, (_, i) => {
       const debu = i % 2, x = debu ? 620 + (i * 137) % 360 : (i * 421) % d.W, y = debu ? 720 + (i * 89) % 220 : 120 + (i * 353) % (d.H - 300);
       return `<i class="${debu ? 'debu' : ''}" style="left:${x}px;top:${y}px;animation-delay:-${(i * 1.3) % 7}s"></i>`;
     }).join('');
   }
-  function gambar(w, jalan) {
-    const tanda = jalan + SET.efek + SET.grafik;
+  function gambar(w, jalan, belakang) {
+    const tanda = [jalan, belakang, SET.efek, SET.grafik, w.key].join();
     if (w.jalan === tanda) return;
     w.jalan = tanda;
-    w.el.innerHTML = (jalan && SET.efek !== 'mati' && SET.grafik !== 'rendah' ? window.GAME_ART?.getNpcSVG?.(w.key) : window.GAME_ART?.getAvatarSVG(w.key, 'normal')) ?? '🙂';
+    const gerakKaki = jalan && SET.efek !== 'mati' && SET.grafik !== '360p';
+    w.el.innerHTML = (belakang && window.GAME_ART?.getPunggungSVG?.(w.key, gerakKaki)) || ((gerakKaki ? window.GAME_ART?.getNpcSVG?.(w.key) : window.GAME_ART?.getAvatarSVG(w.key, 'normal')) ?? '🙂');
   }
   function taruh(w, v) {
-    const l = 74 * v.s * (.85 + .3 * w.y / 1500); // makin ke bawah makin dekat/besar
+    const l = Math.min(60, Math.max(48, 89 * v.s * (.85 + .3 * w.y / 1500))) / 1.2; // tinggi dikunci 48-60px
     w.el.style.cssText = `width:${l}px;height:${l * 1.2}px;left:${v.ox + w.x * v.s - l / 2}px;top:${v.oy + w.y * v.s - l * 1.15}px;z-index:${Math.round(w.y)}`;
   }
   function maju(w, t, jarak) {
@@ -393,31 +428,33 @@
     if (!dunia) return;
     let lalu = performance.now();
     const langkah = kini => {
-      if (SET.grafik === 'rendah' && kini - lalu > 0 && kini - lalu < 30) { raf = requestAnimationFrame(langkah); return; }
+      if ((SET.grafik === '360p' || SET.grafik === '480p') && kini - lalu > 0 && kini - lalu < 30) { raf = requestAnimationFrame(langkah); return; }
       const dt = Math.min(.05, Math.max(0, (kini - lalu) / 1000)); lalu = kini;
       const d = denah(), v = layarKeDunia(d), P = dunia.pemain;
       let ax = stik.x + (tekan.kanan ? 1 : 0) - (tekan.kiri ? 1 : 0), ay = stik.y + (tekan.bawah ? 1 : 0) - (tekan.atas ? 1 : 0);
       const panjang = Math.hypot(ax, ay); if (panjang > 1) { ax /= panjang; ay /= panjang; }
       const lari = lariTahan || tekan.lari, laju = 170 * (lari ? 1.6 : 1);
       let gerak = false;
-      if ($('.g-modal')) lepasInput();
+      if ($('.g-modal') || lobi || sinema >= 0) { lepasInput(); tujuan = null; }
       else if (ax || ay) { tujuan = null; P.x += ax * laju * dt; P.y += ay * laju * dt; gerak = true; }
       else if (tujuan) { gerak = true; if (maju(P, tujuan, laju * dt)) tujuan = null; }
       P.x = Math.min(d.W - 40, Math.max(40, P.x)); P.y = Math.min(d.H - 30, Math.max(200, P.y));
       pos = { x: P.x, y: P.y };
-      ikuti(P, dt);
+      kamera(d, P, dt);
       const k = layarKeDunia(d), peta = $('#gbg svg');
       if (peta) { peta.style.width = d.W * k.s + 'px'; peta.style.height = d.H * k.s + 'px'; peta.style.transform = `translate(${k.ox}px,${k.oy}px)`; }
       dunia.alam.style.transform = `translate(${k.ox}px,${k.oy}px) scale(${k.s})`;
       partikel(dunia.alam, d);
-      gambar(P, gerak); taruh(P, k);
+      if (gerak) P.depan = tujuan ? tujuan.y > P.y + 5 : ay > .3;
+      gambar(P, gerak, lobi || !P.depan); taruh(P, k);
       P.el.classList.toggle('g-jalan', gerak && !lari); P.el.classList.toggle('g-lari', gerak && !!lari);
       let tinggi = 0;
       if (waktuLompat >= 0) { waktuLompat += dt; if (waktuLompat >= .5) waktuLompat = -1; else tinggi = Math.sin(Math.PI * waktuLompat / .5); }
       P.el.style.transform = `translateY(${-55 * tinggi * k.s}px)`;
       const lebar = 46 * k.s * (1 - .45 * tinggi), B = dunia.bayang;
-      B.style.cssText = `width:${lebar}px;height:${lebar * .3}px;left:${k.ox + P.x * k.s - lebar / 2}px;top:${k.oy + P.y * k.s - lebar * .15}px;z-index:${Math.round(P.y) - 1}`;
-      const batas = { rendah: 5, sedang: 6, tinggi: 7 }[SET.grafik];
+      const miring = SET.ultra === 'nyala' ? Math.sin(kini / 2000) * 30 : 0;
+      B.style.cssText = `transform:skewX(${miring}deg);width:${lebar}px;height:${lebar * .3}px;left:${k.ox + P.x * k.s - lebar / 2}px;top:${k.oy + P.y * k.s - lebar * .15}px;z-index:${Math.round(P.y) - 1}`;
+      const batas = { '360p': 5, '480p': 5, '720p': 6, '1080p': 7 }[SET.grafik];
       dunia.npc.forEach((n, i) => {
         n.el.hidden = i >= batas;
         const ikon = i < batas ? rutinitas(n, d, dt) : '';
@@ -450,15 +487,36 @@
 
     showScreen(id) {
       siapkan();
+      if (id === 'map' && keLobi) id = 'menu';
+      lobi = id === 'menu';
+      if (lobi && !dunia) {
+        keLobi = true;
+        if (petaArgs) UI.renderMap(...petaArgs);
+        else if (aksi.onMap) aksi.onMap();
+        else if (window.GAME_DATA) { UI.renderMap(window.GAME_DATA.zones, [], () => {}); petaArgs = null; }
+        keLobi = false;
+      }
+      if (lobi || id !== 'map') sinema = -1;
+      document.body.classList.toggle('g-diam', lobi || sinema >= 0);
+      window.GAME_AUDIO?.musik?.(id !== 'play' && id !== 'report');
       if (id === 'map' && !dunia && petaArgs) return UI.renderMap(...petaArgs);
-      ID.forEach(i => { layar(i).hidden = i !== id; });
+      ID.forEach(i => { layar(i).hidden = i !== id && !(lobi && i === 'map'); });
       latar(id === 'play' && soal ? soal.zone.bgKey : 'map');
-      if (id === 'map') jalankan(); else berhenti();
+      if (id === 'map' || lobi) jalankan(); else berhenti();
       const ke = (nama, tujuan) => () => aksi[nama] ? aksi[nama]() : UI.showScreen(tujuan);
       if (id === 'menu') {
         const el = layar(id);
-        el.innerHTML = '<div class="g-papan"><h1>Juragan Warung Cilik</h1><p>SD Negeri Wonosari</p></div>';
-        el.firstChild.append(tombol('Mulai bermain', ke('onStart', 'map')), tombol('Cara bermain', ke('onGuide', 'guide')));
+        el.innerHTML = '<div class="g-lobi"><h1>Juragan Warung Cilik</h1><div></div></div>';
+        const mulai = () => {
+          ke('onStart', 'map')();
+          if (!dunia) return;
+          const d = denah(), P = dunia.pemain;
+          Object.assign(P, d.spots.tengah || d.awal); P.depan = false; pos = { x: P.x, y: P.y };
+          sinema = SET.efek === 'mati' ? 1 : 0; document.body.classList.add('g-diam');
+          const s = buat('div', 'g-sambut'); s.textContent = `Selamat Datang, ${namaSiswa}!`;
+          document.body.append(s); nanti(() => s.remove(), 2300);
+        };
+        $('.g-lobi div', el).append(tombol('Mulai bermain', mulai), tombol('Cara bermain', ke('onGuide', 'guide')));
       }
       if (id === 'guide') {
         const el = layar(id);

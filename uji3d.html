@@ -1,0 +1,24 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uji 3D Wonosari</title>
+<style>body{margin:0;font-family:sans-serif}#w{position:fixed;inset:0}
+#stik{position:fixed;left:16px;bottom:16px;width:110px;height:110px;border-radius:50%;background:#fff8;touch-action:none}
+#k{position:fixed;right:12px;bottom:16px}#a{position:fixed;left:8px;top:8px;right:8px}
+button,select{font-size:16px;padding:12px;touch-action:none}</style>
+<div id="w"></div><div id="stik"></div><div id="k"><button id="lari">Lari</button> <button id="lompat">Lompat</button></div>
+<div id="a"><select id="av"><option value="siswa">Siswa</option><option value="siswi">Siswi</option><option value="guru">Guru</option><option value="kepsek">Kepala Sekolah</option><option value="kebersihan">Petugas Kebersihan</option></select>
+<select id="res"><option>360p</option><option>480p</option><option selected>720p</option><option>1080p</option></select>
+<button id="ultra">Ultra: mati</button> <b id="info"></b></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="world3d.js"></script>
+<script>
+const $=i=>document.getElementById(i),W=WORLD3D.init($('w'));let x=0,y=0,lari=false,ultra='mati';
+const kirim=()=>W.setInput(x,y,lari);
+const stik=e=>{if(!e.buttons&&e.type!=='pointerdown')return;const r=$('stik').getBoundingClientRect();x=(e.clientX-r.left)/55-1;y=(e.clientY-r.top)/55-1;kirim()};
+$('stik').onpointerdown=e=>{$('stik').setPointerCapture(e.pointerId);stik(e)};$('stik').onpointermove=stik;
+$('stik').onpointerup=$('stik').onpointercancel=()=>{x=y=0;kirim()};
+$('lari').onpointerdown=()=>{lari=true;kirim()};$('lari').onpointerup=$('lari').onpointercancel=$('lari').onpointerleave=()=>{lari=false;kirim()};
+$('lompat').onpointerdown=()=>W.lompat();
+$('av').onchange=e=>W.setAvatar(e.target.value);$('res').onchange=e=>W.setSettings({grafik:e.target.value});
+$('ultra').onclick=e=>{ultra=ultra==='mati'?'nyala':'mati';e.target.textContent='Ultra: '+ultra;W.setSettings({ultra})};
+W.onDekat=p=>$('info').textContent=p?'Di pintu '+p.nama:'';
+</script></html>

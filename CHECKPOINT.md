@@ -1,6 +1,6 @@
 # CHECKPOINT: Juragan Warung Cilik (SD Negeri Wonosari)
 
-## Status: v3.2 — Siap Uji
+## Status: v4.0 Tahap 1 — Migrasi Three.js 3D TPP
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -103,3 +103,22 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Avatar: `siswa`/`siswi`, `guru`, `kepsek`, `kebersihan`; localStorage `playerName`, `playerAvatar`.
 - Di ruangan avatar tampil berdiri (belum bisa digerakkan).
 - [ ] Uji HP Android dengan file asli.
+
+## v3.3 (patch `ui.js`, `art.js`, `audio.js`)
+- Avatar peta dikunci tinggi 48–60px; `getPunggungSVG` untuk tampak belakang.
+- Lobi: peta hidup + orbit kamera, judul & tombol mengambang. Sinematik 1 dtk + sambutan nama.
+- TPP semu (kamera zoom 1.35, karakter di bawah tengah), bukan 3D.
+- `GAME_SETTINGS`: `grafik` 360p/480p/720p/1080p (tingkat detail/fps/jumlah NPC, bukan resolusi piksel), `ultra`, `musik`, `volume`.
+- BGM: `GAME_AUDIO.musik(bool)`, `musikAtur(bool, 0..1)`.
+- [ ] Gerbang memakai `spots.gerbang` (cadangan: tengah atas); cocokkan dengan `background.js`.
+- [ ] `art.js` yang dilampirkan tidak berisi `getItemSVG`; cek versi di GitHub.
+- [ ] Uji HP Android dengan file asli (diuji baru dengan controller tiruan, tanpa `background.js`).
+
+## v4.0 Tahap 1
+- File root: `index.html`, `data.js`, `world3d.js` (baru), `audio.js`, `ui.js`, `CHECKPOINT.md`; `uji3d.html` hanya untuk uji.
+- CDN: `https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js`, dimuat sebelum `world3d.js`.
+- API `WORLD3D`: `init(el,{avatar})`, `setAvatar`, `setInput(x,y,lari)`, `lompat`, `setMode('main'|'lobi'|'sinema')`, `setSettings({grafik,ultra})`, `pause`, `resume`; callback `onDekat(pintu|null)` (`pintu.key` = bgKey zona), `onSiap`.
+- Ultra = bayangan dinamis; cel-shading (`MeshToonMaterial`) selalu aktif.
+- Belum: Tahap 2 = sambungkan `ui.js` (nama + filter, avatar, joystick, pintu -> Counter Simulator, `pause` di counter/`resume` di halaman, lobi, sinematik, pengaturan) dan tag skrip di `index.html`.
+- Belum dipakai lagi setelah Tahap 2: `background.js` (cek dulu apakah counter masih memakainya).
+- [ ] Uji HP Android asli (baru diuji di browser tiruan).

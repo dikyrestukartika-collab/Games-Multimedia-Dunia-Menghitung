@@ -1,0 +1,216 @@
+/* world3d.js — SD Negeri Wonosari 3D low poly (Three.js r128, global THREE) */
+(function () {
+  'use strict';
+  const T = window.THREE;
+  if (!T) return console.error('three.min.js belum dimuat sebelum world3d.js');
+  const RES = { '360p': 360, '480p': 480, '720p': 720, '1080p': 1080 };
+  const AVATAR = {
+    siswa: { baju: 0xf4f4f4, bawah: 0xc62828, topi: 0xc62828, tas: 0x1e5aa8 },
+    siswi: { baju: 0xf4f4f4, bawah: 0xc62828, jilbab: 0xf4f4f4, tas: 0x8e4fb0 },
+    guru: { baju: 0x9a6b3f, bawah: 0x5d4026 },
+    kepsek: { baju: 0x2d3a55, bawah: 0x222c42, topi: 0x1c1c1c },
+    kebersihan: { baju: 0x2e8b73, bawah: 0x40505a, topi: 0xf28c28, sapu: true }
+  };
+  const mat = {}, dinding = [], pintu = [], npc = [], input = { x: 0, y: 0, lari: false };
+  let el, R, scene, cam, matahari, pemain, mode = 'main', jalan = 0, raf = 0, lalu = 0;
+  let yaw = 0, waktu = 0, vy = 0, dekat = null, set = { grafik: '720p', ultra: 'mati' };
+  const lihat = new T.Vector3();
+
+  const bahan = c => mat[c] || (mat[c] = new T.MeshToonMaterial({ color: c }));
+  function mesh(g, c, x, y, z, induk = scene) {
+    const m = new T.Mesh(g, bahan(c));
+    m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; induk.add(m); return m;
+  }
+  const balok = (w, h, d, c, x, y, z, p) => mesh(new T.BoxGeometry(w, h, d), c, x, y, z, p);
+  const faset = g => { const n = g.toNonIndexed(); n.computeVertexNormals(); g.dispose(); return n; };
+
+  function papan(teks, w, x, y, z, ry = 0) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    const k = c.getContext('2d');
+    k.fillStyle = '#4a2c16'; k.fillRect(0, 0, 512, 96);
+    k.fillStyle = '#fff6e5'; k.font = 'bold 46px sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+    k.fillText(teks, 256, 50, 490);
+    const m = new T.Mesh(new T.PlaneGeometry(w, w * 96 / 512), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c) }));
+    m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
+  }
+
+  // hadap: arah pintu (rotasi Y). Bangunan 10 x 7.
+  function gedung(key, nama, x, z, hadap, warna, atap) {
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = hadap; scene.add(g);
+    balok(10, 4, 7, warna, 0, 2, 0, g);
+    const a = mesh(faset(new T.ConeGeometry(1, 2.4, 4)), atap, 0, 5.2, 0, g);
+    a.geometry.rotateY(Math.PI / 4); a.scale.set(7.8, 1, 5.6);
+    balok(1.6, 2.6, .2, 0x6b3f1f, 0, 1.3, 3.55, g);
+    [-3.2, 3.2].forEach(i => balok(2, 1.4, .2, 0x9fd8ff, i, 2.2, 3.55, g));
+    const s = Math.sin(hadap), c = Math.cos(hadap), putar = Math.abs(s) > .5;
+    papan(nama, 4.6, x + s * 3.75, 3.4, z + c * 3.75, hadap);
+    dinding.push({ x, z, w: (putar ? 7 : 10) / 2, d: (putar ? 10 : 7) / 2, h: 6 });
+    pintu.push({ key, nama, x: x + s * 4.6, z: z + c * 4.6 });
+  }
+
+  function pohon(x, z) {
+    mesh(new T.CylinderGeometry(.25, .4, 2, 6), 0x7a4a22, x, 1, z);
+    [[1.8, 2.8], [1.3, 3.9]].forEach(([r, y]) => mesh(faset(new T.ConeGeometry(r, 2, 7)), 0x3f9b48, x, y, z));
+    dinding.push({ x, z, w: .5, d: .5, h: 4 });
+  }
+
+  function orang(key) {
+    const o = AVATAR[key] || AVATAR.siswa, g = new T.Group(), kulit = 0xf1c08e;
+    const anggota = (x, y, w, h, c) => {
+      const p = new T.Group(); p.position.set(x, y, 0); g.add(p);
+      balok(w, h, w, c, 0, -h / 2, 0, p); return p;
+    };
+    g.kaki = [-.2, .2].map(x => anggota(x, .7, .3, .7, o.bawah));
+    g.tangan = [-.55, .55].map(x => anggota(x, 1.55, .24, .72, o.baju));
+    balok(.82, .9, .46, o.baju, 0, 1.15, 0, g);
+    balok(.68, .62, .62, o.jilbab || kulit, 0, 1.95, 0, g);
+    if (o.jilbab) balok(.5, .42, .04, kulit, 0, 1.92, .32, g); else balok(.72, .2, .66, 0x3a2414, 0, 2.3, 0, g);
+    [-.14, .14].forEach(x => balok(.09, .09, .04, 0x2b1a10, x, 1.98, .35, g)); // muka menghadap +z
+    if (o.topi) balok(.74, .2, .7, o.topi, 0, 2.43, 0, g);
+    if (o.tas) balok(.6, .65, .28, o.tas, 0, 1.18, -.37, g);
+    if (o.sapu) { balok(.08, 1.7, .08, 0xa9713d, .78, .95, .1, g); balok(.45, .35, .15, 0xe0b04a, .78, .2, .1, g); }
+    scene.add(g); return g;
+  }
+
+  function ayun(g, fase, kuat) {
+    const s = Math.sin(fase) * kuat;
+    g.kaki[0].rotation.x = s; g.kaki[1].rotation.x = -s;
+    g.tangan[0].rotation.x = -s; g.tangan[1].rotation.x = s;
+  }
+
+  function bangun() {
+    scene.background = new T.Color(0x9fdcff);
+    scene.fog = new T.Fog(0x9fdcff, 45, 110);
+    balok(90, 1, 90, 0x78b957, 0, -.5, 0);
+    balok(26, .06, 30, 0xd9b77c, 0, .03, 0);        // lapangan
+    balok(4, .08, 12, 0xb9b4a8, 0, .04, 21);        // jalan gerbang
+    mesh(new T.CylinderGeometry(.9, 1.1, .4, 8), 0xb9b4a8, 0, .2, -4);
+    mesh(new T.CylinderGeometry(.08, .1, 9, 6), 0xdddddd, 0, 4.5, -4);
+    balok(2.4, .7, .06, 0xd32f2f, 1.25, 8.6, -4); balok(2.4, .7, .06, 0xffffff, 1.25, 7.9, -4);
+    dinding.push({ x: 0, z: -4, w: 1, d: 1, h: 9 });
+    [-4, 4].forEach(x => { balok(1.2, 5, 1.2, 0x8d5a34, x, 2.5, 26); dinding.push({ x, z: 26, w: .6, d: .6, h: 5 }); });
+    papan('SD NEGERI WONOSARI', 9, 0, 5.3, 26.1); papan('SD NEGERI WONOSARI', 9, 0, 5.3, 25.9, Math.PI);
+    for (let x = -28; x <= 28; x += 2) if (Math.abs(x) > 4) balok(.3, 1.2, .3, 0xfff6e5, x, .6, 26);
+    gedung('warung', 'WARUNG CILIK', -19, -8, Math.PI / 2, 0xffd58a, 0xd9542f);
+    gedung('kantin', 'KANTIN SEHAT', 19, -8, -Math.PI / 2, 0xc8ecb0, 0x2e8b57);
+    gedung('perpustakaan', 'PERPUSTAKAAN', -19, 10, Math.PI / 2, 0xbcd8f5, 0x3f62a8);
+    gedung('lapangan', 'KELAS IV', 0, -23, 0, 0xfff1d0, 0xb5452f);
+    [[-12, -20], [12, -20], [-25, 1], [23, 4], [20, 14], [-14, 21], [14, 21], [27, -20], [-27, -20]].forEach(p => pohon(...p));
+    scene.add(new T.HemisphereLight(0xffffff, 0x6f8f55, .55));
+    matahari = new T.DirectionalLight(0xfff0c8, .55);
+    matahari.position.set(18, 30, 14);
+    Object.assign(matahari.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, far: 90 });
+    matahari.shadow.mapSize.set(1024, 1024); matahari.shadow.bias = -.001; matahari.shadow.normalBias = .05;
+    scene.add(matahari);
+    ['siswa', 'siswi', 'guru', 'siswa', 'siswi'].forEach((k, i) => {
+      const g = orang(k); g.fase = i * 1.3; g.scale.setScalar(.85); npc.push(g);
+    });
+  }
+
+  function ukuran() {
+    const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight;
+    const s = (RES[set.grafik] || 720) / Math.min(w, h); // "p" = sisi terpendek buffer
+    R.setPixelRatio(1); R.setSize(Math.round(w * s), Math.round(h * s), false);
+    cam.aspect = w / h; cam.updateProjectionMatrix();
+  }
+
+  const tabrak = (x, z, y, r) => dinding.some(b => Math.abs(x - b.x) < b.w + r && Math.abs(z - b.z) < b.d + r && y < b.h);
+  const belok = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+
+  function langkah(kini) {
+    raf = requestAnimationFrame(langkah);
+    const dt = Math.min(.05, (kini - lalu) / 1000 || 0); lalu = kini; waktu += dt;
+    const p = pemain.position;
+    let ax = 0, ay = 0;
+    if (mode === 'main') { ax = input.x; ay = input.y; }
+    const n = Math.hypot(ax, ay); if (n > 1) { ax /= n; ay /= n; }
+    const gerak = n > .08, laju = input.lari ? 9 : 5;
+    if (gerak) {
+      yaw -= ax * 1.4 * dt; // kamera ikut berbelok
+      const s = Math.sin(yaw), c = Math.cos(yaw);
+      const dx = s * -ay - c * ax, dz = c * -ay + s * ax;
+      const x = Math.max(-30, Math.min(30, p.x + dx * laju * dt)), z = Math.max(-30, Math.min(30, p.z + dz * laju * dt));
+      if (!tabrak(x, p.z, p.y, .45)) p.x = x;
+      if (!tabrak(p.x, z, p.y, .45)) p.z = z;
+      pemain.rotation.y = belok(pemain.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-12 * dt));
+      jalan += dt * laju * 1.8;
+    }
+    vy -= 22 * dt; p.y = Math.max(0, p.y + vy * dt); if (!p.y) vy = 0;
+    ayun(pemain, jalan, gerak ? (input.lari ? 1 : .65) : 0);
+
+    npc.forEach((g, i) => {
+      g.visible = i < (RES[set.grafik] < 720 ? 3 : 5);
+      const a = waktu * (.12 + i * .015) + g.fase * 1.7, r = 6 + i * 1.4;
+      g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); g.rotation.y = -a; ayun(g, waktu * 6 + i, .5);
+    });
+
+    // kamera TPP: di belakang-atas punggung, mendekat bila terhalang bangunan
+    let jarak = 7.5, tx, ty, tz;
+    for (;;) {
+      tx = p.x - Math.sin(yaw) * jarak; tz = p.z - Math.cos(yaw) * jarak; ty = 2.2 + jarak * .25 + p.y * .5;
+      if (jarak <= 2.5 || !tabrak(tx, tz, ty, .3)) break;
+      jarak -= .5;
+    }
+    let fx = p.x, fy = 1.8 + p.y * .5, fz = p.z, k = 1 - Math.exp(-7 * dt);
+    if (mode === 'lobi') {
+      const a = waktu * .12;
+      tx = Math.sin(a) * 27; ty = 13; tz = Math.cos(a) * 27; fx = 0; fy = 2; fz = -3; k = 1;
+    }
+    const tuju = new T.Vector3(tx, ty, tz), fokus = new T.Vector3(fx, fy, fz);
+    if (mode === 'sinema') {
+      api.t = Math.min(1, api.t + dt);
+      const e = api.t * api.t * (3 - 2 * api.t);
+      cam.position.set(0, 7, 38).lerp(tuju, e); lihat.set(0, 5, 26).lerp(fokus, e);
+      if (api.t >= 1) { mode = 'main'; api.onSiap?.(); }
+    } else { cam.position.lerp(tuju, k); lihat.lerp(fokus, k); }
+    cam.lookAt(lihat);
+
+    let baru = null;
+    if (mode === 'main') baru = pintu.find(q => Math.hypot(p.x - q.x, p.z - q.z) < 2) || null;
+    if (baru !== dekat) { dekat = baru; api.onDekat?.(dekat); }
+    R.render(scene, cam);
+  }
+
+  const api = window.WORLD3D = {
+    t: 0, onDekat: null, onSiap: null,
+    init(wadah, opsi = {}) {
+      if (R) return api;
+      el = wadah;
+      try { R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+      catch (e) { el.textContent = 'HP/browser ini tidak mendukung grafik 3D (WebGL).'; return null; }
+      R.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
+      el.appendChild(R.domElement);
+      scene = new T.Scene(); cam = new T.PerspectiveCamera(62, 1, .1, 200);
+      bangun();
+      pemain = orang(opsi.avatar); pemain.position.set(0, 0, 8); pemain.rotation.y = yaw = Math.PI;
+      cam.position.set(0, 5, 16); lihat.set(0, 2, 8);
+      // geser layar = putar kamera
+      let geser = null;
+      R.domElement.addEventListener('pointerdown', e => { geser = { id: e.pointerId, x: e.clientX }; R.domElement.setPointerCapture(e.pointerId); });
+      R.domElement.addEventListener('pointermove', e => { if (geser?.id === e.pointerId && mode === 'main') { yaw -= (e.clientX - geser.x) * .008; geser.x = e.clientX; } });
+      R.domElement.addEventListener('pointerup', () => { geser = null; });
+      addEventListener('resize', ukuran);
+      api.setSettings(opsi.settings || window.GAME_SETTINGS || {});
+      api.resume(); return api;
+    },
+    setSettings(s) {
+      set = { ...set, ...s }; if (!R) return;
+      const ultra = set.ultra === 'nyala';
+      R.shadowMap.enabled = ultra; matahari.castShadow = ultra;
+      R.shadowMap.type = T.PCFSoftShadowMap;
+      Object.values(mat).forEach(m => { m.needsUpdate = true; });
+      ukuran();
+    },
+    setAvatar(k) {
+      if (!pemain) return;
+      const lama = pemain; pemain = orang(k);
+      pemain.position.copy(lama.position); pemain.rotation.copy(lama.rotation);
+      lama.traverse(o => o.geometry?.dispose()); scene.remove(lama);
+    },
+    setInput(x, y, lari) { input.x = x; input.y = y; input.lari = !!lari; },
+    lompat() { if (mode === 'main' && pemain && !pemain.position.y) vy = 7.5; },
+    setMode(m) { mode = m; api.t = 0; api.setInput(0, 0); },
+    pause() { cancelAnimationFrame(raf); raf = 0; api.setInput(0, 0); },
+    resume() { if (R && !raf) { lalu = performance.now(); ukuran(); raf = requestAnimationFrame(langkah); } }
+  };
+})();
