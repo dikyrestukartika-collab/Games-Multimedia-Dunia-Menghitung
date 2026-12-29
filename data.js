@@ -115,3 +115,11 @@ window.GAME_EXTRA = {
     tips: ['Tarik napas pelan 3 kali sebelum menghitung.', 'Kerjakan satu kolom demi satu kolom, tidak perlu terburu-buru.', 'Hargai teman yang cara belajarnya berbeda.', 'Kalau ada yang membuatmu sedih, ceritakan pada orang tua atau guru.']
   }
 };
+
+// v4.7: paket menu MBG (warna: nasi, lauk, sayur, buah, susu)
+window.GAME_EXTRA.menu = [
+  { nama: 'Paket A (Gizi Favorit)', isi: ['🍚 Nasi putih', '🍤 Udang + 🍳 telur', '🥬 Selada tomat', '🍉 Semangka', '🥛 Susu putih'], warna: [0xffffff, 0xf29c38, 0x6fbf44, 0xe53935, 0x64b5f6] },
+  { nama: 'Paket B (Ayam Sehat)', isi: ['🍚 Nasi putih', '🍗 Ayam kecap + tempe', '🥕 Bayam wortel', '🍌 Pisang', '🥛 Susu cokelat'], warna: [0xffffff, 0x8d5524, 0x388e3c, 0xfdd835, 0x8d6e63] },
+  { nama: 'Paket C (Ikan Pintar)', isi: ['🍚 Nasi putih', '🐟 Ikan krispi + tahu', '🥦 Capcay', '🍊 Jeruk', '🥛 Susu stroberi'], warna: [0xffffff, 0xd9a441, 0x7cb342, 0xfb8c00, 0xf48fb1] },
+  { nama: 'Paket D (Semangat Pagi)', isi: ['🍚 Nasi uduk', '🍳 Telur dadar + nugget', '🥒 Timun selada', '🍎 Apel', '🥛 Susu vanila'], warna: [0xfff3d6, 0xf2c14e, 0x9ccc65, 0xc62828, 0xffe0a3] }
+];

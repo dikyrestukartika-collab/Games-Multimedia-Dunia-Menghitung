@@ -122,10 +122,21 @@
     } else {
       s += faset(0, 400, W, 400, '#d9b47c', 75, .1) + balok(0, 396, W, 12, 4, '#7c4d25');
     }
+    // dinding interior penuh: menutup pohon/hutan di belakang counter
+    if (TEMA[key]) {
+      const [dinding, lis] = { lapangan: ['#e9f0d2', '#9db87a'], kantin: ['#e4f3da', '#6aa35a'], warung: ['#ffe9bd', '#c98a3c'], perpustakaan: ['#dbe7f7', '#5b76b5'] }[key] || ['#f4ead5', '#a98a5c'];
+      s += balok(0, 0, W, 620, 0, dinding) + balok(0, 440, W, 14, 0, lis) + balok(0, 620, W, 180, 0, '#b98552');
+      if (key === 'lapangan') {
+        s += balok(cx - 270, 175, 540, 250, 8, '#8a5530') + balok(cx - 255, 190, 510, 220, 4, '#2f6b4a') + teks(cx, 250, 'Ayo Berhitung!', 40, '#e8f5e9');
+        [-430, 430].forEach(d => { s += balok(cx + d - 80, 210, 160, 170, 6, '#8a5530') + balok(cx + d - 70, 220, 140, 150, 2, '#a8dcff') + balok(cx + d - 4, 220, 8, 150, 0, '#8a5530'); });
+        ['1 2 3', '4 5 6'].forEach((t, i) => { const x = cx + (i ? 300 : -360); s += balok(x, 140, 62, 46, 6, '#fff6e5') + teks(x + 31, 170, t, 18, '#4a2c16'); });
+        s += `<circle cx="${cx + 190}" cy="150" r="22" fill="#fff" stroke="#4a2c16" stroke-width="5"/><path d="M${cx + 190} 137v13h11" fill="none" stroke="#4a2c16" stroke-width="4"/>`;
+      }
+    }
     // etalase berisi produk sesuai zona
-    const produk = { kantin: ['🍰', '🍊', '🥤'], warung: ['📒', '✏️', '📏', '🎒', '🖍️'], perpustakaan: ['📕', '🃏'], lapangan: ['🚩', '🥛'] }[key];
+    const produk = { kantin: ['🍰', '🍊', '🥤'], warung: ['📒', '✏️', '📏', '🎒', '🖍️'], perpustakaan: ['📕', '🃏'], lapangan: null }[key];
     const lebar = Math.min(W - 30, 640), x0 = cx - lebar / 2;
-    [225, 305, 385].forEach((y, baris) => {
+    if (produk) [225, 305, 385].forEach((y, baris) => {
       for (let x = x0 + 44, i = baris; x < x0 + lebar - 30; x += 70, i++) s += `<text x="${x}" y="${y - 6}" font-size="46" text-anchor="middle">${produk[i % produk.length]}</text>`;
       s += balok(x0, y, lebar, 10, 8, '#7c4d25');
     });

@@ -1,6 +1,6 @@
 # CHECKPOINT: Dunia Menghitung (SD Negeri Wonosari)
 
-## Status: v4.6 — Low Poly Wind, Ruang MBG & Perbaikan Hijab
+## Status: v4.7 — Fullscreen, MBG & Poles Karakter
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -178,3 +178,10 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Ruang MBG: ambil ompreng lalu antar ke Kelas acak; tombol MBG di kelas dihapus (kantin tetap).
 - Perpustakaan: rak & meja, zoom, buku terbuka dengan balik halaman.
 - [ ] Uji HP Android (performa rumput).
+
+## v4.7 (patch `index.html`, `world3d.js`, `ui.js`, `background.js`, `data.js`; baru: `manifest.webmanifest`)
+- Fullscreen: tombol ⛶ (HUD & Pengaturan) + otomatis saat Mulai bermain.
+- 4 paket MBG (`activeMbgMenu`), nampan 3D 5 sekat, lengan memegang.
+- Model laki-laki dirapikan; sapu di tangan kanan; dialog NPC kontekstual; Ulang Pilih Karakter.
+- Latar interior penuh di counter; kelas berpapan tulis.
+- [ ] Uji HP Android; ikon untuk Add to Home Screen belum ada.

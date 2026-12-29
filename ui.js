@@ -91,6 +91,11 @@
   .g-ruang.mbg{background:linear-gradient(#e8f5e9 68%,#c9a06f 68%)}
   .g-rakmbg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;border-bottom:10px solid #8a5530}
   .g-rakmbg span{background:#cfd8dc;border:2px solid #90a4ae;border-radius:8px;font-size:.9em}
+  .g-paket{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .g-ruang .g-paket button{margin:0;padding:4px;font-size:.72em}
+  .g-sekat{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:#cfd8dc;border:2px solid #90a4ae;border-radius:8px;padding:3px;margin-top:3px;color:#263238}
+  .g-sekat i{grid-column:span 2;background:#eceff1;border-radius:5px;font-style:normal;font-weight:600;font-size:.85em;padding:2px}
+  .g-sekat i:nth-child(n+4){grid-column:span 3}
   .g-ompreng{font-size:2em;background:#cfd8dc;border-radius:12px;margin:4px}
   .g-mbg{position:absolute;left:8px;bottom:4px;margin:0}
   .g-ruang .g-mulut{animation:g-omong .32s 10}
@@ -340,6 +345,8 @@
   function bukaPengaturan() {
     const saran = saranPerangkat(), besar = t => t[0].toUpperCase() + t.slice(1);
     const m = modal(`<h2>Pengaturan</h2><p><small>Saran untuk perangkat ini: grafik ${besar(saran.grafik)}</small></p>`);
+    $('.g-papan', m).append(tombol('⛶ Layar Penuh', () => layarPenuh(true)), tombol('Ulang Pilih Karakter', () => { m.remove(); pilihKarakter(modal('')); }),
+      buat('p', '', '<small>Tip: menu Chrome → Tambahkan ke Layar Utama, lalu buka dari ikonnya.</small>'));
     const papan = $('.g-papan', m);
     PILIHAN.forEach(([k, judul, opsi]) => {
       const baris = buat('div', '', `<h3>${judul}</h3>`);
@@ -368,11 +375,20 @@
     isiHUD(...hudAkhir); $('#hud').append(...tambahan); suara('coin');
     const k = buat('div', 'g-toast', `🪙 +${n} koin`); document.body.append(k); setTimeout(() => k.remove(), 2500);
   }
+  function layarPenuh(balik) {
+    const d = document, e = d.documentElement;
+    try {
+      if (d.fullscreenElement || d.webkitFullscreenElement) { if (balik) (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+      const p = (e.requestFullscreen || e.webkitRequestFullscreen)?.call(e);
+      p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+    } catch (err) { /* browser tidak mendukung */ }
+  }
   function isiHUD(coins, stars, totalStars) {
     hudAkhir = [coins, stars, totalStars];
     const hud = $('#hud');
     hud.innerHTML = `<span class="g-chip g-nama"></span><span class="g-chip">🪙 ${coins + bonus}</span><span class="g-chip">⭐ ${stars}${totalStars ? ' / ' + totalStars : ''}</span><button type="button" class="g-gir" aria-label="Pengaturan">⚙️</button>`;
     $('.g-nama', hud).textContent = '👤 ' + namaSiswa;
+    const fs = tombol('⛶', () => layarPenuh(true)); fs.className = 'g-gir g-fs'; fs.setAttribute('aria-label', 'Layar penuh'); hud.append(fs);
     $('.g-gir', hud).onclick = () => { suara('click'); bukaPengaturan(); };
   }
   const suara = nama => { try { window.GAME_AUDIO?.play?.(nama); } catch (e) { /* audio opsional */ } };
@@ -428,13 +444,14 @@
   // ---- Misi antar, MBG, Ruang BK, Mode Baca ----
   const EX = () => window.GAME_EXTRA || { misi: {}, buku: [], bk: { rasa: {}, tips: [] } };
   let misiAktif = null, misiTawar = null, kelasMBG = 0;
+  const menuMBG = () => EX().menu?.[+baca('activeMbgMenu') || 0] || { nama: 'MBG', isi: [], warna: [0xffffff, 0xf2a128, 0x6fbf44, 0xe53935, 0x64b5f6] };
   const acakKelas = () => 1 + Math.floor(Math.random() * 6);
   const isiK = t => t.replaceAll('{k}', kelasMBG);
   const dibawa = () => misiAktif && !(misiAktif === 'mbg' && EX().misi.mbg.tujuan === 'mbg');
   const misiBeres = new Set(), dibaca = new Set(ambil('dm_baca')), porsiBeres = new Set();
   function segarkanMisi() {
     W?.setMisi?.(misiAktif ? [] : Object.keys(EX().misi).filter(k => !misiBeres.has(k)));
-    W?.bawa?.(!!dibawa());
+    W?.bawa?.(!!dibawa(), misiAktif === 'mbg' ? menuMBG().warna : null);
     let t = $('.g-misi');
     if (!t) document.body.append(t = buat('div', 'g-misi'));
     t.hidden = !misiAktif;
@@ -443,8 +460,9 @@
   function cekMisi(key) {
     const m = EX().misi[misiAktif];
     if (!m || m.tujuan !== key || key === 'mbg') return;
+    const antar = misiAktif === 'mbg' ? `${menuMBG().nama} sampai di ${m.nama}! 🎉` : 'Hore, sudah sampai! 🎉';
     misiBeres.add(misiAktif); misiAktif = null; segarkanMisi();
-    tambahKoin(m.koin); suara('correct'); W.pikir('Hore, sudah sampai! 🎉');
+    tambahKoin(m.koin); suara('correct'); W.pikir(antar);
   }
   function ruang(judul, kelas) {
     const r = buat('div', 'g-ruang ' + kelas, `<div class="g-latar"></div><div class="g-isi"><h2>${judul}</h2><div class="g-badan"></div></div>`);
@@ -491,9 +509,9 @@
   function ruangMBG() {
     if (!kelasMBG || misiBeres.has('mbg')) kelasMBG = acakKelas();
     const [b, tutup] = ruang('Ruang MBG', 'mbg'), bisa = !misiAktif || (misiAktif === 'mbg' && !dibawa());
-    b.innerHTML = `<div class="g-rakmbg">${'<span>🍚🍗<br>🥦🍌🥛</span>'.repeat(10)}</div><p>Menu gizi seimbang: nasi, lauk, sayur, buah, dan susu.</p>`;
-    if (bisa) b.append(tombol(`🍱 Ambil ompreng untuk Kelas ${kelasMBG}`, () => { misiBeres.delete('mbg'); tutup(); ambilMBG(); }));
-    else b.append(buat('p', '', 'Selesaikan dulu antaranmu, ya.'));
+    b.innerHTML = `<p>${bisa ? `Pilih menu untuk Kelas ${kelasMBG}:` : 'Selesaikan dulu antaranmu, ya.'}</p><div class="g-paket"></div>`;
+    if (bisa) (EX().menu || []).forEach((mn, n) => $('.g-paket', b).append(tombol(`<b>${mn.nama}</b><span class="g-sekat">${mn.isi.map(x => `<i>${x}</i>`).join('')}</span>`,
+      () => { simpan('activeMbgMenu', String(n)); misiBeres.delete('mbg'); tutup(); ambilMBG(); })));
   }
   function mejaMBG(kunciR) {
     const m = modal('<h2>🍱 Makan Bergizi Gratis</h2><p class="g-ompreng">🍚 🍗 🥦 🍌 🥛</p><p class="g-kata">Ada 4 baris meja, tiap baris 6 siswa. Berapa porsi MBG?</p><div class="g-pilihan"></div>');
@@ -806,6 +824,7 @@
         const el = layar(id);
         el.innerHTML = '<div class="g-lobi"><h1>Dunia Menghitung</h1><div></div></div>';
         const mulai = () => {
+          layarPenuh();
           ke('onStart', 'map')();
           if (!dunia) return;
           const d = denah(), P = dunia.pemain;
