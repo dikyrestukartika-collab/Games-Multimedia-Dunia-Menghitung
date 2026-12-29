@@ -1,0 +1,169 @@
+--- t4/ui.js	2026-12-29 03:19:24.890044814 +0000
++++ ui.js	2026-12-29 03:19:24.917616310 +0000
+@@ -97,6 +97,11 @@
+   @keyframes g-debu{from{opacity:.2}to{transform:translate(24px,-50px);opacity:.9}}
+   body.g-efek-mati .g-partikel{display:none}
+   body.g-efek-hemat .g-partikel i:nth-child(n+5){display:none}
++  .g-pilih{display:grid;grid-template-columns:1fr 1fr;gap:8px}
++  .g-layar .g-pilih button{background:#fff;color:#4a2c16;margin:0;padding:6px;font-size:.7em}
++  .g-layar .g-pilih button.pilih{background:#c8f0c0;border-color:#2e7d32;box-shadow:0 0 0 3px #2e7d32}
++  .g-pilih div{height:104px}.g-pilih small{display:block;font-weight:400}
++  .g-pemain{position:absolute;left:2px;bottom:22.5%;width:min(21vw,110px);height:min(25vw,132px)}
+   @keyframes g-datang{from{transform:translateX(-60vw)}}
+   @keyframes g-naik{to{top:8%;opacity:0}}
+   @media (orientation:landscape){.g-antre{flex-direction:row;justify-content:center;align-items:flex-end}.g-balon{max-height:100%;width:min(50vw,520px)}.g-stan .g-avatar{height:min(42vh,340px)}}`;
+@@ -128,6 +133,11 @@
+     return '';
+   };
+   let namaSiswa = '', modalNama = null;
++  const KARAKTER = [
++    ['siswa', 'Siswa', 'Seragam merah-putih dan tas.'], ['guru', 'Guru', 'Seragam batik, membawa buku.'],
++    ['kepsek', 'Kepala Sekolah', 'Jas rapi, peci, lencana.'], ['kebersihan', 'Petugas Kebersihan', 'Rompi, topi, dan sapu.']];
++  let avatarPemain = baca('playerAvatar');
++  if (!['siswa', 'siswi', 'guru', 'kepsek', 'kebersihan'].includes(avatarPemain)) avatarPemain = 'siswa';
+ 
+   const PILIHAN = [
+     ['grafik', 'Grafik', ['rendah', 'sedang', 'tinggi']],
+@@ -172,12 +182,32 @@
+       if (salah) { $('.g-pesan', m).textContent = salah; suara('wrong'); return; }
+       namaSiswa = nama; simpan('jwc_nama', nama);
+       const chip = $('.g-nama'); if (chip) chip.textContent = '👤 ' + nama;
+-      m.remove(); modalNama = null; kunci(false);
++      simpan('playerName', nama); pilihKarakter(m);
+     };
+     $('.g-papan', m).append(tombol('Lanjut', kirim));
+     isian.onkeydown = e => { if (e.key === 'Enter') kirim(); };
+     isian.focus();
+   }
++  // langkah 2 di overlay yang sama; tidak bisa dilewati
++  function pilihKarakter(m) {
++    const papan = $('.g-papan', m);
++    const gambarPilihan = () => {
++      papan.innerHTML = '<h2>Pilih Karaktermu</h2><div class="g-pilih"></div>';
++      KARAKTER.forEach(([k, nama, ket]) => {
++        const kunciK = k === 'siswa' && avatarPemain === 'siswi' ? 'siswi' : k;
++        const b = tombol(`<div>${avatar(kunciK, 'happy')}</div><b>${nama}</b><small>${ket}</small>`, () => { avatarPemain = kunciK; gambarPilihan(); });
++        const aktif = avatarPemain === kunciK; b.classList.toggle('pilih', aktif); b.setAttribute('aria-pressed', aktif);
++        $('.g-pilih', papan).append(b);
++      });
++      if (avatarPemain.startsWith('sisw')) papan.append(tombol(avatarPemain === 'siswa' ? 'Ganti ke Siswi' : 'Ganti ke Siswa', () => { avatarPemain = avatarPemain === 'siswa' ? 'siswi' : 'siswa'; gambarPilihan(); }));
++      papan.append(tombol('Mulai', () => {
++        simpan('playerAvatar', avatarPemain);
++        if (dunia) { dunia.pemain.key = avatarPemain; dunia.pemain.jalan = null; }
++        m.remove(); modalNama = null; kunci(false);
++      }));
++    };
++    gambarPilihan();
++  }
+   function bukaPengaturan() {
+     const saran = saranPerangkat(), besar = t => t[0].toUpperCase() + t.slice(1);
+     const m = modal(`<h2>Pengaturan</h2><p><small>Saran untuk perangkat ini: grafik ${besar(saran.grafik)}</small></p>`);
+@@ -460,7 +490,7 @@
+       const alam = buat('div', 'g-alam'); arena.append(alam);
+       dunia = {
+         zona: Object.fromEntries(zones.map(z => [z.bgKey, z])), dekat: null, tanda: [], alam,
+-        pemain: warga('kasir', pos.x, pos.y),
++        pemain: warga(avatarPemain, pos.x, pos.y),
+         npc: (d.npc || []).map(a => { const n = Object.assign(warga(a.key, a.x, a.y), a); n.balon = buat('div', 'g-ikonnpc'); n.balon.hidden = true; arena.append(n.balon); return n; })
+       };
+       zones.filter(z => d.spots[z.bgKey]).forEach(z => {
+@@ -500,6 +530,7 @@
+               <div class="g-pesanan"><div class="g-ikon">${item(q.itemIconKey)}</div>${q.a} × ${q.b}</div><p>${q.story}</p></div></div>
+           ${R.warga ? `<div class="g-penghuni g-idle"><b>${R.ikon}</b>${avatar(R.warga, 'normal')}</div>`
+             : `<div class="g-tunggu">${lain.slice(0, Math.min(2, sisa)).map(k => `<div>${avatar(k, 'normal')}</div>`).join('')}</div>`}
++          <div class="g-pemain g-idle">${avatar(avatarPemain, 'happy')}</div>
+           <div class="g-partikel">${Array.from({ length: 10 }, (_, i) => `<i style="left:${(i * 37 + 5) % 95}%;top:${18 + (i * 23) % 55}%;animation-delay:-${i * .7}s"></i>`).join('')}</div>
+           <div class="g-aksi"></div></div>
+         <div class="g-lembar" hidden><div class="g-papan"><b>${R.meja} · ${R.nama}</b><p>${q.story}</p></div>` +
+--- t4/background.js	2026-12-29 03:19:24.890153855 +0000
++++ background.js	2026-12-29 03:19:24.917066181 +0000
+@@ -121,30 +121,42 @@
+   const bayang = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#1b2a10" fill-opacity=".22"/>`;
+   const teks = (x, y, t, w) => r(x - w / 2, y - 32, w, 46, '#4a2c16', 10) +
+     `<text x="${x}" y="${y}" text-anchor="middle" font-size="26" font-weight="800" fill="#fff6e5" font-family="system-ui,sans-serif">${t}</text>`;
+-  const pohon = (x, y) => bayang(x + 18, y, 58, 16) + r(x - 9, y - 55, 18, 57, '#7c4d25') +
+-    p(`${x - 62},${y - 60} ${x},${y - 165} ${x},${y - 40}`, '#5cb351') + p(`${x + 62},${y - 60} ${x},${y - 165} ${x},${y - 40}`, '#3b8a3e');
+-  // ruangan tampak terbuka (tanpa atap) agar kegiatan di dalamnya terlihat
+-  const ruang = (x, y, w, h, lantai) => bayang(x + w / 2 + 30, y + h, w * .58, 26) +
+-    p(`${x},${y - 90} ${x + w},${y - 90} ${x + w},${y} ${x},${y}`, '#fdeac0') +
+-    p(`${x},${y} ${x + w},${y} ${x + w + 30},${y + h} ${x - 30},${y + h}`, lantai) +
+-    p(`${x + w},${y - 90} ${x + w + 30},${y + h - 70} ${x + w + 30},${y + h} ${x + w},${y}`, '#d9b97a') +
+-    p(`${x - 14},${y - 90} ${x + 10},${y - 120} ${x + w + 14},${y - 120} ${x + w + 14},${y - 90}`, '#dd6a3c');
+-  const meja = (x, y, w) => bayang(x + w / 2 + 10, y + 46, w * .6, 12) + r(x + 8, y + 14, 12, 32, '#4a2c16') +
+-    r(x + w - 20, y + 14, 12, 32, '#4a2c16') + r(x, y, w, 20, '#b9793f', 5);
+-  const stan = (x, y, warna) => bayang(x + 150, y + 140, 180, 22) + r(x + 20, y, 12, 120, '#7c4d25') + r(x + 268, y, 12, 120, '#7c4d25') +
+-    p(`${x + 30},${y - 60} ${x + 270},${y - 60} ${x + 310},${y} ${x - 10},${y}`, warna) +
+-    r(x + 10, y + 70, 280, 65, '#b9793f', 8) +
+-    [0, 1, 2, 3, 4, 5].map(i => c(x + 60 + i * 36, y + 68, 14, i % 2 ? '#f28c28' : '#e5533d')).join('');
+-  const rak = (x, y) => r(x, y, 110, 90, '#4a2c16', 6) + [0, 1].map(j => [0, 1, 2, 3, 4].map(i =>
+-    r(x + 10 + i * 19, y + 9 + j * 40, 14, 32, ['#e5533d', '#3b82c4', '#f2b134', '#4caf6a', '#8e62b5'][(i + j) % 5])).join('')).join('');
++  // balok: atas terang, depan sedang, samping gelap
++  const balok = (x, y, w, h, d, at, dp, sm) => p(`${x},${y} ${x + d},${y - d * .6} ${x + w + d},${y - d * .6} ${x + w},${y}`, at) + r(x, y, w, h, dp) +
++    p(`${x + w},${y} ${x + w + d},${y - d * .6} ${x + w + d},${y + h - d * .6} ${x + w},${y + h}`, sm);
++  const jatuh = (x, y, w, pj) => `<polygon points="${x},${y} ${x + w},${y} ${x + w + pj},${y + pj * .45} ${x + pj},${y + pj * .45}" fill="#1b2a10" fill-opacity=".2"/>`;
++  const pohon = (x, y) => jatuh(x - 20, y - 6, 45, 75) + balok(x - 10, y - 55, 16, 56, 7, '#b07a45', '#8a5a30', '#5f3b1d') +
++    [0, 1].map(i => { const t = y - 40 - i * 48, l = 62 - i * 14;
++      return p(`${x - l},${t} ${x},${t - 95} ${x - 8},${t + 14}`, '#7cca5c') + p(`${x - 8},${t + 14} ${x},${t - 95} ${x + 30},${t + 10}`, '#56a845') + p(`${x + 30},${t + 10} ${x},${t - 95} ${x + l},${t - 6}`, '#347534'); }).join('');
++  const jendela = (x, y) => r(x, y, 52, 46, '#5f3b1d') + r(x + 6, y + 6, 42, 36, '#9fd8f5') + p(`${x + 6},${y + 6} ${x + 30},${y + 6} ${x + 6},${y + 34}`, '#d6f1ff') + r(x + 6, y + 6, 42, 5, '#0003') + balok(x - 4, y + 46, 60, 7, 6, '#e8b777', '#b9793f', '#7c4d25');
++  const pot = (x, y) => jatuh(x, y + 30, 30, 26) + balok(x, y + 4, 30, 26, 9, '#e98a5c', '#c65a3a', '#8f3b24') + p(`${x},${y + 4} ${x + 14},${y - 30} ${x + 18},${y + 4}`, '#7cca5c') + p(`${x + 16},${y + 4} ${x + 26},${y - 24} ${x + 34},${y + 2}`, '#347534');
++  const bangku = (x, y) => jatuh(x, y + 30, 90, 28) + r(x + 8, y + 10, 8, 22, '#5f3b1d') + r(x + 74, y + 10, 8, 22, '#5f3b1d') + balok(x, y, 90, 11, 14, '#e8b777', '#b9793f', '#7c4d25');
++  // ruangan tampak terbuka (atap dipotong) agar kegiatan di dalamnya terlihat
++  const ruang = (x, y, w, h, lantai) => jatuh(x, y + h - 40, w + 30, 110) +
++    r(x, y - 90, w, 90, '#fdeac0') + p(`${x},${y} ${x + w},${y} ${x + w + 30},${y + h} ${x - 30},${y + h}`, lantai) +
++    p(`${x + w},${y - 90} ${x + w + 30},${y + h - 70} ${x + w + 30},${y + h} ${x + w},${y}`, '#c9a566') +
++    [0, 1, 2].map(j => Array.from({ length: Math.ceil((w + 20) / 36) }, (_, i) => { const a = x - 12 + i * 36 + j * 6, b = y - 138 + j * 17;
++      return p(`${a},${b} ${a + 36},${b} ${a + 30},${b + 20} ${a - 6},${b + 20}`, ['#f08050', '#dd6a3c', '#b84f2c'][(i + j) % 3]); }).join('')).join('') +
++    jendela(x + w / 2 - 190, y - 72) + jendela(x + w / 2 + 140, y - 72);
++  const meja = (x, y, w) => jatuh(x, y + 40, w, 36) + r(x + 8, y + 14, 11, 32, '#5f3b1d') + r(x + w - 20, y + 14, 11, 32, '#3f2712') + balok(x, y, w, 15, 16, '#e8b777', '#b9793f', '#7c4d25');
++  const stan = (x, y, warna) => jatuh(x + 10, y + 120, 290, 90) + balok(x + 20, y - 6, 11, 126, 7, '#b07a45', '#8a5a30', '#5f3b1d') + balok(x + 268, y - 6, 11, 126, 7, '#b07a45', '#8a5a30', '#5f3b1d') +
++    [0, 1, 2, 3, 4, 5, 6, 7].map(i => p(`${x + 30 + i * 30},${y - 70} ${x + 60 + i * 30},${y - 70} ${x - 10 + (i + 1) * 40},${y} ${x - 10 + i * 40},${y}`, i % 2 ? '#fff' : warna) + p(`${x - 10 + i * 40},${y} ${x + 30 + i * 40},${y} ${x + 10 + i * 40},${y + 18}`, i % 2 ? '#d5d5d5' : warna)).join('') +
++    balok(x + 10, y + 70, 280, 65, 24, '#e8b777', '#b9793f', '#7c4d25') +
++    [0, 1, 2, 3, 4, 5].map(i => balok(x + 46 + i * 38, y + 48, 22, 20, 10, '#ffd27a', i % 2 ? '#f28c28' : '#e5533d', '#9c2f22')).join('');
++  const rak = (x, y) => jatuh(x, y + 80, 110, 40) + balok(x, y, 110, 90, 16, '#b07a45', '#7c4d25', '#4a2c16') + [0, 1].map(j => [0, 1, 2, 3, 4].map(i =>
++    r(x + 10 + i * 19, y + 9 + j * 40, 14, 32, ['#e5533d', '#3b82c4', '#f2b134', '#4caf6a', '#8e62b5'][(i + j) % 5]) + r(x + 20 + i * 19, y + 9 + j * 40, 4, 32, '#0004')).join('')).join('');
+ 
+   function dunia() {
+     const rumput = Array.from({ length: 70 }, (_, i) => {
+       const x = (i * 397) % W, y = 180 + (i * 613) % (H - 200);
+       return p(`${x},${y} ${x + 36},${y - 14} ${x + 54},${y + 12}`, i % 2 ? '#9bd968' : '#7fc250');
++    }).join('') + Array.from({ length: 150 }, (_, i) => { // faset rumput 2 nada
++      const x = (i * 263) % W, y = 165 + (i * 431) % (H - 190);
++      return p(`${x},${y} ${x + 22},${y - 20} ${x + 30},${y + 6}`, i % 3 ? '#86c957' : '#a6e070');
+     }).join('');
++    const paving = Array.from({ length: 52 }, (_, i) => { const y = 480 + i * 19.5, x = 766 + (i % 3) * 22; return p(`${x},${y} ${x + 24},${y - 6} ${x + 18},${y + 12}`, i % 2 ? '#f6dcaa' : '#d6b475'); }).join('');
+     return r(0, 0, W, H, '#8fd05f') + `<g class="hias">${rumput}</g>` + r(0, 0, W, 150, '#9fdcff') +
+-      `<path d="M800 1500V470M330 470H1270M330 1220H1270M330 470V500M1270 470V500" fill="none" stroke="#e9c78c" stroke-width="90" stroke-linejoin="round"/>` +
++      `<path d="M800 1500V470M330 470H1270M330 1220H1270M330 470V500M1270 470V500" fill="none" stroke="#e9c78c" stroke-width="90" stroke-linejoin="round"/>` + `<g class="hias">${paving}</g>` +
+       // kantin sehat & warung cilik
+       stan(180, 300, '#2e9e7a') + teks(330, 215, 'KANTIN SEHAT', 260) +
+       stan(180, 1060, '#2f7fc1') + teks(330, 975, 'WARUNG CILIK', 260) +
+@@ -154,10 +166,12 @@
+       ruang(1070, 1050, 400, 180, '#d8b27a') + r(1150, 975, 240, 68, '#2f5d3a', 6) +
+       `<text x="1270" y="1018" text-anchor="middle" font-size="30" fill="#fff" font-family="system-ui">24 × 3 = …</text>` +
+       meja(1110, 1170, 90) + meja(1330, 1170, 90) + teks(1270, 920, 'KELAS IV', 180) +
++      pot(1035, 470) + pot(1500, 470) + pot(1035, 1230) + pot(1500, 1230) + bangku(560, 380) + bangku(920, 380) + bangku(560, 1130) +
+       // lapangan & tiang bendera
+-      p('600,640 1000,640 1080,1000 520,1000', '#d9a860') +
++      p('520,1000 1080,1000 1080,1022 520,1022', '#9c7038') + p('600,640 1000,640 1080,1000 520,1000', '#d9a860') +
++      `<g class="hias">${p('600,640 800,640 700,820', '#e3b672')}${p('800,640 1000,640 900,820', '#cd9a52')}${p('700,820 900,820 800,1000', '#e3b672')}${p('900,820 1080,1000 800,1000', '#cd9a52')}</g>` +
+       `<path d="M630 665H970L1035 975H565ZM600 820H1000" fill="none" stroke="#fff" stroke-width="6"/>` +
+-      bayang(825, 655, 40, 11) + r(796, 420, 8, 235, '#8b949e') + r(804, 424, 90, 30, '#d62828') + r(804, 454, 90, 30, '#fff') + c(800, 418, 9, '#f2b134') +
++      `<polygon points="796,655 806,655 960,715 945,722" fill="#1b2a10" fill-opacity=".22"/>` + balok(772, 648, 48, 14, 12, '#cfd6da', '#9aa0a6', '#6d747b') + r(796, 420, 5, 235, '#c3cad1') + r(801, 420, 4, 235, '#6d747b') + r(804, 424, 90, 30, '#d62828') + r(804, 454, 90, 30, '#fff') + c(800, 418, 9, '#f2b134') +
+       teks(800, 1055, 'LAPANGAN', 200) +
+       [60, 230, 500, 690, 910, 1100, 1530].map((x, i) => pohon(x, 170 + (i % 2) * 20)).join('') +
+       [[60, 650], [90, 900], [1540, 680], [1500, 900], [560, 1400], [1040, 1400], [160, 1430], [1450, 1420]].map(([x, y]) => pohon(x, y)).join('') +
+@@ -200,11 +214,12 @@
+   const teks = (x, y, t, s = 30, f = '#fff6e5') => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${s}" font-weight="800" fill="${f}" font-family="system-ui,sans-serif">${t}</text>`;
+   const ruang = (W, dinding, lantai) => r(0, 0, W, 620, dinding) + r(0, 620, W, 180, lantai) +
+     `<g class="hias">${p(`0,0 60,60 60,620 0,700`, '#0001')}${p(`${W},0 ${W - 60},60 ${W - 60},620 ${W},700`, '#0002')}${ulang(8, i => p(`${i * W / 7},800 ${W / 2 + (i - 3.5) * W / 11},620 ${W / 2 + (i - 3.5) * W / 11 + 4},620 ${i * W / 7 + 7},800`, '#0002'))}</g>`;
+-  const rak = (x, y, w) => bayang(x + w / 2, 622, w * .6) + r(x, y, w, 620 - y, '#4a2c16', 8) +
++  const sisi = (x, y, w, h) => p(`${x},${y} ${x + 14},${y - 12} ${x + w + 14},${y - 12} ${x + w},${y}`, '#b07a45') + p(`${x + w},${y} ${x + w + 14},${y - 12} ${x + w + 14},${y + h - 12} ${x + w},${y + h}`, '#35200f');
++  const rak = (x, y, w) => bayang(x + w / 2 + 20, 624, w * .65) + sisi(x, y, w, 620 - y) + r(x, y, w, 620 - y, '#6b4020') +
+     ulang(Math.floor((620 - y) / 74), j => r(x + 8, y + 8 + j * 74, w - 16, 64, '#f3d9a8') +
+       ulang(Math.floor((w - 20) / 22), i => r(x + 12 + i * 22, y + 24 + j * 74 - (i % 3) * 4, 17, 48 + (i % 3) * 4, warna(i + j))));
+   const meja = (x, y, w) => bayang(x + w / 2, y + 90, w * .6) + r(x + 10, y + 20, 14, 70, '#4a2c16') + r(x + w - 24, y + 20, 14, 70, '#4a2c16') +
+-    p(`${x + 14},${y} ${x + w - 14},${y} ${x + w},${y + 26} ${x},${y + 26}`, '#b9793f');
++    p(`${x + 14},${y} ${x + w - 14},${y} ${x + w},${y + 26} ${x},${y + 26}`, '#e8b777') + r(x, y + 26, w, 11, '#b9793f') + p(`${x + w - 14},${y} ${x + w},${y + 26} ${x + w},${y + 37} ${x + w - 14},${y + 11}`, '#7c4d25');
+   const kasir = (W, warnaTenda) => r(0, 0, W, 620, '#fdeac0') +
+     ulang(Math.ceil(W / 70), i => p(`${i * 70},80 ${i * 70 + 70},80 ${i * 70 + 70},150 ${i * 70 + 35},180 ${i * 70},150`, i % 2 ? '#fff' : warnaTenda)) +
+     r(0, 0, W, 84, warnaTenda) + r(0, 430, W, 14, '#7c4d25') +

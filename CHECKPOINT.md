@@ -1,6 +1,6 @@
 # CHECKPOINT: Juragan Warung Cilik (SD Negeri Wonosari)
 
-## Status: v2.0 (Siap Uji & Deploy GitHub Pages)
+## Status: v3.2 — Siap Uji
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -67,3 +67,39 @@ Catatan: pastikan `<script src>` di `index.html` tanpa `js/`. Zip v1.0 mungkin m
 
 ## Aturan kerja
 Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respons.
+
+## v3.0 (GTA-Style Open World School Simulator)
+- [x] Tahap 1 (`ui.js`): modal nama wajib tiap buka (terisi nama lama), filter kata kasar/SARA; nama di HUD & Rapor; ⚙️ Pengaturan.
+- [x] Tahap 2 (`ui.js`, `background.js`): kamera follow + rutinitas NPC (siap uji)
+- [x] Tahap 3: masuk ruangan, fade 0,3 dtk, `Keluar ke Halaman`
+- localStorage: `jwc_nama`, `jwc_set`; `window.GAME_SETTINGS = {grafik,bayangan,efek,suara}`; class body `g-<kunci>-<nilai>`.
+- Grafik: jumlah NPC 5/6/7; Rendah = 30 fps tanpa animasi kaki. Bayangan Hemat = bayangan latar mati.
+- Efek Hemat = tanpa gerak masuk/koin melayang; Mati = tanpa popup koin & animasi kaki.
+- `index.html` belum pernah dilampirkan: uji dengan file asli (termasuk tombol Suara lama di HUD).
+
+## v3.0 Tahap 2
+- Dunia 1600×1500 (hanya key `map`), blok tambahan di akhir `background.js`: `getLayout` = `{W,H,awal,spots,area,npc}`.
+- Kamera halus di `ui.js` (`cam`, `ikuti`); kedalaman semu lewat skala & z-index menurut y.
+- NPC `aktivitas`: `bermain`, `mengajar`, `membeli`, `membaca`. Partikel: Mati 0, Hemat 6, Normal 16.
+- `background.js` yang dilampirkan ternyata versi lama (tanpa low poly/`getLayout`); cek versi di GitHub.
+- Diuji hanya dengan controller & art tiruan.
+
+## v3.0 Tahap 3
+- Interior 4 ruang di akhir `background.js`; Kelas IV = zona `lapangan` (pintunya dipindah ke gedung kelas).
+- `ui.js`: `RUANG`, `pudar()`, posisi keluar = depan pintu. Efek Mati = tanpa fade/partikel; Hemat = partikel 4.
+
+## Uji sebelum deploy
+- [ ] `index.html` + `data.js` + `art.js` + `audio.js` asli (`onSelectZone` -> `renderPlayScreen`, `onBack` -> `renderMap`).
+- [ ] HP Android: tegak & miring. Soal zona `lapangan` cocok dengan suasana kelas.
+
+## v3.1 (`ui.js` saja)
+- D-pad diganti joystick (pointer events = sentuh + mouse); tombol Lari (tahan, 1.6x) & Lompat; keyboard: panah, Shift, Spasi. Rapor/Menu pindah ke kanan atas.
+- `muat()` loading 0,5 dtk + `cleanupScene()` saat Masuk/Keluar; `showScreen('map')` membangun ulang peta.
+- [ ] Uji HP Android (joystick + Lari bersamaan) dengan file asli, lalu ubah status ke "Teruji & Siap Pakai Siswa".
+
+## v3.2
+- [ ] WAJIB: tempel `art-v3.2-tambahan.js` di akhir `art.js` (bukan file skrip baru).
+- `background.js`: faset 3 tingkat, bayangan miring, paving, pot, bangku. `ui.js`: langkah 2 "Pilih Karaktermu".
+- Avatar: `siswa`/`siswi`, `guru`, `kepsek`, `kebersihan`; localStorage `playerName`, `playerAvatar`.
+- Di ruangan avatar tampil berdiri (belum bisa digerakkan).
+- [ ] Uji HP Android dengan file asli.
