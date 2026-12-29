@@ -86,7 +86,7 @@
       bayang([[cx, 420], [cx + 65, 396], [cx + 60, 408]]) + balok(cx - 18, 410, 36, 14, 8, '#cfc7b8') +
       balok(cx - 2, 290, 5, 120, 3, '#d8dee4') +
       P([[cx + 4, 292], [cx + 48, 298], [cx + 4, 307]], '#e53935') + P([[cx + 4, 307], [cx + 48, 298], [cx + 48, 314], [cx + 4, 322]], '#fafafa');
-    s += gedung(p.warung.x, p.warung.y, w, 'Warung Cilik', '#e8622c') +
+    s += gedung(p.warung.x, p.warung.y, w, 'Koperasi', '#e8622c') +
       gedung(p.kantin.x, p.kantin.y, w, 'Kantin Sehat', '#d9482b', '#fbe8bd') +
       gedung(p.perpustakaan.x, p.perpustakaan.y, w, 'Perpustakaan', '#c2502a') +
       gedung(p.lapangan.x, p.lapangan.y, w, 'Kelas', '#e0702f', '#fbe8bd');
@@ -107,7 +107,7 @@
   }
 
   const TEMA = {
-    warung: { judul: 'WARUNG CILIK', dinding: '#f6dfae', a: '#e8622c', barang: ['#e53935', '#fbc02d', '#1e88e5', '#43a047'] },
+    warung: { judul: 'KOPERASI', dinding: '#f6dfae', a: '#e8622c', barang: ['#e53935', '#fbc02d', '#1e88e5', '#43a047'] },
     kantin: { judul: 'KANTIN SEHAT', dinding: '#fbe8bd', a: '#43a047', barang: ['#fb8c00', '#fdd835', '#8bc34a', '#e57373'] },
     perpustakaan: { judul: 'PERPUSTAKAAN', dinding: '#e9cfa0', a: '#1e6fb8', barang: ['#8e24aa', '#c62828', '#1565c0', '#2e7d32'] },
     lapangan: { judul: 'STAN LAPANGAN', dinding: '#9fdcff', a: '#d9482b', barang: ['#e53935', '#fafafa', '#fbc02d', '#1e88e5'] }
@@ -123,7 +123,7 @@
       s += faset(0, 400, W, 400, '#d9b47c', 75, .1) + balok(0, 396, W, 12, 4, '#7c4d25');
     }
     // etalase berisi produk sesuai zona
-    const produk = { kantin: ['🍰', '🍊', '🥤'], warung: ['✏️', '📒'], perpustakaan: ['📕', '🃏'], lapangan: ['🚩', '🥛'] }[key];
+    const produk = { kantin: ['🍰', '🍊', '🥤'], warung: ['📒', '✏️', '📏', '🎒', '🖍️'], perpustakaan: ['📕', '🃏'], lapangan: ['🚩', '🥛'] }[key];
     const lebar = Math.min(W - 30, 640), x0 = cx - lebar / 2;
     [225, 305, 385].forEach((y, baris) => {
       for (let x = x0 + 44, i = baris; x < x0 + lebar - 30; x += 70, i++) s += `<text x="${x}" y="${y - 6}" font-size="46" text-anchor="middle">${produk[i % produk.length]}</text>`;

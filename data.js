@@ -1,4 +1,4 @@
-/* Juragan Warung Cilik: data zona & bank soal. Per zona: soal ke-1 Level 1 (tanpa menyimpan), ke-2 Level 2 (menyimpan). */
+/* Juragan Koperasi: data zona & bank soal. Per zona: soal ke-1 Level 1 (tanpa menyimpan), ke-2 Level 2 (menyimpan). */
 (function () {
   'use strict';
   // opsi: daftar teks + indeks jawaban benar
@@ -7,7 +7,7 @@
   window.GAME_DATA = {
     zones: [
       {
-        id: 'warung', name: 'Warung Cilik / Koperasi', iconKey: 'warung', bgKey: 'warung',
+        id: 'warung', name: 'Koperasi', iconKey: 'warung', bgKey: 'warung',
         desc: 'Bantu koperasi menghitung alat tulis.',
         questions: [
           { id: 'w1', level: 1, speaker: 'Dina', avatarKey: 'siswi', itemIconKey: 'pensil', a: 12, b: 13,

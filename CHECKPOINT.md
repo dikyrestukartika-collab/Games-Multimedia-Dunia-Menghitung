@@ -1,6 +1,6 @@
 # CHECKPOINT: Dunia Menghitung (SD Negeri Wonosari)
 
-## Status: v4.2 — Dunia Menghitung (Siap Uji)
+## Status: v4.3 — Siap Uji
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -151,3 +151,10 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Prestasi: `dm_prestasi`, `dm_kunjung`. Kasir Teliti = 3 soal beruntun tanpa salah. Juara Hitung = semua soal dalam satu sesi.
 - Dewasa 1.25x; NPC Ibu Kantin & Pustakawan; ajakan Ya/Tidak; etalase emoji + sorot barang; numpad virtual (input readonly).
 - [ ] Uji HP Android landscape.
+
+## v4.3 (patch `ui.js`, `world3d.js`, `data.js`, `background.js`)
+- Bangunan 1.4x, dunia/batas gerak diperluas; "Koperasi" (kunci zona tetap `warung`).
+- Kedip 3D & counter; kamera yaw + pitch (-15° s.d. 60°); matahari + 8 awan.
+- Pembeli dari objek soal aktif; "Bu" + `guru` digambar `guru_p`.
+- Anti seleksi/menu tahan; rapor: nilai = rata-rata % cerita & hitung, predikat A–D.
+- [ ] Uji HP Android (performa, tahan-ketuk, kamera dua jari).

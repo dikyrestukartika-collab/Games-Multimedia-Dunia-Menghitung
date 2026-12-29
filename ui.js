@@ -59,6 +59,11 @@
   #g3d{position:fixed;inset:0;display:none;z-index:0}
   body.g-tiga #g3d{display:block}
   body.g-tiga #gbg,body.g-tiga .g-dunia{display:none}
+  *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  input:not([readonly]){user-select:text;-webkit-user-select:text}
+  img,svg{-webkit-user-drag:none;pointer-events:none}
+  .g-ikon,.g-sorot,.g-toast,.g-sambut,.g-stan b{pointer-events:none}
+  .g-kelopak{opacity:0}.g-kedip .g-kelopak{opacity:1}
   .g-hitung input.aktif{outline:4px solid #f2b134}
   .g-ajak{position:fixed;left:50%;top:40%;transform:translate(-50%,-100%);z-index:6;background:#fff6e5;border:3px solid #4a2c16;border-radius:14px;padding:4px 8px;text-align:center;font-size:14px;white-space:nowrap}
   .g-ajak[hidden]{display:none}.g-ajak p{margin:2px}.g-layar .g-ajak button{margin:2px 6px;padding:6px 18px;min-height:38px}
@@ -328,7 +333,8 @@
   }
   const suara = nama => { try { window.GAME_AUDIO?.play?.(nama); } catch (e) { /* audio opsional */ } };
   const dewasa = k => /^(guru|kepsek|kebersihan|ibuKantin|pustakawan)/.test(k) ? 'g-dewasa' : '';
-  const avatar = (k, m) => window.GAME_ART?.getAvatarSVG(k, m) ?? '<div style="font-size:64px">🙂</div>';
+  const KELOPAK = '<g class="g-kelopak"><rect x="38" y="31" width="9" height="8" fill="#f1c08e"/><rect x="54" y="31" width="9" height="8" fill="#f1c08e"/></g></svg>';
+  const avatar = (k, m) => window.GAME_ART?.getAvatarSVG(k, m)?.replace(/<\/svg>\s*$/, KELOPAK) ?? '<div style="font-size:64px">🙂</div>';
   const item = k => window.GAME_ART?.getItemSVG?.(k) ?? '<div style="font-size:48px">📦</div>';
   const tombol = (teks, aksi) => { const b = buat('button', '', teks); b.type = 'button'; b.onclick = () => { suara('click'); aksi?.(); }; return b; };
   const ID = ['menu', 'guide', 'map', 'play', 'report'];
@@ -343,6 +349,13 @@
     let hud = $('#hud'); if (!hud) { hud = buat('header', ''); hud.id = 'hud'; bg.after(hud); }
     hud.className = 'g';
     let app = $('#app'); if (!app) { app = buat('main', ''); app.id = 'app'; document.body.append(app); }
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    setInterval(() => document.querySelectorAll('.g-kelopak').forEach(k => {
+      const kini = Date.now(); k.jadwal ||= kini + 2500 + Math.random() * 2500;
+      if (kini < k.jadwal) return;
+      const s = k.ownerSVGElement; s.classList.add('g-kedip'); setTimeout(() => s.classList.remove('g-kedip'), 130);
+      k.jadwal = kini + 2500 + Math.random() * 2500;
+    }), 100);
     document.body.append(buat('div', 'g-putarhp', '<b>📱🔄</b><p>Putar HP ke mode mendatar (Landscape) untuk bermain</p>'));
     app.innerHTML = ID.map(i => `<section class="g-layar" id="g-${i}" hidden></section>`).join('');
     terapkan(); isiHUD(0, 0); mintaNama(); siapkan3D();
@@ -370,7 +383,7 @@
   }
   // ---- Ruangan & transisi ----
   const RUANG = {
-    warung: { nama: 'Warung Cilik', meja: 'Mesin Kasir', buka: 'Hitung Pesanan', lanjut: 'Pembeli berikutnya' },
+    warung: { nama: 'Koperasi', meja: 'Mesin Kasir', buka: 'Hitung Pesanan', lanjut: 'Pembeli berikutnya' },
     kantin: { nama: 'Kantin Sehat', meja: 'Mesin Kasir', buka: 'Hitung Pesanan', lanjut: 'Pembeli berikutnya' },
     perpustakaan: { nama: 'Perpustakaan', meja: 'Meja Pustaka', buka: 'Bantu Hitung Buku', lanjut: 'Permintaan berikutnya', warga: 'siswi', ikon: '📚' },
     lapangan: { nama: 'Kelas', meja: 'Papan Tulis Kelas', buka: 'Kerjakan Soal Cerita', lanjut: 'Soal berikutnya', warga: 'guru', ikon: '📖' }
@@ -747,12 +760,14 @@
       kunjung.add(zone.id); simpan('dm_kunjung', JSON.stringify([...kunjung])); if (kunjung.size >= 4) raih('jelajah');
       const el = layar('play'), q = question;
       const sisa = Math.max(0, (zone.questions?.length || 1) - questionIndex - 1);
-      const lain = ['siswi', 'siswa', 'guru'], R = RUANG[zone.bgKey] || RUANG.warung;
+      // pembeli diambil hanya dari objek soal aktif; Bu + guru memakai gambar guru perempuan
+      const pembeli = q.avatarKey === 'guru' && q.speaker.startsWith('Bu ') ? 'guru_p' : q.avatarKey;
+      const lain = ['siswi', 'siswa', 'guru'].filter(k => k !== q.avatarKey), R = RUANG[zone.bgKey] || RUANG.warung;
       el.innerHTML = `<div class="g-stan">
-          <div class="g-antre"><div class="g-avatar ${dewasa(q.avatarKey)}">${avatar(q.avatarKey, 'normal')}</div>
+          <div class="g-antre"><div class="g-avatar ${dewasa(pembeli)}">${avatar(pembeli, 'normal')}</div>
             <div class="g-papan g-balon" role="status"><b>${q.speaker}</b>
               <div class="g-pesanan"><div class="g-ikon">${item(q.itemIconKey)}</div>${q.a} × ${q.b}</div><p>${q.story}</p></div></div>
-          ${R.warga ? `<div class="g-penghuni g-idle ${dewasa(R.warga)}"><b>${R.ikon}</b>${avatar(R.warga, 'normal')}</div>`
+          ${R.warga && R.warga !== q.avatarKey ? `<div class="g-penghuni g-idle ${dewasa(R.warga)}"><b>${R.ikon}</b>${avatar(R.warga, 'normal')}</div>`
             : `<div class="g-tunggu">${lain.slice(0, Math.min(2, sisa)).map(k => `<div class="${dewasa(k)}">${avatar(k, 'normal')}</div>`).join('')}</div>`}
           <div class="g-pemain g-idle ${dewasa(avatarPemain)}">${avatar(avatarPemain, 'happy')}</div>
           <div class="g-partikel">${Array.from({ length: 10 }, (_, i) => `<i style="left:${(i * 37 + 5) % 95}%;top:${18 + (i * 23) % 55}%;animation-delay:-${i * .7}s"></i>`).join('')}</div>
@@ -854,10 +869,13 @@
 
     // stats: { coins, stars, totalStars, storyPct, mathPct }
     renderReport(stats = {}) {
+      const tersimpan = baca('playerSchool') || '', sd = cekSekolah(tersimpan) ? sekolah : tersimpan;
+      const skor = Math.round(((stats.storyPct || 0) + (stats.mathPct || 0)) / 2);
+      const predikat = skor >= 90 ? 'A (Sangat Baik)' : skor >= 75 ? 'B (Baik)' : skor >= 60 ? 'C (Cukup)' : 'D (Perlu Latihan)';
       const { coins = 0, stars = 0, totalStars = 0, storyPct = 0, mathPct = 0 } = stats;
       const bar = (nama, v) => `<p>${nama}: <b>${Math.round(v)}%</b><br><progress max="100" value="${v}" style="width:90%;height:22px"></progress></p>`;
       const el = layar('report');
-      el.innerHTML = `<div class="g-papan"><h2>Rapor harian</h2><p>🏫 ${sekolah}<br>👤 <b>${namaSiswa}</b></p><p>🪙 ${coins} koin<br>⭐ ${stars}${totalStars ? ' dari ' + totalStars : ''} bintang</p>${bar('Pemahaman cerita', storyPct)}${bar('Ketelitian hitung bersusun', mathPct)}</div>`;
+      el.innerHTML = `<div class="g-papan"><h2>Rapor Harian — ${sd}</h2><p>Nilai Akhir: <b style="font-size:1.8em">${skor}</b> / 100<br>Predikat: <b>${predikat}</b></p><p>👤 <b>${namaSiswa}</b></p><p>🪙 ${coins} koin<br>⭐ ${stars}${totalStars ? ' dari ' + totalStars : ''} bintang</p>${bar('Pemahaman cerita', storyPct)}${bar('Ketelitian hitung bersusun', mathPct)}</div>`;
       el.firstChild.append(tombol('Ke peta sekolah', () => aksi.onMap ? aksi.onMap() : UI.showScreen('map')),
         tombol('Main dari awal', () => aksi.onReset ? aksi.onReset() : UI.showScreen('menu')));
       UI.showScreen('report');
