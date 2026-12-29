@@ -1,84 +1,109 @@
-/* Avatar chibi & ikon barang/zona sebagai SVG inline, tanpa aset luar. */
+/* Art low poly (SVG inline). API: GAME_ART.getAvatarSVG(key, 'normal'|'happy'), getItemSVG(key), getNpcSVG(key, jalan) */
 (function () {
   'use strict';
-  const O = '#4a2c16';
-  const svg = (vb, isi, label) => `<svg viewBox="${vb}" width="100%" height="100%" role="img" aria-label="${label}">${isi}</svg>`;
-  const r = (x, y, w, h, f, rx = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"/>`;
-  const c = (x, y, rad, f) => `<circle cx="${x}" cy="${y}" r="${rad}" fill="${f}"/>`;
-  const p = (d, f) => `<path d="${d}" fill="${f}"/>`;
-  const g = (d, s = O, w = 4) => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const tint = (hex, f) => '#' + [1, 3, 5].map(i => {
+    const c = parseInt(hex.slice(i, i + 2), 16);
+    return Math.round(f > 0 ? c + (255 - c) * f : c * (1 + f)).toString(16).padStart(2, '0');
+  }).join('');
+  const P = (p, c) => `<polygon points="${p}" fill="${c}" stroke="${c}" stroke-width=".5" stroke-linejoin="round"/>`;
+  // Permata: segitiga dari titik tengah; cahaya dari kiri atas. pts = "x y x y ..."
+  function G(pts, c, kuat = .24) {
+    const a = pts.split(' ').map(Number), p = [];
+    for (let i = 0; i < a.length; i += 2) p.push([a[i], a[i + 1]]);
+    const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cy = p.reduce((s, q) => s + q[1], 0) / p.length;
+    return p.map((q, i) => {
+      const r = p[(i + 1) % p.length], x = (q[0] + r[0]) / 2 - cx, y = (q[1] + r[1]) / 2 - cy;
+      const terang = (-.6 * x - .8 * y) / (Math.hypot(x, y) || 1);
+      return P(`${cx},${cy} ${q} ${r}`, tint(c, terang * kuat));
+    }).join('');
+  }
+  const kotak = (x, y, w, h, c, k) => G(`${x} ${y} ${x + w} ${y} ${x + w} ${y + h} ${x} ${y + h}`, c, k);
+  const garis = (d, c = '#3a2313', w = 2) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const bayang = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx / 6}" fill="#1b2a10" opacity=".2"/>`;
+  const svg = (vb, isi) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="100%" height="100%" aria-hidden="true">${isi}</svg>`;
 
-  /* ---------- Avatar ---------- */
-  const tokoh = {
-    kasir:         { baju: '#fff', bawah: '#c62828', celemek: '#2f7fc1', topi: true, dasi: true },
-    andi:          { baju: '#fff', bawah: '#c62828', dasi: true },
-    siswi:         { baju: '#fff', bawah: '#c62828', dasi: true, kuncir: true },
-    pak_budi:      { baju: '#3b82c4', bawah: '#455a64', kumis: true },
-    bu_kantin:     { baju: '#8e62b5', bawah: '#5d4037', celemek: '#f2b134', hijab: '#2e9e7a' },
-    bu_pustakawan: { baju: '#2e9e7a', bawah: '#5d4037', kacamata: true, sanggul: true },
-    bu_guru:       { baju: '#c97b3d', bawah: '#5d4037', sanggul: true }
+  const PUTIH = '#f4f4f4', MERAH = '#d32f2f', KULIT = '#f2bd8e';
+  const ORANG = {
+    siswa: { baju: PUTIH, bawah: MERAH, rambut: '#2f1d14', dasi: MERAH },
+    siswi: { baju: PUTIH, bawah: MERAH, rambut: '#3b2216', dasi: MERAH, rok: 1, kuncir: 1 },
+    guru: { baju: '#b99b5f', bawah: '#8a7040', hijab: '#6d4c41', rok: 1, kacamata: 1 },
+    ibuKantin: { baju: '#ef7d45', bawah: '#6d4c41', hijab: '#2e7d32', rok: 1, celemek: '#fff1c9' },
+    pustakawan: { baju: '#3f7cc4', bawah: '#37474f', rambut: '#4a3326', kacamata: 1 },
+    kasir: { baju: PUTIH, bawah: MERAH, rambut: '#2f1d14', dasi: MERAH, celemek: '#43a047', topi: MERAH }
   };
-  // kunci data.js -> tokoh
-  const alias = { siswa: 'andi', guru: 'bu_guru', ibuKantin: 'bu_kantin', pustakawan: 'pak_budi' };
+  const ALIAS = { murid: 'siswa', ibukantin: 'ibuKantin', ibu_kantin: 'ibuKantin', penjaga: 'kasir', pemain: 'kasir' };
+  const orang = k => ORANG[k] || ORANG[ALIAS[String(k).toLowerCase()]] || ORANG.siswa;
 
-  function avatar(key, mood) {
-    const t = tokoh[key], senang = mood === 'happy';
-    const kulit = '#f4c08e', rambut = '#33231a';
-    let s = `<ellipse cx="100" cy="230" rx="55" ry="8" fill="#0002"/>`;
-    if (t.hijab) s += p('M38 100Q40 20 100 20T162 100L172 170Q100 195 28 170Z', t.hijab);
-    if (t.kuncir) s += c(36, 105, 22, rambut) + c(164, 105, 22, rambut);
-    if (t.sanggul) s += c(100, 26, 24, rambut);
-    // badan
-    s += r(74, 195, 20, 32, kulit, 8) + r(106, 195, 20, 32, kulit, 8) + r(68, 220, 30, 13, O, 6) + r(102, 220, 30, 13, O, 6) +
-      r(68, 182, 64, 28, t.bawah, 8) + r(62, 142, 76, 50, t.baju, 18) +
-      g(senang ? 'M68 156L38 125' : 'M68 156L48 185', kulit, 15) + g(senang ? 'M132 156L162 125' : 'M132 156L152 185', kulit, 15);
-    if (t.dasi) s += p('M94 150h12l6 30-12 10-12-10Z', '#c62828');
-    if (t.celemek) s += r(75, 160, 50, 46, t.celemek, 10) + r(87, 180, 26, 15, '#fff8', 4);
-    // kepala
-    s += c(100, 88, 57, kulit);
-    if (t.hijab) s += p('M42 96Q40 28 100 28T158 96Q145 50 100 50T42 96Z', t.hijab) + p('M62 136Q100 162 138 136L128 164Q100 175 72 164Z', t.hijab);
-    else s += p('M42 90Q36 26 100 27T158 90Q140 62 118 57Q90 82 42 90Z', rambut);
-    if (t.topi) s += p('M48 58Q55 14 100 14T152 58Z', '#c62828') + r(92, 50, 78, 13, '#fff', 6);
+  function badan(key, senang, jalan) {
+    const o = orang(key);
+    const kaki = (x, arah) => `<g>${kotak(x, 96, 10, 16, o.rok ? KULIT : o.bawah)}${G(`${x - 1} 111 ${x + 11} 111 ${x + 12} 117 ${x - 2} 117`, '#33333a')}${jalan
+      ? `<animateTransform attributeName="transform" type="rotate" values="${18 * arah} ${x + 5} 96;${-18 * arah} ${x + 5} 96;${18 * arah} ${x + 5} 96" dur=".7s" repeatCount="indefinite"/>` : ''}</g>`;
+    const lengan = s => { // s: -1 kiri, 1 kanan
+      const x = v => 50 + s * v;
+      return senang
+        ? G(`${x(15)} 70 ${x(32)} 54 ${x(38)} 60 ${x(19)} 80`, o.baju) + G(`${x(32)} 54 ${x(35)} 46 ${x(43)} 50 ${x(38)} 60`, KULIT)
+        : G(`${x(14)} 68 ${x(22)} 71 ${x(27)} 90 ${x(20)} 92`, o.baju) + G(`${x(20)} 92 ${x(27)} 90 ${x(28)} 98 ${x(22)} 99`, KULIT);
+    };
+    let s = bayang(50, 116, 27);
+    if (o.hijab) s += G('50 4 77 16 82 44 78 78 50 86 22 78 18 44 23 16', o.hijab);
+    if (o.kuncir) s += G('73 22 90 30 92 52 84 62 78 42', o.rambut);
+    s += kaki(38, 1) + kaki(52, -1) +
+      G(o.rok ? '34 86 66 86 74 105 26 105' : '34 86 66 86 67 101 52 101 50 95 48 101 33 101', o.bawah) +
+      lengan(-1) + lengan(1) + G('39 64 61 64 68 70 66 89 34 89 32 70', o.baju, .16);
+    if (o.celemek) s += G('40 73 60 73 65 101 35 101', o.celemek) + garis('M40 73L44 65M60 73L56 65', tint(o.celemek, -.25));
+    else if (o.dasi) s += G('46 66 54 66 52 71 55 82 50 87 45 82 48 71', o.dasi);
+    s += G('50 13 70 20 76 37 72 55 61 65 39 65 28 55 24 37 30 20', KULIT, .14);
+    if (o.hijab) s += G('22 36 25 17 50 6 75 17 78 36 68 24 50 20 32 24', o.hijab) + G('33 62 50 68 67 62 72 76 50 82 28 76', o.hijab);
+    else s += G('22 40 23 21 36 9 57 7 73 16 79 40 69 28 56 24 48 29 36 26 29 32', o.rambut);
+    if (o.topi) s += G('27 22 35 8 50 4 65 8 73 22 50 18', o.topi) + G('46 16 74 18 84 25 58 25', tint(o.topi, -.2));
     // wajah
     s += senang
-      ? g('M68 96q11-14 22 0M110 96q11-14 22 0') + p('M76 112Q100 152 124 112Z', '#8c2f1f') + p('M88 129q12-9 24 0q-12 10-24 0Z', '#ef7d7d')
-      : c(79, 93, 8, O) + c(121, 93, 8, O) + c(82, 90, 3, '#fff') + c(124, 90, 3, '#fff') + g('M85 118q15 12 30 0');
-    s += c(62, 110, 9, '#f2867066') + c(138, 110, 9, '#f2867066');
-    if (t.kumis) s += p('M100 109Q84 102 72 117Q90 120 100 113Q110 120 128 117Q116 102 100 109Z', rambut);
-    if (t.kacamata) s += g('M63 93a16 16 0 1 0 32 0a16 16 0 1 0-32 0M105 93a16 16 0 1 0 32 0a16 16 0 1 0-32 0M95 91h10');
-    if (senang) s += [[22, 50], [178, 56], [170, 205]].map(([x, y]) => p(`M${x} ${y - 14}l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z`, '#ffc928')).join('');
+      ? garis('M35 43q5-7 10 0M55 43q5-7 10 0') + G('41 50 59 50 55 58 45 58', '#8e1f1f') + P('45,57 55,57 50,53', '#ff8a80')
+      : P('37,37 43,39 43,45 39,47 36,43', '#2b1a10') + P('57,39 63,37 64,43 61,47 57,45', '#2b1a10') +
+        P('38,39 41,39 39,42', '#fff') + P('58,39 61,39 59,42', '#fff') + garis('M44 54q6 4 12 0');
+    s += P('28,48 33,46 37,50 32,53', '#f48a7a') + P('63,50 67,46 72,48 68,53', '#f48a7a');
+    if (o.kacamata) s += garis('M33 36h13v12h-13zM54 36h13v12h-13zM46 40h8', '#263238', 1.6);
+    if (senang) s += [[12, 28], [88, 24], [86, 80]].map(([x, y]) =>
+      G(`${x} ${y - 9} ${x + 3} ${y - 3} ${x + 9} ${y} ${x + 3} ${y + 3} ${x} ${y + 9} ${x - 3} ${y + 3} ${x - 9} ${y} ${x - 3} ${y - 3}`, '#ffc928')).join('');
     return s;
   }
 
-  /* ---------- Ikon (viewBox 100x100) ---------- */
-  const gedung = (atap, isi) => r(14, 42, 72, 48, '#fdeac0', 4) + p('M5 45L22 14H78L95 45Z', atap) + isi;
-  const ikon = {
-    buku: r(18, 14, 62, 74, '#3b82c4', 8) + r(28, 14, 6, 74, '#255d91') + r(42, 28, 28, 14, '#fff', 3) + r(34, 78, 46, 7, '#fff'),
-    pensil: `<g transform="rotate(45 50 50)">${r(39, 16, 22, 56, '#f2b134') + r(39, 6, 22, 14, '#ef7d7d', 5) + p('M39 72h22L50 96Z', '#e8c39e') + p('M45 85h10l-5 11Z', O)}</g>`,
-    susu: p('M28 32L40 12h20l12 20Z', '#9fd3f5') + r(28, 32, 44, 58, '#fff', 4) + r(28, 50, 44, 22, '#3b82c4') + g('M28 32h44v54H28Z', O, 3),
-    bola: c(50, 50, 40, '#fff') + g('M10 50a40 40 0 1 0 80 0a40 40 0 1 0-80 0M50 34V11M65 45l22-8M59 63l13 20M41 63L28 83M35 45l-22-8', O, 3) + p('M50 34l15 11-6 18H41l-6-18Z', O),
-    jeruk: c(50, 56, 36, '#f28c28') + c(38, 45, 8, '#ffc27a') + p('M50 22q16-20 30-6q-14 16-30 6Z', '#4caf50') + g('M50 24V14'),
-    permen: p('M28 50L6 32v36ZM72 50l22-18v36Z', '#8e62b5') + c(50, 50, 26, '#e5533d') + g('M38 35q28 5 22 32', '#fff', 7),
-    roti: p('M14 46Q14 18 50 18T86 46Q86 56 78 58V84H22V58Q14 56 14 46Z', '#c9853f') + r(30, 40, 40, 36, '#f6d9a0', 10),
-    keranjang: g('M26 46Q50 2 74 46', '#7c4d25', 7) + c(36, 44, 13, '#e5533d') + c(62, 42, 14, '#8fbf3a') + p('M10 46h80L78 88H22Z', '#b9793f') + g('M18 60h64M22 74h56M36 48v38M64 48v38', '#7c4d25', 3),
-    kue: [['#4caf6a', 62], ['#fff', 50], ['#ef7d9b', 38], ['#fff', 26]].map(([f, y]) => r(18, y, 64, 14, f, 3)).join('') + g('M18 26h64v50H18Z', O, 3),
-    kartu: `<g transform="rotate(-12 45 55)">${r(18, 24, 50, 64, '#f2b134', 7)}</g>` + r(34, 16, 50, 68, '#fff', 7) + g('M34 23a7 7 0 0 1 7-7h36a7 7 0 0 1 7 7v54a7 7 0 0 1-7 7H41a7 7 0 0 1-7-7ZM44 36h30M44 50h30M44 64h18', O, 3),
-    bendera: r(20, 8, 7, 84, '#8b949e', 3) + r(27, 14, 58, 24, '#d62828') + r(27, 38, 58, 24, '#fff') + g('M27 14h58v48H27', O, 2),
-    gelas: p('M24 18h52L68 90H32Z', '#dff5ff') + p('M28 44h44l-5 42H33Z', '#5bb8f0') + g('M24 18h52L68 90H32Z', O, 3),
-    warung: gedung('#c65a3a', r(14, 42, 72, 12, '#2f7fc1') + [20, 40, 60].map(x => r(x, 42, 10, 12, '#fff')).join('') + r(24, 62, 52, 28, '#b9793f', 3)),
-    kantin: gedung('#2e9e7a', r(26, 56, 48, 34, '#fff', 4) + c(50, 73, 12, '#e5533d') + g('M50 62v-5', '#4caf50')),
-    perpustakaan: gedung('#b84f2c', p('M26 56q14-6 24 4q10-10 24-4v26q-14-6-24 4q-10-10-24-4Z', '#fff') + g('M50 60v26', O, 3)),
-    lapangan: r(6, 24, 88, 58, '#d9a860', 8) + g('M14 32h72v42H14ZM50 32v42M38 53a12 12 0 1 0 24 0a12 12 0 1 0-24 0', '#fff', 3)
+  const gedung = (atap, dinding, lambang) => bayang(52, 91, 44) + kotak(16, 46, 62, 42, dinding, .14) +
+    G('78 46 88 40 88 80 78 88', tint(dinding, -.22), .08) + G('8 48 47 16 86 48', atap) +
+    P('47,16 57,11 95,42 86,48', tint(atap, -.3)) + kotak(39, 64, 16, 24, '#7c4d25') +
+    kotak(21, 56, 13, 13, '#8fd3f4') + kotak(60, 56, 13, 13, '#8fd3f4') + lambang;
+
+  const BARANG = {
+    pensil: () => bayang(46, 92, 30) + G('63 9 79 9 86 16 86 30 76 38 55 17', '#f06292') + G('55 17 62 10 85 33 78 40', '#cfd8dc') +
+      P('25,62 55,17 63,25', '#ffd54f') + P('25,62 63,25 70,32', '#ffb300') + P('25,62 70,32 33,70 ', '#e09100') + P('33,70 70,32 78,40', '#c77800') +
+      P('25,62 33,70 12,83', '#f5cfa0') + P('33,70 38,75 12,83', '#d9a86c') + P('17,74 21,78 12,83', '#37474f'),
+    buku: () => bayang(52, 92, 38) + G('18 20 68 10 84 76 34 88', '#1e88e5') + P('34,88 84,76 84,83 34,95', '#fff6e5') +
+      P('18,20 34,88 34,95 18,27', '#0d47a1') + G('36 29 62 24 66 40 40 45', '#fff6e5', .1) + garis('M43 55l24-5M45 64l24-5', '#bbdefb', 3),
+    kue: () => bayang(50, 90, 36) + G('18 52 82 52 74 86 26 86', '#c77b3b') + garis('M34 56l4 28M50 56v28M66 56l-4 28', '#8d4f22') +
+      G('14 52 20 36 36 24 50 20 66 26 80 36 86 52 70 60 58 52 46 61 32 53 22 59', '#f48fb1') + G('50 8 59 13 58 23 49 27 42 20 43 12', '#e53935') +
+      garis('M28 40l6 3M64 36l5 5M46 40l7-2', '#fff59d', 3),
+    jeruk: () => bayang(50, 92, 32) + G('50 20 72 26 86 46 84 68 68 85 45 89 24 78 14 58 18 38 32 25', '#fb8c00', .3) +
+      G('52 22 66 7 84 10 74 24', '#43a047') + garis('M50 24l-3-13', '#6d4c41', 4),
+    kartu: () => bayang(50, 92, 34) + G('14 24 54 14 68 76 28 86', '#e53935') + G('38 16 80 22 72 86 30 80', '#fff6e5', .08) +
+      G('56 34 70 52 54 72 40 50', '#1e88e5'),
+    bendera: () => bayang(30, 92, 20) + kotak(20, 10, 6, 80, '#b0bec5') + G('16 88 30 88 34 93 12 93', '#78909c') +
+      P('26,14 56,20 26,33', '#ef5350') + P('56,20 26,33 56,39', '#d32f2f') + P('56,20 84,15 56,39', '#c62828') + P('84,15 84,34 56,39', '#e53935') +
+      P('26,33 56,39 26,52', '#fff') + P('56,39 26,52 56,58', '#e8eaed') + P('56,39 84,34 56,58', '#d5d9de') + P('84,34 84,53 56,58', '#f4f4f4'),
+    gelas: () => bayang(50, 92, 28) + G('24 24 76 24 67 89 33 89', '#b3e5fc') + G('28 46 72 46 66 85 34 85', '#ffa726') +
+      G('24 24 36 18 64 18 76 24 64 30 36 30', '#e1f5fe') + garis('M52 62L65 8h15', '#e53935', 5) + P('33,35 39,35 43,78 39,78', '#ffffff80'),
+    warung: () => gedung('#e8622c', '#f6dfae', [0, 1, 2, 3, 4, 5].map(i =>
+      P(`${16 + i * 10.3},46 ${26.3 + i * 10.3},46 ${21.2 + i * 10.3},57`, i % 2 ? '#fff6e5' : MERAH)).join('')),
+    kantin: () => gedung('#43a047', '#fbe8bd', G('47 27 55 30 57 39 51 45 47 43 43 45 37 39 39 30', '#e53935') + garis('M47 29l3-7', '#5d4037')),
+    perpustakaan: () => gedung('#1e6fb8', '#e9cfa0', G('33 30 47 35 47 46 33 41', PUTIH, .08) + G('47 35 61 30 61 41 47 46', PUTIH, .14)),
+    lapangan: () => bayang(52, 91, 46) + G('20 40 80 40 96 88 4 88', '#5cb847', .14) + garis('M50 40v48M12 64h76', '#fff6e5') +
+      garis('M26 68V14', '#90a4ae', 4) + P('28,15 56,20 28,28', MERAH) + P('28,28 56,20 56,32 28,40', PUTIH) +
+      G('64 56 74 58 79 67 73 76 63 75 58 66', PUTIH)
   };
 
   window.GAME_ART = {
-    getAvatarSVG(avatarKey, mood = 'normal') {
-      const key = alias[avatarKey] || (tokoh[avatarKey] ? avatarKey : 'andi');
-      return svg('0 0 200 240', avatar(key, mood), key);
-    },
-    getItemSVG(iconKey) {
-      const key = ikon[iconKey] ? iconKey : 'keranjang';
-      return svg('0 0 100 100', ikon[key], key);
-    }
+    getAvatarSVG: (key, mood = 'normal') => svg('0 0 100 120', badan(key, mood === 'happy')),
+    getItemSVG: key => svg('0 0 100 100', (BARANG[key] || BARANG.buku)()),
+    // Murid/warga berjalan di open world; ukuran diatur wadahnya
+    getNpcSVG: (key, jalan = true) => svg('0 0 100 120', badan(key, false, jalan))
   };
 })();
