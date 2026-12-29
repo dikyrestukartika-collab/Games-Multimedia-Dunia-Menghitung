@@ -97,3 +97,21 @@
     ]
   };
 })();
+
+// v4.5: misi antar, buku mini, Ruang BK
+window.GAME_EXTRA = {
+  misi: {
+    kapur: { ajak: 'Tolong antar kotak kapur ke Kelas 4, ya?', tujuan: 'kelas4', nama: 'Kelas 4', kiat: 'Wah, kapur ini harus sampai ke Kelas 4!', koin: 15 },
+    buku: { ajak: 'Bisa antar paket buku ke Perpustakaan?', tujuan: 'perpustakaan', nama: 'Perpustakaan', kiat: 'Ayo cepat ke Perpustakaan sebelum bel!', koin: 15 },
+    mbg: { ajak: 'Bantu antar ompreng MBG ke Kelas 2, yuk?', tujuan: 'kelas2', nama: 'Kelas 2', kiat: 'Ompreng MBG ini jangan sampai tumpah!', koin: 20 }
+  },
+  buku: [
+    { judul: 'Makanan Sehat dari Nusantara', ikon: '🥗', hal: [['🌾', 'Di sawah, petani menanam padi. Dari padi kita mendapat nasi, sumber tenaga.'], ['🐟', 'Di laut dan sungai ada ikan. Ikan, telur, dan tempe membantu tubuh tumbuh.'], ['🥦', 'Sayur dan buah membantu tubuh tetap sehat. Makanlah beragam warna!']] },
+    { judul: 'Trik Mudah Perkalian', ikon: '✖️', hal: [['🔟', 'Kali 10: tambahkan satu nol. 23 × 10 = 230.'], ['✂️', 'Pecah angkanya. 12 × 14 = 12 × 10 + 12 × 4 = 168.'], ['🔁', 'Urutan boleh ditukar. 4 × 25 sama dengan 25 × 4, yaitu 100.']] },
+    { judul: 'Payung untuk Dua Sahabat', ikon: '🤝', hal: [['🌧️', 'Hujan turun. Sinta lupa membawa payung.'], ['☂️', 'Dina mengajak Sinta berjalan bersama di bawah payungnya.'], ['😊', 'Besoknya, Sinta membantu Dina belajar. Sahabat saling menolong.']] }
+  ],
+  bk: {
+    rasa: { '😊 Senang': 'Senang sekali mendengarnya! Bagikan senyummu pada teman hari ini.', '😮‍💨 Lelah': 'Tidak apa-apa merasa lelah. Minum air, istirahat sebentar, lalu coba lagi.', '🤔 Bingung': 'Bingung itu awal belajar. Tanyakan pada guru atau temanmu, ya.', '💪 Semangat': 'Hebat! Mulai dari satu langkah kecil dan selesaikan dengan teliti.' },
+    tips: ['Tarik napas pelan 3 kali sebelum menghitung.', 'Kerjakan satu kolom demi satu kolom, tidak perlu terburu-buru.', 'Hargai teman yang cara belajarnya berbeda.', 'Kalau ada yang membuatmu sedih, ceritakan pada orang tua atau guru.']
+  }
+};

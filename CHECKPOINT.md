@@ -1,6 +1,6 @@
 # CHECKPOINT: Dunia Menghitung (SD Negeri Wonosari)
 
-## Status: v4.3 — Siap Uji
+## Status: v4.5 — Misi Interaktif, MBG, BK & Mode Baca
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -158,3 +158,16 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Pembeli dari objek soal aktif; "Bu" + `guru` digambar `guru_p`.
 - Anti seleksi/menu tahan; rapor: nilai = rata-rata % cerita & hitung, predikat A–D.
 - [ ] Uji HP Android (performa, tahan-ketuk, kamera dua jari).
+
+## v4.4 (patch `world3d.js`, `ui.js`; `data.js` tidak berubah)
+- 1 unit = 1 m; lahan 40x28 (x ±20, z ±14); siswa ±1,45 m, dewasa ±1,8 m.
+- Kelas 1–6 memakai soal zona `lapangan` yang sama (belum ada soal per kelas).
+- Spawn di gerbang; kolisi pemain/NPC; NPC keluar-masuk pintu; mulut beranimasi; gerbang & pagar.
+- [ ] Uji HP Android: pintu semua ruangan, NPC tersangkut, performa.
+
+## v4.5 (patch `world3d.js`, `ui.js`, `data.js`)
+- `GAME_EXTRA` di `data.js`: 3 misi antar, 3 buku, Ruang BK.
+- Misi hanya di 3D; selesai otomatis saat tiba di pintu tujuan. Status misi & porsi MBG hilang saat muat ulang.
+- MBG di Kantin & Kelas; Perpustakaan: Bantu Hitung / Mode Baca; Ruang BK tanpa hitung.
+- Koin bonus `dm_bonus`, buku `dm_baca`, prestasi Kutu Buku.
+- [ ] Uji HP Android.
