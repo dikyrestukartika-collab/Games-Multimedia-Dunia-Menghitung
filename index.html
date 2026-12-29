@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Juragan Warung Cilik — SD Negeri Wonosari</title>
+<style>
+  :root { --kayu:#4a2c16; --krem:#fff6e5; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--krem); color:var(--kayu);
+         font-family:"Baloo 2","Comic Sans MS",system-ui,sans-serif; }
+  #bg { position:fixed; inset:0; width:100%; height:100%; z-index:-1; }
+  #peringatan { padding:8px 16px; font-size:14px; }
+</style>
+</head>
+<body>
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <header id="hud"></header>
+  <main id="app">
+    <section id="layar-menu" class="layar"><h1>Juragan Warung Cilik</h1></section>
+    <section id="layar-panduan" class="layar"></section>
+    <section id="layar-peta" class="layar"></section>
+    <section id="layar-main" class="layar"></section>
+    <section id="layar-rapor" class="layar"></section>
+  </main>
+  <div id="peringatan" role="status"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/background.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui.js"></script>
+
+  <script>
+  (function () {
+    'use strict';
+    const belum = ['GAME_DATA', 'GAME_BG', 'GAME_ART', 'GAME_AUDIO', 'GAME_UI'].filter(m => !window[m]);
+    if (belum.length) document.getElementById('peringatan').textContent = 'Gagal memuat: ' + belum.join(', ');
+    if (!window.GAME_DATA || !window.GAME_UI) return;
+
+    const UI = window.GAME_UI, zona = window.GAME_DATA.zones;
+    const semua = zona.flatMap(z => z.questions);
+    const bunyi = (n, tunda) => window.GAME_AUDIO?.play(n, tunda);
+    let hasil, salahSoal, coba;   // bintang terbaik, salah per soal, percobaan untuk rapor
+
+    const bintang = (daftar = semua) => daftar.reduce((t, q) => t + (hasil[q.id] || 0), 0);
+    const tamat = z => z.questions.every(q => hasil[q.id]);
+
+    const suaraBtn = document.createElement('button');
+    suaraBtn.type = 'button'; suaraBtn.className = 'g-chip'; suaraBtn.textContent = '🔊 Suara';
+    suaraBtn.onclick = () => {
+      suaraBtn.textContent = window.GAME_AUDIO?.toggleMute() ? '🔊 Suara' : '🔇 Senyap';
+    };
+    function hud() {
+      UI.updateHUD(bintang() * 10, bintang(), semua.length * 3);
+      document.getElementById('hud').append(suaraBtn);
+    }
+
+    // Digit per nilai tempat: indeks 0 = satuan
+    const digit = n => String(n).split('').reverse().map(Number);
+    function cocok(isian = [], kunci) {
+      for (let i = 0; i < Math.max(isian.length, kunci.length); i++) {
+        const v = String(isian[i] ?? '').trim(), k = kunci[i];
+        if (k === null) { if (v !== '' && v !== '0') return false; }
+        else if (v !== (k === undefined ? '' : String(k))) return false;
+      }
+      return true;
+    }
+
+    const peta = () => {
+      UI.renderMap(zona.map(z => ({ ...z, stars: bintang(z.questions) })),
+        zona.filter(tamat).map(z => z.id), mulai);
+      hud();
+    };
+
+    function rapor() {
+      const persen = ([b, s]) => b + s ? b / (b + s) * 100 : 0;
+      UI.renderReport({ coins: bintang() * 10, stars: bintang(), totalStars: semua.length * 3,
+        storyPct: persen(coba.cerita), mathPct: persen(coba.hitung) });
+      hud();
+      bunyi('win');
+    }
+
+    function mulai(id) {
+      const z = zona.find(x => x.id === id);
+      main(z, Math.max(0, z.questions.findIndex(q => !hasil[q.id])));
+    }
+
+    function main(z, i) {
+      const q = z.questions[i];
+      let tahap = 1;
+      const nilai = (n, benar, pesanSalah) => {
+        if (n !== tahap) return;
+        coba[n < 3 ? 'cerita' : 'hitung'][benar ? 0 : 1]++;
+        if (!benar) {
+          salahSoal[q.id] = (salahSoal[q.id] || 0) + 1;
+          UI.setStepState(n, 'active', pesanSalah, true);
+          return;
+        }
+        tahap++;
+        if (n === 3) {
+          // main ulang hanya menaikkan bintang, tidak menumpuk
+          hasil[q.id] = Math.max(hasil[q.id] || 0, 3 - (salahSoal[q.id] || 0), 1);
+          delete salahSoal[q.id];
+          hud();
+          bunyi('coin', .35);
+        }
+        UI.setStepState(n, 'solved');
+        if (n < 3) UI.setStepState(n + 1, 'active');
+      };
+
+      UI.renderPlayScreen(z, q, i, {
+        onStep1: k => nilai(1, q.step1Options[k].correct, 'Belum tepat. Baca lagi ceritanya, ya.'),
+        onStep2: k => nilai(2, q.step2Options[k].correct, 'Coba lagi. Ingat, ada beberapa kelompok yang isinya sama.'),
+        onStep3: isi => {
+          const satuan = q.b % 10, puluhan = Math.floor(q.b / 10);
+          const cek = [
+            ['baris pertama', cocok(isi.baris1, digit(q.a * satuan))],
+            ...(puluhan ? [['baris kedua', cocok(isi.baris2, [null, ...digit(q.a * puluhan)])],
+              ['hasil akhir', cocok(isi.hasil, digit(q.a * q.b))]] : [])
+          ];
+          const keliru = cek.filter(c => !c[1]).map(c => c[0]);
+          nilai(3, !keliru.length, `Periksa ${keliru.join(', ')}. Petunjuk: ${q.hint}`);
+        },
+        onNext: () => {
+          if (z.questions[i + 1]) { main(z, i + 1); hud(); }
+          else if (zona.every(tamat)) rapor();
+          else { peta(); bunyi('win'); }
+        },
+        onBack: peta
+      });
+    }
+
+    function ulang() {
+      hasil = {}; salahSoal = {}; coba = { cerita: [0, 0], hitung: [0, 0] };
+      UI.showScreen('menu');
+      hud();
+    }
+
+    UI.init({ onStart: peta, onMap: peta, onReport: rapor, onReset: ulang });
+    ulang();
+  })();
+  </script>
+</body>
+</html>
