@@ -90,9 +90,19 @@
   }
 
   function pohon(x, z) {
-    mesh(new T.CylinderGeometry(.25, .4, 2, 6), 0x7a4a22, x, 1, z);
-    [[1.8, 2.8], [1.3, 3.9]].forEach(([r, y]) => mesh(faset(new T.ConeGeometry(r, 2, 7)), 0x3f9b48, x, y, z));
+    mesh(new T.CylinderGeometry(.18, .28, 1.4, 6), 0x5a3418, x, .7, z);
+    [0x7da32c, 0x86ab30, 0x8fb534, 0x96bd38, 0x9ec43b].forEach((c, i) => mesh(faset(new T.ConeGeometry(1.45 - i * .24, 1.05, 7)), c, x, 1.55 + i * .52, z).rotation.y = i * .45);
     dinding.push({ x, z, w: .5, d: .5, h: 4 });
+  }
+
+  // kerudung: kubah faset terbuka di wajah + drape bertingkat di bahu
+  function hijab(warna, g) {
+    const k = 'hijab' + warna, m = mat[k] || (mat[k] = new T.MeshToonMaterial({ color: warna, side: T.DoubleSide }));
+    const pasang = (geo, y, z, sz = 1) => { const x = new T.Mesh(faset(geo), m); x.position.set(0, y, z); x.scale.z = sz; x.castShadow = true; g.add(x); };
+    pasang(new T.SphereGeometry(.45, 10, 7, Math.PI / 2 + .85, Math.PI * 2 - 1.7, 0, 2.5), 1.98, -.01);
+    pasang(new T.SphereGeometry(.455, 10, 2, 0, Math.PI * 2, 0, .72), 1.98, -.01);
+    pasang(new T.CylinderGeometry(.27, .4, .22, 10, 1, true), 1.62, -.02, .85);
+    pasang(new T.CylinderGeometry(.38, .68, .42, 10, 1, true), 1.34, -.02, .66);
   }
 
   function orang(key) {
@@ -104,8 +114,9 @@
     g.kaki = [-.2, .2].map(x => anggota(x, .7, .3, .7, o.bawah));
     g.tangan = [-.55, .55].map(x => anggota(x, 1.55, .24, .72, o.baju));
     balok(.82, .9, .46, o.baju, 0, 1.15, 0, g);
-    balok(.68, .62, .62, o.jilbab || kulit, 0, 1.95, 0, g);
-    if (o.jilbab) balok(.5, .42, .04, kulit, 0, 1.92, .32, g); else balok(.72, .2, .66, 0x3a2414, 0, 2.3, 0, g);
+    if (o.jilbab) { balok(.46, .52, .6, kulit, 0, 1.95, .01, g); hijab(o.jilbab, g); }
+    else balok(.68, .62, .62, kulit, 0, 1.95, 0, g);
+    if (!o.jilbab) balok(.72, .2, .66, 0x3a2414, 0, 2.3, 0, g);
     [-.14, .14].forEach(x => g.mata = (g.mata || []).concat(balok(.09, .09, .04, 0x2b1a10, x, 1.98, .35, g))); g.jam = 1 + Math.random() * 4; // muka menghadap +z
     if (o.topi) balok(.74, .2, .7, o.topi, 0, 2.43, 0, g);
     if (o.tas) balok(.6, .65, .28, o.tas, 0, 1.18, -.37, g);
@@ -166,9 +177,42 @@
   const DIALOG = [['Sudah makan?', 'Sudah, kue lapis enak!', 'Wah, aku mau juga!'], ['Kamu suka berhitung?', 'Suka, apalagi perkalian!', 'Hebat, ayo berlatih!'], ['Mau ke mana?', 'Mau ke Koperasi.', 'Selamat melayani!']];
   const OBROLAN = [['Hai, kamu tadi makan apa?', 'Aku beli kue lapis di kantin!'], ['Hai, siapa namamu?', 'Aku Dito! Ayo main di lapangan.'], ['PR perkalian sudah?', 'Sudah dong, gampang!']];
 
+  const angin = { value: 0 }, taman = [];
+  function sebar(geo, warna, jumlah) {
+    const m = mat['angin' + warna] = new T.MeshToonMaterial({ color: warna });
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uT = angin;
+      sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n transformed.x += sin(uT * 1.8 + instanceMatrix[3].x * .9 + instanceMatrix[3].z) * position.y * .28;');
+    };
+    const im = new T.InstancedMesh(geo, m, jumlah), o = new T.Object3D();
+    for (let i = 0; i < jumlah;) {
+      const x = Math.random() * 56 - 28, z = Math.random() * 44 - 22;
+      // hanya di area hijau: pinggir dalam pagar dan luar pagar; bukan jalan gerbang/bangunan
+      if ((Math.abs(x) < 18.3 && Math.abs(z) < 12.6) || (Math.abs(x) < 3 && z > 0) || tabrak(x, z, 0, .3)) continue;
+      o.position.set(x, 0, z); o.rotation.y = Math.random() * 6; o.scale.setScalar(.7 + Math.random() * .7); o.updateMatrix(); im.setMatrixAt(i++, o.matrix);
+    }
+    im.penuh = jumlah; scene.add(im); taman.push(im);
+  }
+  function alam() {
+    sebar(new T.ConeGeometry(.07, .5, 3).translate(0, .25, 0), 0x7fae35, 1400);
+    sebar(new T.IcosahedronGeometry(.1, 0).translate(0, .42, 0), 0x2b6ff7, 180);
+    [[-21.8, -12], [21.8, -11], [-21.8, 11], [21.8, 12], [-8, 16], [9, 16.5], [0, -16]].forEach(([x, z], i) => {
+      const warna = i % 2 ? 0xcfd6dc : 0x9aa5b1;
+      mesh(faset(new T.CylinderGeometry(.35, .55, 1.1, 6)), warna, x, .55, z);
+      mesh(faset(new T.CylinderGeometry(.22, .38, .7, 6)), warna, x + .7, .35, z + .2);
+      [-.7, 1.3].forEach(dx => mesh(faset(new T.DodecahedronGeometry(.22)), 0xcfd6dc, x + dx, .15, z + .5));
+    });
+    for (let i = 0; i < 20; i++) {
+      const s = i / 20 * Math.PI * 2, r = 44 + (i % 3) * 5;
+      const bukit = mesh(faset(new T.IcosahedronGeometry(9, 1)), i % 2 ? 0x8cc063 : 0x7aaf55, Math.cos(s) * r, -1.5, Math.sin(s) * r);
+      bukit.scale.y = .3 + (i % 4) * .07; bukit.castShadow = false;
+    }
+  }
+
   function bangun() {
     scene.background = new T.Color(0x9fdcff);
-    scene.fog = new T.Fog(0x9fdcff, 65, 170);
+    scene.fog = new T.FogExp2(0xd7e7f5, .011);
     balok(130, 1, 130, 0x78b957, 0, -.5, 0).material = tekstur('rumput', 0x78b957, 26, 26);
     balok(40, .04, 28, 0xcbbd98, 0, .01, 0).material = tekstur('paving', 0xcbbd98, 14, 10);
     balok(24, .05, 15, 0xd9b77c, 0, .03, .5).material = tekstur('paving', 0xd9b77c, 8, 5);
@@ -183,14 +227,16 @@
       balok(1.15, .25, 1.15, 0x6b3f1f, x, 4.7, 14); dinding.push({ x, z: 14, w: .45, d: .45, h: 5 });
     });
     balok(8.1, 1.55, .12, 0x8d5a34, 0, 4.55, 14).material = tekstur('bata', 0x8d5a34, 4, 1);
-    gerbang.push(papan('SD NEGERI WONOSARI', 6.4, 0, 4.55, 14.08), papan('SD NEGERI WONOSARI', 6.4, 0, 4.55, 13.92, Math.PI));
+    gerbang.push(papan('SEKOLAH', 6.4, 0, 4.55, 14.08), papan('SEKOLAH', 6.4, 0, 4.55, 13.92, Math.PI));
     pagar();
     for (let i = 0; i < 6; i++) gedung('kelas' + (i + 1), 'KELAS ' + (i + 1), -14.5 + i * 5.8, -11.5, 0, i % 2 ? 0xfff1d0 : 0xffe0b0, 0xb5452f);
     gedung('perpustakaan', 'PERPUSTAKAAN', -17, -2, Math.PI / 2, 0xbcd8f5, 0x3f62a8, 6, 4);
     gedung('warung', 'KOPERASI', -17, 6, Math.PI / 2, 0xffd58a, 0xd9542f, 6, 4);
     gedung('kantin', 'KANTIN SEHAT', 17, 2, -Math.PI / 2, 0xc8ecb0, 0x2e8b57, 7, 4);
     gedung('bk', 'RUANG BK', 17, -5, -Math.PI / 2, 0xe6d7f5, 0x7b5ea7, 4.6, 4);
-    [[-18, -7], [18.8, -9.5], [18, 9], [-12, 11.5], [12, 11.5]].forEach(([x, z]) => pohon(x, z));
+    gedung('mbg', 'RUANG MBG', 17, 9.3, -Math.PI / 2, 0xffe9b8, 0x2e8b73, 4, 4);
+    [[-18, -7], [18.8, -9.5], [-12, 11.5], [12, 11.5], [-23, -4], [23, 0], [-22, 17], [22, 18], [-9, -17], [10, -18]].forEach(([x, z]) => pohon(x, z));
+    alam();
     scene.add(new T.HemisphereLight(0xffffff, 0x6f8f55, .62));
     matahari = new T.DirectionalLight(0xfff0c8, .55);
     matahari.position.set(-34, 32, -30);
@@ -343,6 +389,9 @@
       api.ajakEl.style.left = Math.max(120, Math.min(lw - 120, (v.x + 1) / 2 * lw)) + 'px';
       api.ajakEl.style.top = Math.max(110, Math.min(lh - 130, (1 - v.y) / 2 * lh)) + 'px';
     }
+    const hemat = set.grafik === '360p' || set.grafik === '480p';
+    if (set.grafik !== '360p') angin.value = waktu;
+    taman.forEach(im => { im.count = hemat ? im.penuh >> 1 : im.penuh; });
     R.render(scene, cam);
   }
 

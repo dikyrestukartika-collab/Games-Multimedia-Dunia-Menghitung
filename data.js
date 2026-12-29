@@ -103,7 +103,7 @@ window.GAME_EXTRA = {
   misi: {
     kapur: { ajak: 'Tolong antar kotak kapur ke Kelas 4, ya?', tujuan: 'kelas4', nama: 'Kelas 4', kiat: 'Wah, kapur ini harus sampai ke Kelas 4!', koin: 15 },
     buku: { ajak: 'Bisa antar paket buku ke Perpustakaan?', tujuan: 'perpustakaan', nama: 'Perpustakaan', kiat: 'Ayo cepat ke Perpustakaan sebelum bel!', koin: 15 },
-    mbg: { ajak: 'Bantu antar ompreng MBG ke Kelas 2, yuk?', tujuan: 'kelas2', nama: 'Kelas 2', kiat: 'Ompreng MBG ini jangan sampai tumpah!', koin: 20 }
+    mbg: { ajak: 'Bantu antar MBG ke Kelas {k}, yuk?', tujuan: 'mbg', nama: 'Ruang MBG', kiat: 'Wah, aku harus mengantarkan MBG ini ke Kelas {k}!', koin: 20 }
   },
   buku: [
     { judul: 'Makanan Sehat dari Nusantara', ikon: '🥗', hal: [['🌾', 'Di sawah, petani menanam padi. Dari padi kita mendapat nasi, sumber tenaga.'], ['🐟', 'Di laut dan sungai ada ikan. Ikan, telur, dan tempe membantu tubuh tumbuh.'], ['🥦', 'Sayur dan buah membantu tubuh tetap sehat. Makanlah beragam warna!']] },

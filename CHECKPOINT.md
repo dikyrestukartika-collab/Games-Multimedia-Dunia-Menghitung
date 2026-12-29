@@ -1,6 +1,6 @@
 # CHECKPOINT: Dunia Menghitung (SD Negeri Wonosari)
 
-## Status: v4.5 — Misi Interaktif, MBG, BK & Mode Baca
+## Status: v4.6 — Low Poly Wind, Ruang MBG & Perbaikan Hijab
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -171,3 +171,10 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - MBG di Kantin & Kelas; Perpustakaan: Bantu Hitung / Mode Baca; Ruang BK tanpa hitung.
 - Koin bonus `dm_bonus`, buku `dm_baca`, prestasi Kutu Buku.
 - [ ] Uji HP Android.
+
+## v4.6 (patch `world3d.js`, `ui.js`, `data.js`)
+- Lobi tanpa subjudul sekolah; nama sekolah dari `playerSchool` (default profil masih SD Negeri Wonosari).
+- Hijab kubah + drape; pinus 5 lapis; rumput/bunga bergoyang (diam di 360p, setengah di 360p/480p); batu, bukit, FogExp2.
+- Ruang MBG: ambil ompreng lalu antar ke Kelas acak; tombol MBG di kelas dihapus (kantin tetap).
+- Perpustakaan: rak & meja, zoom, buku terbuka dengan balik halaman.
+- [ ] Uji HP Android (performa rumput).

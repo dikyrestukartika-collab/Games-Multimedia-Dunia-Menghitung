@@ -73,6 +73,24 @@
   .g-halaman{display:flex;gap:12px;align-items:center;text-align:left}.g-halaman span,.g-sampul{font-size:2.4em;display:block}
   .g-ruang .g-pintu{position:fixed;left:8px;top:64px;width:150px;margin:0;font-size:.8em}
   .g-ruang button{background:#7b4c24;color:#fff6e5;border:3px solid #4a2c16;border-radius:12px;font:inherit;font-weight:700;min-height:40px}.g-ruang button:disabled{opacity:.45}
+  .g-latar{position:fixed;inset:0;z-index:-1}
+  .baca .g-latar{transform-origin:50% 95%;background:linear-gradient(transparent 76%,#a5693a 76% 80%,#7b4c24 80%),repeating-linear-gradient(transparent 0 62px,#5a3418 62px 72px),repeating-linear-gradient(90deg,#c0392b 0 14px,#2e86c1 14px 26px,#f1c40f 26px 36px,#27ae60 36px 52px,#8e44ad 52px 62px,#e67e22 62px 78px)}
+  .zoom .g-latar{animation:g-zoom 1s ease-out forwards}
+  @keyframes g-zoom{to{transform:scale(1.35)}}
+  .zoom .g-isi{animation:g-muncul .6s .5s both}
+  @keyframes g-muncul{from{opacity:0;transform:translateY(30px) scale(.85)}}
+  .g-buku{display:grid;grid-template-columns:1fr 1fr;perspective:900px;background:#7b4c24;padding:6px;border-radius:10px;min-height:120px}
+  .g-buku>div{background:linear-gradient(90deg,#fffdf5 85%,#e8dcc0);display:flex;align-items:center;justify-content:center;padding:6px 10px}
+  .g-buku>div:first-child{border-right:2px solid #c9b791}.g-buku span{font-size:3.4em}
+  .g-buku.maju>div:last-child{transform-origin:left;animation:g-balik .5s ease-out}
+  .g-buku.mundur>div:first-child{transform-origin:right;animation:g-balik2 .5s ease-out}
+  .g-buku.buka{animation:g-bukabuku .6s ease-out}
+  @keyframes g-balik{from{transform:rotateY(-90deg);filter:brightness(.7)}}
+  @keyframes g-balik2{from{transform:rotateY(90deg);filter:brightness(.7)}}
+  @keyframes g-bukabuku{from{transform:scaleX(.08)}}
+  .g-ruang.mbg{background:linear-gradient(#e8f5e9 68%,#c9a06f 68%)}
+  .g-rakmbg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;border-bottom:10px solid #8a5530}
+  .g-rakmbg span{background:#cfd8dc;border:2px solid #90a4ae;border-radius:8px;font-size:.9em}
   .g-ompreng{font-size:2em;background:#cfd8dc;border-radius:12px;margin:4px}
   .g-mbg{position:absolute;left:8px;bottom:4px;margin:0}
   .g-ruang .g-mulut{animation:g-omong .32s 10}
@@ -409,24 +427,27 @@
   }
   // ---- Misi antar, MBG, Ruang BK, Mode Baca ----
   const EX = () => window.GAME_EXTRA || { misi: {}, buku: [], bk: { rasa: {}, tips: [] } };
-  let misiAktif = null, misiTawar = null;
+  let misiAktif = null, misiTawar = null, kelasMBG = 0;
+  const acakKelas = () => 1 + Math.floor(Math.random() * 6);
+  const isiK = t => t.replaceAll('{k}', kelasMBG);
+  const dibawa = () => misiAktif && !(misiAktif === 'mbg' && EX().misi.mbg.tujuan === 'mbg');
   const misiBeres = new Set(), dibaca = new Set(ambil('dm_baca')), porsiBeres = new Set();
   function segarkanMisi() {
     W?.setMisi?.(misiAktif ? [] : Object.keys(EX().misi).filter(k => !misiBeres.has(k)));
-    W?.bawa?.(!!misiAktif);
+    W?.bawa?.(!!dibawa());
     let t = $('.g-misi');
     if (!t) document.body.append(t = buat('div', 'g-misi'));
     t.hidden = !misiAktif;
-    if (misiAktif) t.textContent = '📦 Antar ke ' + EX().misi[misiAktif].nama;
+    if (misiAktif) t.textContent = (dibawa() ? '📦 Antar ke ' : '🍱 Ambil di ') + EX().misi[misiAktif].nama;
   }
   function cekMisi(key) {
     const m = EX().misi[misiAktif];
-    if (!m || m.tujuan !== key) return;
+    if (!m || m.tujuan !== key || key === 'mbg') return;
     misiBeres.add(misiAktif); misiAktif = null; segarkanMisi();
     tambahKoin(m.koin); suara('correct'); W.pikir('Hore, sudah sampai! 🎉');
   }
   function ruang(judul, kelas) {
-    const r = buat('div', 'g-ruang ' + kelas, `<div class="g-isi"><h2>${judul}</h2><div class="g-badan"></div></div>`);
+    const r = buat('div', 'g-ruang ' + kelas, `<div class="g-latar"></div><div class="g-isi"><h2>${judul}</h2><div class="g-badan"></div></div>`);
     const tutup = () => { r.remove(); W?.resume(); };
     const k = tombol('Keluar ke Halaman', tutup); k.className = 'g-pintu';
     r.append(k); document.body.append(r); W?.pause(); lepasInput();
@@ -441,17 +462,17 @@
     $('.g-pilihan', b).append(tombol('💡 Tips belajar', () => kata(d.tips[i++ % d.tips.length])));
   }
   function modeBaca() {
-    const [b] = ruang('Mode Baca 📖', 'baca');
+    const [b] = ruang('Mode Baca 📖', 'baca zoom');
     const rak = () => {
       b.innerHTML = '';
       EX().buku.forEach((bk, n) => b.append(tombol(`<span class="g-sampul">${bk.ikon}</span>${bk.judul}${dibaca.has(n) ? ' ✅' : ''}`, () => buka(n, 0))));
     };
-    const buka = (n, h) => {
+    const buka = (n, h, arah = 'buka') => {
       const bk = EX().buku[n], [gbr, teks] = bk.hal[h], akhir = h === bk.hal.length - 1;
-      b.innerHTML = `<div class="g-halaman"><span>${gbr}</span><p>${teks}</p></div><small>${bk.judul} · ${h + 1}/${bk.hal.length}</small><div class="g-pilihan"></div>`;
-      const sebelum = tombol('Sebelumnya', () => buka(n, h - 1)); sebelum.disabled = !h;
+      b.innerHTML = `<div class="g-buku ${arah}"><div><span>${gbr}</span></div><div><p>${teks}</p></div></div><small>${bk.judul} · ${h + 1}/${bk.hal.length}</small><div class="g-pilihan"></div>`;
+      const sebelum = tombol('Sebelumnya', () => buka(n, h - 1, 'mundur')); sebelum.disabled = !h;
       $('.g-pilihan', b).append(sebelum, tombol(akhir ? 'Selesai ✔' : 'Berikutnya', () => {
-        if (!akhir) return buka(n, h + 1);
+        if (!akhir) return buka(n, h + 1, 'maju');
         if (!dibaca.has(n)) { dibaca.add(n); simpan('dm_baca', JSON.stringify([...dibaca])); tambahKoin(5); raih('buku'); }
         rak();
       }), tombol('Tutup', rak));
@@ -461,6 +482,18 @@
   function pilihPerpus(hitung) {
     const [b, tutup] = ruang('Perpustakaan', 'baca');
     b.append(tombol('🧮 Bantu Hitung', () => { tutup(); hitung(); }), tombol('Mode Baca 📖', () => { tutup(); modeBaca(); }));
+  }
+  function ambilMBG() {
+    if (!misiAktif) { kelasMBG ||= acakKelas(); misiAktif = 'mbg'; }
+    Object.assign(EX().misi.mbg, { tujuan: 'kelas' + kelasMBG, nama: 'Kelas ' + kelasMBG });
+    segarkanMisi(); W?.pikir(isiK(EX().misi.mbg.kiat));
+  }
+  function ruangMBG() {
+    if (!kelasMBG || misiBeres.has('mbg')) kelasMBG = acakKelas();
+    const [b, tutup] = ruang('Ruang MBG', 'mbg'), bisa = !misiAktif || (misiAktif === 'mbg' && !dibawa());
+    b.innerHTML = `<div class="g-rakmbg">${'<span>🍚🍗<br>🥦🍌🥛</span>'.repeat(10)}</div><p>Menu gizi seimbang: nasi, lauk, sayur, buah, dan susu.</p>`;
+    if (bisa) b.append(tombol(`🍱 Ambil ompreng untuk Kelas ${kelasMBG}`, () => { misiBeres.delete('mbg'); tutup(); ambilMBG(); }));
+    else b.append(buat('p', '', 'Selesaikan dulu antaranmu, ya.'));
   }
   function mejaMBG(kunciR) {
     const m = modal('<h2>🍱 Makan Bergizi Gratis</h2><p class="g-ompreng">🍚 🍗 🥦 🍌 🥛</p><p class="g-kata">Ada 4 baris meja, tiap baris 6 siswa. Berapa porsi MBG?</p><div class="g-pilihan"></div>');
@@ -646,15 +679,16 @@
         W.onDekat = p => {
           if (!dunia) return;
           if (p) cekMisi(p.key);
-          if (p?.key === 'bk') { dunia.dekat = { bgKey: 'bk' }; dunia.masuk.hidden = false; dunia.masuk.textContent = '🚪 Masuk Ruang BK'; return; }
+          if (p?.key === 'bk' || p?.key === 'mbg') { dunia.dekat = { bgKey: p.key }; dunia.masuk.hidden = false; dunia.masuk.textContent = '🚪 Masuk Ruang ' + p.key.toUpperCase(); return; }
           dunia.dekat = p ? dunia.zona[p.key.replace(/^kelas\d$/, 'lapangan')] || null : null;
           if (p) kelasNo = /^kelas(\d)$/.exec(p.key)?.[1] || kelasNo; dunia.masuk.hidden = !dunia.dekat;
           if (dunia.dekat) dunia.masuk.textContent = `🚪 Masuk ${p.key.startsWith('kelas') ? 'Kelas ' + p.key.slice(5) : RUANG[p.key].nama}`;
         };
         W.onTeman = (ada, misi) => {
           if (!dunia) return;
-          misiTawar = !misiAktif && misi || null; dunia.sapa.hidden = !ada;
-          $('p', dunia.sapa).textContent = misiTawar ? EX().misi[misiTawar].ajak : 'Halo, mau ngobrol sebentar?';
+          misiTawar = !misiAktif && misi || null;
+          if (misiTawar === 'mbg') { kelasMBG ||= acakKelas(); Object.assign(EX().misi.mbg, { tujuan: 'mbg', nama: 'Ruang MBG' }); } dunia.sapa.hidden = !ada;
+          $('p', dunia.sapa).textContent = misiTawar ? isiK(EX().misi[misiTawar].ajak) : 'Halo, mau ngobrol sebentar?';
         };
         if (dunia) W.ajakEl = dunia.sapa;
         W.onSiap = () => document.body.classList.remove('g-diam');
@@ -770,7 +804,7 @@
       const ke = (nama, tujuan) => () => aksi[nama] ? aksi[nama]() : UI.showScreen(tujuan);
       if (id === 'menu') {
         const el = layar(id);
-        el.innerHTML = '<div class="g-lobi"><h1>Dunia Menghitung<small></small></h1><div></div></div>';
+        el.innerHTML = '<div class="g-lobi"><h1>Dunia Menghitung</h1><div></div></div>';
         const mulai = () => {
           ke('onStart', 'map')();
           if (!dunia) return;
@@ -781,8 +815,7 @@
           const s = buat('div', 'g-sambut'); s.textContent = `Selamat Datang, ${namaSiswa}!`;
           document.body.append(s); nanti(() => s.remove(), 2300);
         };
-        $('.g-lobi small', el).textContent = sekolah;
-        $('.g-lobi div', el).append(tombol('🏆 Prestasi', bukaPrestasi), tombol('Mulai bermain', mulai), tombol('Cara bermain', ke('onGuide', 'guide')));
+                $('.g-lobi div', el).append(tombol('🏆 Prestasi', bukaPrestasi), tombol('Mulai bermain', mulai), tombol('Cara bermain', ke('onGuide', 'guide')));
       }
       if (id === 'guide') {
         const el = layar(id);
@@ -834,7 +867,7 @@
         const n = dunia?.teman;
         if (W && misiTawar) {
           W.jawab(ya, misiTawar);
-          if (ya) { misiAktif = misiTawar; segarkanMisi(); W.pikir(EX().misi[misiAktif].kiat); }
+          if (ya) { misiAktif = misiTawar; segarkanMisi(); W.pikir(misiAktif === 'mbg' ? 'Ambil dulu omprengnya di Ruang MBG!' : EX().misi[misiAktif].kiat); }
           misiTawar = null;
         } else if (W) W.jawab(ya); else if (n) n.balas = ya ? 3 : 0;
         dunia.sapa.hidden = true;
@@ -848,6 +881,7 @@
         const z = dunia.dekat;
         if (!z || sedangMuat) return;
         if (z.bgKey === 'bk') return ruangBK();
+        if (z.bgKey === 'mbg') return ruangMBG();
         pos = pintu(denah(), z.bgKey); // keluar nanti = depan pintu ini
         const masuk = () => muat(z.bgKey === 'lapangan' && W ? 'Kelas ' + kelasNo : RUANG[z.bgKey].nama, () => onSelectZone?.(z.id));
         if (z.bgKey === 'perpustakaan') pilihPerpus(masuk); else masuk();
@@ -870,8 +904,8 @@
       }, 50);
       // pembeli diambil hanya dari objek soal aktif; Bu + guru memakai gambar guru perempuan
       const pembeli = q.avatarKey === 'guru' && q.speaker.startsWith('Bu ') ? 'guru_p' : q.avatarKey;
-      if (zone.bgKey === 'kantin' || zone.bgKey === 'lapangan') nanti(() => {
-        const t = tombol('🍱 MBG', () => mejaMBG(zone.bgKey === 'kantin' ? 'kantin' : 'kelas' + kelasNo)); t.className = 'g-mbg'; $('.g-stan')?.append(t);
+      if (zone.bgKey === 'kantin') nanti(() => {
+        const t = tombol('🍱 MBG', () => mejaMBG('kantin')); t.className = 'g-mbg'; $('.g-stan')?.append(t);
       }, 60);
       const lain = ['siswi', 'siswa', 'guru'].filter(k => k !== q.avatarKey), R = RUANG[zone.bgKey] || RUANG.warung;
       el.innerHTML = `<div class="g-stan">
