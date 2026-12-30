@@ -103,6 +103,26 @@
       else { const f = 2200 + Math.random() * 900; [0, .13, .26].forEach(m => nada(f, f * 1.45, m, .09, .03)); berikut = t + 3 + Math.random() * 6; }
     } catch (e) { /* ambience opsional */ }
   };
+  // suara hewan: [frekuensi awal, puncak, akhir, mulai, durasi]
+  const HEWAN = {
+    kucing: [[520, 880, 480, 0, .55]],
+    ayam: [[420, 620, 380, 0, .08], [430, 640, 390, .13, .08], [500, 950, 600, .28, .28]],
+    domba: [[360, 400, 330, 0, .8]]
+  };
+  A.hewan = jenis => {
+    try {
+      if (!HEWAN[jenis] || !boleh() || !siap()) return;
+      HEWAN[jenis].forEach(([f1, f2, f3, mulai, dur]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(), saring = ctx.createBiquadFilter(), t = ctx.currentTime + mulai;
+        o.type = jenis === 'ayam' ? 'square' : 'sawtooth';
+        o.frequency.setValueAtTime(f1, t); o.frequency.linearRampToValueAtTime(f2, t + dur * .35); o.frequency.linearRampToValueAtTime(f3, t + dur);
+        saring.type = 'bandpass'; saring.frequency.value = jenis === 'domba' ? 900 : 1400; saring.Q.value = 1.2;
+        g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.12, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+        if (jenis === 'domba') { const l = ctx.createOscillator(), kuat = ctx.createGain(); l.frequency.value = 11; kuat.gain.value = 25; l.connect(kuat); kuat.connect(o.frequency); l.start(t); l.stop(t + dur); }
+        o.connect(saring); saring.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur);
+      });
+    } catch (e) { /* opsional */ }
+  };
   A.cipratan = () => {
     try {
       if (!boleh() || !siap()) return;

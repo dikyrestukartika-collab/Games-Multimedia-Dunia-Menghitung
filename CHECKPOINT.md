@@ -20,3 +20,10 @@
 
 ## Aturan Kerja
 - Partial diff per file, ringan (`InstancedMesh`, minim `castShadow`), semua file di root.
+
+## Poles akhir
+- [x] multitouch.js (baru): Map per pointerId; `<script src="multitouch.js"></script>` sebelum ui.js.
+- [x] Mancing di jembatan kincir (22, -52) + dermaga; masak ikan (⚡+60) / jual ikan (+15).
+- [x] Domba keluar-masuk kandang + peternak mengikuti, kaki unggas, kedip, elus + hati + suara.
+- [x] Petunjuk K5/K6, tabel rapor K1–6, mode hemat 360p/480p.
+- [ ] Uji HP: 4 jari bersamaan, tombol Memancing di jembatan, posisi joran/kamera, tombol Jual Ikan di kantin.
