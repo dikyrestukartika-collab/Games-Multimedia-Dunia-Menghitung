@@ -652,9 +652,16 @@
   function pasangRuang() {
 
     window.CUACA = { hujan: false };
-    const jam = buat('div', 'g-jam'), duduk = tombol('🪑 Duduk di bangku', () => W.dudukLuar()); duduk.className = 'g-aksi3d'; duduk.hidden = true; document.body.append(jam, duduk);
+    document.head.append(buat('style', '', `body.g-tiga{touch-action:none;-webkit-user-select:none;user-select:none}
+      .g-jam{position:fixed!important;left:6px!important;right:auto!important;top:calc(60px + env(safe-area-inset-top,0px))!important;z-index:3!important;padding:4px 10px;border:3px solid #4a2c16;border-radius:10px;background:#c98a4b;color:#2a1608;font:700 14px Fredoka,sans-serif;pointer-events:none}
+      .g-menu{gap:8px!important;top:60px!important}.g-layar .g-menu button{min-height:44px}
+      .g-tombol{gap:18px!important;right:16px!important;bottom:18px!important}.g-layar .g-tombol button{width:80px!important;height:80px!important}
+      body.g-tiga .g-bangku:not([hidden]){display:block}.g-stan .g-avatar{display:none!important}`));
+    W.onDuduk = () => ruangBK();
+    const jam = buat('div', 'g-jam'), duduk = tombol('🪑 Duduk di bangku', () => W.dudukLuar()); duduk.className = 'g-aksi3d g-bangku'; duduk.hidden = true; document.body.append(jam, duduk);
     let ganti = Date.now() + 120000;
     setInterval(() => {
+      jam.hidden = !document.body.classList.contains('g-tiga') || document.body.classList.contains('g-panel');
       if (Date.now() > ganti) { CUACA.hujan = !CUACA.hujan; ganti = Date.now() + (CUACA.hujan ? 60000 : 180000); }
       const d = new Date(), j = d.getHours(), ikon = CUACA.hujan ? '🌧️' : j < 6 || j >= 18 ? '🌙' : j >= 15 ? '🌇' : '☀️';
       jam.textContent = `${ikon} ${d.toLocaleDateString('id-ID', { weekday: 'long' })} ${String(j).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -1122,8 +1129,8 @@
 
     // callbacks: { onStep1(i), onStep2(i), onStep3(isian), onNext(), onBack() }
     renderPlayScreen(zone, question, questionIndex, callbacks = {}) {
-    if (!$('#g-v51')) { const gaya = buat('style', '', `#gbg,.g-tunggu,.g-penghuni,.g-pemain,.g-partikel,.g-sorot,.g-ikon,[data-step="1"],[data-step="2"],[data-step="3"]>legend{display:none!important}
-      .g-antre{position:static!important;margin:18vh auto 12px;width:min(92%,440px);transform:none!important}.g-antre .g-balon{position:static!important;width:100%;max-width:none;transform:none}
+    if (!$('#g-v51')) { const gaya = buat('style', '', `#gbg,.g-stan .g-avatar,.g-stan::before,.g-tunggu,.g-penghuni,.g-pemain,.g-partikel,.g-sorot,.g-ikon,[data-step="1"],[data-step="2"],[data-step="3"]>legend{display:none!important}
+      .g-antre{position:static!important;margin:18vh auto 12px;width:min(52%,440px);transform:none!important}.g-antre .g-balon{position:static!important;width:100%;max-width:none;transform:none}
       .g-jam{position:fixed;right:8px;top:calc(56px + env(safe-area-inset-top,0px));z-index:30;padding:4px 10px;border:3px solid #4a2c16;border-radius:10px;background:repeating-linear-gradient(4deg,#c98a4b 0 7px,#bd7c3e 7px 9px);color:#2a1608;font:700 14px Fredoka,sans-serif;pointer-events:none}`); gaya.id = 'g-v51'; document.head.append(gaya); }
       berhenti(); scene.abort(); scene = new AbortController();
       soal = { zone, question }; cb = callbacks; galat = false;

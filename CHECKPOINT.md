@@ -220,3 +220,13 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Jam kayu + siklus waktu (`suasana`); cuaca `window.CUACA`: cerah 2–3 mnt, hujan 1 mnt.
 - Diuji: cek sintaks dan tampilan 2D kartu/papan. Belum diuji: seluruh bagian 3D, HP Android.
 - Belum: kuis Bel Istirahat masih pilihan ganda.
+
+## v5.2 — UI Rapi, Multi-Touch 5 Jari & Realisme
+(patch `ui.js`, `world3d.js`; `index.html` tidak berubah)
+- Jam di kiri atas; tombol diperbesar; `touch-action:none`; geser kamera terikat `pointerId`.
+- Penjaga dewasa skala .86 (Koperasi `guru`), panggung .35 di Kantin/Koperasi.
+- Avatar 2D di kartu soal disembunyikan. BK: duduk dulu (`onDuduk`) baru konsultasi.
+- Kolisi lingkaran `batu[]`; NPC berteduh ke pintu terdekat saat hujan; 14 percikan.
+- Perbaikan bug v5.1: tombol duduk bangku taman tidak pernah tampil (CSS `.g-bangku`).
+- Lari: torso `g.badan` condong .21 rad + bobbing.
+- Diuji: cek sintaks. Belum diuji: 3D, multi-touch, HP Android.
