@@ -66,3 +66,49 @@
   // Android: aktifkan audio pada sentuhan pertama
   document.addEventListener('pointerdown', konteks, { once: true });
 })();
+
+/* Ambience prosedural: burung, hujan, jangkrik, cipratan. Ikut pengaturan Efek Suara. */
+(function () {
+  'use strict';
+  const A = window.GAME_AUDIO;
+  let ctx = null, hujanG = null, derau = null, berikut = 0;
+  const boleh = () => A.enabled && window.GAME_SETTINGS?.suara !== 'senyap' && !document.hidden;
+  function siap() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume()?.catch(() => {}); return ctx; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    ctx = new AC();
+    derau = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = derau.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return ctx;
+  }
+  function sumber(tipe, f, tujuan) {
+    const s = ctx.createBufferSource(), saring = ctx.createBiquadFilter();
+    s.buffer = derau; saring.type = tipe; saring.frequency.value = f; s.connect(saring); saring.connect(tujuan); return s;
+  }
+  function nada(f1, f2, mulai, dur, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + mulai;
+    o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(vol, t + dur * .2); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  // dipanggil world3d tiap ±0,4 dtk; bila berhenti dipanggil, hujan memudar sendiri
+  A.lingkungan = (hujan, malam) => {
+    try {
+      if (!boleh() || !siap()) return;
+      const t = ctx.currentTime;
+      if (hujan && !hujanG) { hujanG = ctx.createGain(); hujanG.gain.value = 0; hujanG.connect(ctx.destination); const s = sumber('lowpass', 1800, hujanG); s.loop = true; s.start(); }
+      if (hujanG) { hujanG.gain.cancelScheduledValues(t); hujanG.gain.setTargetAtTime(hujan ? .045 : 0, t, .2); hujanG.gain.setTargetAtTime(0, t + .9, .2); }
+      if (hujan || t < berikut) return;
+      if (malam) { [0, .07, .14, .21].forEach(m => nada(4300, 4200, m, .045, .015)); berikut = t + .8 + Math.random() * .7; }
+      else { const f = 2200 + Math.random() * 900; [0, .13, .26].forEach(m => nada(f, f * 1.45, m, .09, .03)); berikut = t + 3 + Math.random() * 6; }
+    } catch (e) { /* ambience opsional */ }
+  };
+  A.cipratan = () => {
+    try {
+      if (!boleh() || !siap()) return;
+      const g = ctx.createGain(), t = ctx.currentTime;
+      g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); g.connect(ctx.destination);
+      const s = sumber('bandpass', 900, g); s.start(t); s.stop(t + .36); nada(600, 180, 0, .16, .06);
+    } catch (e) { /* opsional */ }
+  };
+})();

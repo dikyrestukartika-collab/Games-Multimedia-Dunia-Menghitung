@@ -1,0 +1,97 @@
+--- w1.js	2026-12-30 06:45:21.235673880 +0000
++++ world3d.js	2026-12-30 06:45:21.247118790 +0000
+@@ -775,50 +775,56 @@
+   function hewan() {
+     const acak = (a, b) => a + Math.random() * (b - a), daftar = [];
+     const kotak = (g, w, h, d, c, x, y, z) => { const m = balok(w, h, d, c, x, y, z, g); m.castShadow = false; return m; };
+-    const bulat = (g, r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = mesh(faset(new T.IcosahedronGeometry(r, 0)), c, x, y, z, g); m.scale.set(sx, sy, sz); m.castShadow = false; return m; };
++    const bulat = (g, r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = mesh(faset(new T.IcosahedronGeometry(r, 1)), c, x, y, z, g); m.scale.set(sx, sy, sz); m.castShadow = false; return m; };
+     const lancip = (g, r, h, c, x, y, z) => { const m = mesh(faset(new T.ConeGeometry(r, h, 4)), c, x, y, z, g); m.castShadow = false; return m; };
+     const sendi = (induk, x, y, z) => { const s = new T.Group(); s.position.set(x, y, z); induk.add(s); return s; };
+-    const mata = (kepala, x, y, z, iris) => [-x, x].map(a => { const s = sendi(kepala, a, y, z); if (iris) { kotak(s, .09, .09, .02, iris, 0, 0, 0); kotak(s, .03, .08, .02, 0x111111, 0, 0, .012); } else kotak(s, .06, .06, .03, 0x111111, 0, 0, 0); return s; });
++    const mata = (kepala, x, y, z, iris) => [-x, x].map(a => { const s = sendi(kepala, a, y, z); if (iris) { kotak(s, .09, .09, .02, iris, 0, 0, 0); kotak(s, .03, .08, .02, 0x111111, 0, 0, .012); } else { bulat(s, .045, 0x1c1630, 0, 0, 0, 1, 1.2, .6); kotak(s, .022, .022, .01, 0xffffff, .012, .022, .03); } return s; });
+     const baru = (x, z, data) => { const g = new T.Group(); g.position.set(x, getTerrainHeight(x, z), z); scene.add(g); const d = { g, rumah: [x, z], diam: acak(0, 3), tuju: null, ...data }; daftar.push(d); return d; };
+ 
+     // kucing teras
+     const kucing = baru(-10.8, 27.9, { jenis: 'kucing' }), c = kucing.g, hitam = 0x33333a, putih = 0xf6f4ee; c.rotation.y = Math.PI - .4;
+-    kucing.badan = sendi(c, 0, 0, 0);
+-    bulat(kucing.badan, .3, hitam, 0, .42, 0, .9, .85, 1.35); bulat(kucing.badan, .16, putih, 0, .36, .29);
+-    [-.14, .14].forEach(x => [-.24, .24].forEach(z => { kotak(c, .11, .24, .11, hitam, x, .22, z); kotak(c, .13, .11, .15, putih, x, .055, z + .02); }));
+-    kucing.kepala = sendi(kucing.badan, 0, .68, .38);
+-    bulat(kucing.kepala, .24, hitam, 0, 0, 0); bulat(kucing.kepala, .11, putih, 0, -.08, .18, 1.2, .8, .8); kotak(kucing.kepala, .05, .04, .03, 0xe88a9a, 0, -.04, .28);
+-    [-.13, .13].forEach(x => lancip(kucing.kepala, .09, .2, hitam, x, .23, 0));
+-    kucing.mata = mata(kucing.kepala, .09, .04, .22, 0x6fd44a);
+-    kucing.ekor = sendi(kucing.badan, 0, .48, -.38);
+-    [[.08, -.08, -.9], [.27, -.17, -.35], [.46, -.14, .35]].forEach(([y, z, r]) => { kotak(kucing.ekor, .09, .26, .09, hitam, 0, y, z).rotation.x = r; });
++    kucing.badan = sendi(c, 0, .42, 0);
++    bulat(kucing.badan, .27, hitam, 0, 0, -.04, .9, .9, 1.45); bulat(kucing.badan, .17, putih, 0, -.07, .27);
++    kucing.depan = [-.13, .13].map(x => { const k = sendi(c, x, .36, .24); kotak(k, .11, .26, .11, hitam, 0, -.13, 0); bulat(k, .085, putih, 0, -.29, .03, 1, .75, 1.25); return k; });
++    [-.15, .15].forEach(x => { kotak(c, .13, .26, .14, hitam, x, .23, -.27); bulat(c, .085, putih, x, .065, -.24, 1, .75, 1.25); });
++    kucing.kepala = sendi(kucing.badan, 0, .27, .38);
++    bulat(kucing.kepala, .26, hitam, 0, 0, 0, 1.08, .92, .95); bulat(kucing.kepala, .12, putih, 0, -.1, .19, 1.3, .75, .8); kotak(kucing.kepala, .05, .04, .03, 0xe88a9a, 0, -.055, .3);
++    [-.16, .16].forEach(x => { lancip(kucing.kepala, .11, .22, hitam, x, .25, 0).rotation.z = -x; lancip(kucing.kepala, .06, .14, 0xc98a92, x, .235, .05).rotation.z = -x; });
++    kucing.mata = mata(kucing.kepala, .1, .04, .245, 0x6fd44a);
++    kucing.ekor = sendi(kucing.badan, 0, .06, -.4);
++    [[.12, -.07, -.55], [.36, -.15, -.1], [.6, -.13, .25]].forEach(([y, z, r]) => { kotak(kucing.ekor, .09, .28, .09, hitam, 0, y, z).rotation.x = r; });
+ 
+     // unggas: ukuran s, warna badan/kepala
+-    const unggas = (x, z, jenis, badan, kepala, s, r) => {
++    const unggas = (x, z, jenis, badan, kepala, s, r, warnaSayap = badan, paruh = 0xf59a23) => {
+       const d = baru(x, z, { jenis, r }), g = d.g, bebek = jenis === 'bebek'; g.scale.setScalar(s);
+-      bulat(g, .3, badan, 0, .4, 0, 1, .85, 1.25); lancip(g, .13, .3, badan, 0, .52, -.38).rotation.x = -1;
+-      d.kepala = sendi(g, 0, .55, .25);
+-      bulat(d.kepala, .17, kepala, 0, .17, .08); mata(d.kepala, .1, .22, .21);
+-      if (bebek) kotak(d.kepala, .16, .06, .2, 0xf59a23, 0, .13, .28);
+-      else { lancip(d.kepala, .06, .14, 0xffc928, 0, .15, .27).rotation.x = Math.PI / 2; if (jenis === 'ayam') { kotak(d.kepala, .06, .12, .17, 0xd9302c, 0, .36, .08); kotak(d.kepala, .05, .1, .06, 0xd9302c, 0, .04, .2); } }
+-      if (!bebek) [-.1, .1].forEach(a => kotak(g, .05, .2, .05, 0xf59a23, a, .1, 0));
++      bulat(g, .31, badan, 0, .42, -.02, 1, .95, 1.15);
++      [-.29, .29].forEach(a => bulat(g, .19, warnaSayap, a, .44, -.09, .4, .75, 1.25));
++      lancip(g, .14, .3, warnaSayap, 0, .6, -.36).rotation.x = -.9;
++      d.kepala = sendi(g, 0, .57, .15);
++      bulat(d.kepala, .23, kepala, 0, .15, .04); mata(d.kepala, .11, .19, .245);
++      if (bebek) { kotak(d.kepala, .17, .05, .2, paruh, 0, .09, .29); kotak(d.kepala, .13, .03, .14, paruh, 0, .045, .27); }
++      else { lancip(d.kepala, .07, .13, 0xf59a23, 0, .11, .3).rotation.x = Math.PI / 2; if (jenis === 'ayam') { [-.05, .05].forEach((a, i) => bulat(d.kepala, .065, 0xd9302c, 0, .39 - i * .02, .04 + a)); bulat(d.kepala, .05, 0xd9302c, 0, -.01, .25, .8, 1.3, .7); } }
++      [-.12, .12].forEach(a => { kotak(g, .05, .18, .05, 0xf59a23, a, .1, 0); kotak(g, .13, .03, .15, 0xf59a23, a, .015, .05); });
+       return d;
+     };
+-    const induk = unggas(-21, 88.8, 'ayam', 0xf7f5ee, 0xf7f5ee, 1, 1.3);
+-    unggas(-24.5, 88, 'ayam', 0x9a5a2e, 0x9a5a2e, 1, 1.2);
+-    const jago = unggas(-19, 89.3, 'ayam', 0x7a2e1c, 0xe8912d, 1.2, 1); lancip(jago.g, .12, .45, 0x1f4d3a, 0, .65, -.42).rotation.x = -.6;
+-    [0, 1].forEach(i => { const a = unggas(-20.4 + i * .5, 88.6, 'anak', 0xffdd3c, 0xffdd3c, .5, .5); a.ikut = induk; a.geser = [i ? .6 : -.6, -.4]; });
++    const induk = unggas(-21, 88.8, 'ayam', 0xf4ecd0, 0xf4ecd0, 1, 1.3, 0xe9dfbd);
++    unggas(-24.5, 88, 'ayam', 0xa9632c, 0xa9632c, 1, 1.2, 0x8a4c20);
++    const jago = unggas(-19, 89.3, 'ayam', 0x6e3318, 0xe8871f, 1.15, 1, 0x3a2418); bulat(jago.g, .22, 0xe8871f, 0, .56, .14);
++    [-.5, -.85, -1.2].forEach((r, i) => { lancip(jago.g, .11, .5, 0x2d5240, 0, .68 - i * .08, -.34 - i * .07).rotation.x = r; });
++    [0, 1].forEach(i => { const a = unggas(-20.4 + i * .5, 88.6, 'anak', 0xffd93a, 0xffd93a, .48, .5, 0xf5c521); a.ikut = induk; a.geser = [i ? .6 : -.6, -.4]; });
+     unggas(31, 77, 'bebek', 0xf7f5ee, 0xf7f5ee, 1.1, 2);
+-    unggas(35.5, 87, 'bebek', 0x8a5a34, 0x8a5a34, 1.1, 2);
+-    unggas(38, 78.5, 'bebek', 0xb9b4a8, 0x1f7a4d, 1.15, 2);
++    unggas(35.5, 87, 'bebek', 0x7a5530, 0x7a5530, 1.1, 2, 0x5c3d20, 0x55504a);
++    const mallard = unggas(38, 78.5, 'bebek', 0x8a4526, 0x1f6b3f, 1.15, 2, 0x5a3a28, 0xf7c531);
++    mesh(new T.CylinderGeometry(.17, .19, .06, 8), 0xffffff, 0, .02, .03, mallard.kepala).castShadow = false;
++    lancip(mallard.g, .12, .28, 0x2b2320, 0, .63, -.4).rotation.x = -.9;
+ 
+     // kelinci
+     [[-10.5, 66.8, 0xa9713d], [-13, 97, 0x9aa0a8]].forEach(([x, z, warna]) => {
+       const d = baru(x, z, { jenis: 'kelinci' }), g = d.g; g.rotation.y = acak(0, 6);
+-      bulat(g, .26, warna, 0, .3, 0, .9, 1, 1.2); bulat(g, .1, 0xffffff, 0, .34, -.32);
+-      d.kepala = sendi(g, 0, .55, .22); bulat(d.kepala, .18, warna, 0, 0, 0); mata(d.kepala, .1, .04, .15); kotak(d.kepala, .05, .04, .03, 0xe88a9a, 0, -.04, .18);
+-      [-.08, .08].forEach(a => { kotak(d.kepala, .08, .38, .06, warna, a, .3, -.04); kotak(d.kepala, .04, .28, .02, 0xf3b6bf, a, .3, -.005); });
+-      [-.12, .12].forEach(a => kotak(g, .1, .1, .24, warna, a, .05, .08));
++      bulat(g, .31, warna, 0, .34, -.05, 1, .95, 1.1); bulat(g, .19, 0xfff6ea, 0, .25, .17, 1.1, .8, .8); bulat(g, .12, 0xfff6ea, 0, .46, -.39);
++      d.kepala = sendi(g, 0, .58, .18); bulat(d.kepala, .24, warna, 0, 0, 0, 1.08, .95, 1); mata(d.kepala, .11, .04, .215); kotak(d.kepala, .06, .045, .03, 0xe8728c, 0, -.045, .245);
++      [-.1, .1].forEach(a => { const t = sendi(d.kepala, a, .17, -.03); t.rotation.z = -a * 1.6; bulat(t, .2, warna, 0, .17, 0, .42, 1.15, .28); bulat(t, .15, 0xf29bb0, 0, .18, .045, .32, 1.1, .2); });
++      [-.14, .14].forEach(a => bulat(g, .09, warna, a, .06, .15, .9, .65, 1.5));
+     });
+ 
+     hidup.push((dt, p) => daftar.forEach(d => {
+@@ -826,7 +832,8 @@
+       if (!(g.visible = Math.hypot(p.x - g.position.x, p.z - g.position.z) < 40)) return;
+       if (d.jenis === 'kucing') {
+         const s = waktu % 14, regang = s < 2.5 ? Math.sin(s / 2.5 * Math.PI) : 0;
+-        d.ekor.rotation.z = Math.sin(waktu * 1.6) * .35; d.badan.rotation.x = regang * .2; d.badan.position.y = -regang * .06;
++        d.ekor.rotation.z = Math.sin(waktu * 1.6) * .3; d.badan.rotation.x = regang * .38; d.badan.position.y = .42 - regang * .06;
++        d.depan.forEach(k => { k.rotation.x = -regang * 1.15; k.position.y = .36 - regang * .19; });
+         d.mata.forEach(m => { m.scale.y = waktu % 3.7 < .14 || regang > .6 ? .12 : 1; });
+         return;
+       }

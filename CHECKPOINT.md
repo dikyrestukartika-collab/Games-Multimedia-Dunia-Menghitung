@@ -13,6 +13,10 @@
 - [x] Koperasi: titik belanja/pulpen. Dermaga menapak + memancing. Domba bergerak. Snap bayangan.
 - [x] HUD kanan, 1 tombol Menu, konfirmasi reset, 3 slot + kode save, peternakan, vegetasi, daun jatuh.
 - [ ] Uji HP: posisi titik kasir, HUD, kamera mancing, FPS. Lampirkan index.html + interior3d.js (bintang & kasir).
+- [x] Dunia hidup: asap, riak, bendera, burung, debu lari, jendela malam (world3d.js: hidupkan()).
+- [x] Hewan: kucing, ayam + anak ayam, bebek, kelinci (hewan()). Ambience + cipratan (audio.js).
+- [ ] Uji HP: FPS dekat peternakan, posisi kucing & unggas, volume ambience, jendela malam (>= 18.00).
+- [ ] Cocokkan bentuk hewan dengan 2 gambar referensi (belum terlampir).
 
 ## Aturan Kerja
 - Partial diff per file, ringan (`InstancedMesh`, minim `castShadow`), semua file di root.
