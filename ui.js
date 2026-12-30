@@ -107,6 +107,19 @@
   body.g-tiga:not(.g-lobby):not(.g-diam) .g-sapu:not([hidden]){display:block}
   .g-bel{position:absolute;right:8px;bottom:4px;margin:0}
   .g-status{font-weight:800;margin:2px}
+  .g-energi{position:fixed;left:6px;top:8px;z-index:13;width:110px;height:24px;border:3px solid #4a2c16;border-radius:12px;background:#fff6e5;overflow:hidden;display:none;pointer-events:none}
+  body.g-tiga:not(.g-lobby) .g-energi{display:block}
+  .g-energi i{position:absolute;left:0;top:0;bottom:0;background:#8bc34a}.g-energi.lemah i{background:#ef5350}
+  .g-energi b{position:relative;display:block;text-align:center;font-size:13px;line-height:18px;color:#2a1608}
+  .g-misi{top:98px!important}
+  .g-kabar{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:130;background:#ffe082;color:#4a2c16;border:3px solid #4a2c16;border-radius:12px;padding:6px 12px;font-weight:800;font-size:13px;pointer-events:none;width:max-content;max-width:80vw}
+  .g-aksi3d{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:8;display:none;background:#2e7d32;color:#fff;border:3px solid #4a2c16;border-radius:16px;padding:12px 18px;font:inherit;font-weight:800}
+  body.g-dalam:not(.g-panel) .g-aksi3d:not([hidden]){display:block}
+  body.g-dalam .g-masuk,body.g-dalam .g-ajak,body.g-dalam .g-sapu,body.g-dalam .g-menu{display:none!important}
+  body.g-dalam .g-ruang{background:rgba(30,18,8,.45)}body.g-dalam .g-ruang .g-latar{display:none}
+  body.g-panel #g3d{display:block}body.g-panel #gbg,body.g-panel .g-tunggu,body.g-panel .g-penghuni,body.g-panel .g-pemain,body.g-panel .g-sorot,body.g-panel .g-stan::before,body.g-panel .g-nokelas,body.g-panel .g-mbg{display:none!important}
+  .g-fade{position:fixed;inset:0;z-index:140;background:#7a4a1c;color:#fff6e5;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:1.3em;animation:g-fade 2.2s forwards}
+  @keyframes g-fade{0%{opacity:0}25%,75%{opacity:1}100%{opacity:0}}
   .g-ompreng{font-size:2em;background:#cfd8dc;border-radius:12px;margin:4px}
   .g-mbg{position:absolute;left:8px;bottom:4px;margin:0}
   .g-ruang .g-mulut{animation:g-omong .32s 10}
@@ -590,6 +603,58 @@
     t.className = 'g-sapu'; t.hidden = true; document.body.append(t);
     W.onSampah = ada => { t.hidden = !ada; };
   }
+  // ---- Energi & aksi di dalam ruangan ----
+  let energi = +(baca('dm_energi') ?? 100), jamEnergi = 0, sudahIngat = false;
+  if (!(energi >= 0 && energi <= 100)) energi = 100;
+  function ubahEnergi(n) {
+    const lama = Math.round(energi);
+    energi = Math.max(0, Math.min(100, energi + n));
+    const bar = $('.g-energi'); if (!bar) return;
+    bar.firstElementChild.style.width = energi + '%'; bar.lastElementChild.textContent = `⚡ ${Math.round(energi)}`;
+    bar.classList.toggle('lemah', energi < 20);
+    if (Math.round(energi) !== lama) simpan('dm_energi', String(Math.round(energi)));
+    if (energi < 20 && !sudahIngat) { sudahIngat = true; kabar('Lelah! Ayo makan di Kantin atau pulang istirahat di Rumah'); }
+    if (energi > 30) sudahIngat = false;
+  }
+  function kabar(teks) { const t = buat('div', 'g-kabar', teks); document.body.append(t); setTimeout(() => t.remove(), 3000); }
+  function bukaCounter(kunciZona) {
+    const z = petaArgs?.[0].find(x => x.bgKey === kunciZona), pilihZona = petaArgs?.[2];
+    if (z && pilihZona) muat(kunciZona === 'lapangan' ? 'Kelas 4' : RUANG[kunciZona].nama, () => pilihZona(z.id));
+  }
+  function beliMakan() {
+    const [b] = ruang('Kantin Sehat', 'kelas');
+    const gambar = pesan => {
+      b.innerHTML = `<p class="g-kata" role="status">${pesan || `Dompetmu: 🪙 ${dompet}`}</p><div class="g-pilihan"></div>`;
+      [['🍛 Nasi & lauk', 10, 40], ['🍌 Buah', 5, 20], ['🥛 Susu', 4, 15]].forEach(([nama, harga, isi]) => $('.g-pilihan', b).append(tombol(`${nama}<br><small>🪙 ${harga} · ⚡+${isi}</small>`, () => {
+        if (dompet < harga) return gambar('Koin belum cukup. Kamu bisa makan gratis di Rumah.');
+        dompet -= harga; simpanDompet(); isiHUD(...hudAkhir); ubahEnergi(isi); suara('coin'); gambar('Nyam! Tenagamu bertambah.');
+      })));
+    };
+    gambar();
+  }
+  function lakukan(t) {
+    if (!t || !W?.dalam) return;
+    const kls = /^kelas(\d)$/.exec(dunia?.pintu || '')?.[1] || kelasNo;
+    ({
+      keluar: () => { W.keluar(); document.body.classList.remove('g-dalam'); },
+      tidur: () => { const f = buat('div', 'g-fade', '<p>😴 Selamat tidur…<br>☀️ Selamat pagi, badanmu segar!</p>'); document.body.append(f); lepasInput(); setTimeout(() => ubahEnergi(100), 900); setTimeout(() => f.remove(), 2200); },
+      makan: () => { ubahEnergi(35); suara('correct'); W.pikir('Nyam, enak sekali! 🍚'); },
+      bersih: () => { ubahEnergi(10); suara('correct'); W.pikir('Segar! Aku jadi semangat ✨'); },
+      duduk: () => W.duduk(t),
+      papan: () => { kelasNo = kls; if (+kls === 4) bukaCounter('lapangan'); else kuisKelas(+kls); },
+      baca: modeBaca,
+      pinjam: () => { suara('correct'); W.pikir('Aku pinjam satu buku. Nanti kubaca! 📚'); },
+      hitung: () => bukaCounter('perpustakaan'),
+      layani: () => bukaCounter(dunia?.pintu === 'kantin' ? 'kantin' : 'warung'),
+      beli: beliMakan, toko: tokoAksesori, mbg: ruangMBG, bk: ruangBK
+    })[t.id]?.();
+  }
+  function pasangRuang() {
+    const bar = buat('div', 'g-energi', '<i></i><b></b>'); bar.setAttribute('aria-label', 'Energi'); document.body.append(bar); ubahEnergi(0);
+    let titik = null;
+    const t = tombol('', () => lakukan(titik)); t.className = 'g-aksi3d'; t.hidden = true; document.body.append(t);
+    W.onAksi = q => { titik = q; t.hidden = !q; if (q) t.textContent = q.label; };
+  }
   function ruangBK() {
     const [b] = ruang('Ruang BK', 'bk'), d = EX().bk;
     b.innerHTML = `<div class="g-guru">${avatar('guru_p', 'happy')}</div><div class="g-kanan"><p class="g-kata" role="status">Halo, ${namaSiswa}. Bagaimana perasaanmu hari ini?</p><div class="g-pilihan"></div></div>`;
@@ -809,6 +874,8 @@
     if (muat3d) return; muat3d = true;
     const skrip = src => new Promise((ok, gagal) => { const s = buat('script', ''); s.src = src; s.onload = ok; s.onerror = gagal; document.head.append(s); });
     (window.THREE ? Promise.resolve() : skrip('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'))
+      .then(() => window.DESA3D || skrip('desa3d.js').catch(() => console.warn('desa3d.js tidak ditemukan')))
+      .then(() => window.INTERIOR3D || skrip('interior3d.js').catch(() => console.warn('interior3d.js tidak ditemukan')))
       .then(() => window.WORLD3D || skrip('world3d.js')).then(() => {
         const wadah = buat('div', ''); wadah.id = 'g3d'; $('#gbg').after(wadah);
         W = window.WORLD3D.init(wadah, { avatar: avatarPemain, settings: SET, sekolah });
@@ -816,6 +883,8 @@
         W.onDekat = p => {
           if (!dunia) return;
           if (p) cekMisi(p.key);
+          dunia.pintu = p?.key;
+          if (p?.key === 'rumah') { dunia.dekat = { bgKey: 'rumah' }; dunia.masuk.hidden = false; dunia.masuk.textContent = '🏠 Masuk Rumah'; return; }
           if (p?.key === 'bk' || p?.key === 'mbg') { dunia.dekat = { bgKey: p.key }; dunia.masuk.hidden = false; dunia.masuk.textContent = '🚪 Masuk Ruang ' + p.key.toUpperCase(); return; }
           dunia.dekat = p ? dunia.zona[p.key.replace(/^kelas\d$/, 'lapangan')] || null : null;
           if (p) kelasNo = /^kelas(\d)$/.exec(p.key)?.[1] || kelasNo; dunia.masuk.hidden = !dunia.dekat;
@@ -829,7 +898,7 @@
         };
         if (dunia) W.ajakEl = dunia.sapa;
         W.onSiap = () => document.body.classList.remove('g-diam');
-        W.gaya(gayaPemain()); tombolSapu();
+        W.gaya(gayaPemain()); tombolSapu(); pasangRuang();
         UI.showScreen(layarKini);
       }).catch(e => console.error('3D gagal dimuat', e));
   }
@@ -838,6 +907,12 @@
     if (!W) return;
     const tampil = id === 'map' || id === 'menu';
     document.body.classList.toggle('g-tiga', tampil);
+    // soal di dalam ruangan tampil sebagai panel di atas adegan 3D
+    const panel = id === 'play' && W.dalam;
+    document.body.classList.toggle('g-panel', panel);
+    if (id === 'menu' && W.dalam) W.keluar();
+    document.body.classList.toggle('g-dalam', W.dalam);
+    if (panel) document.body.classList.add('g-tiga');
     if (!tampil) return W.pause();
     W.resume(); W.setMode(id === 'menu' ? 'lobi' : 'main'); W.setAvatar(avatarPemain); W.setSekolah(sekolah);
     segarkanMisi();
@@ -847,7 +922,10 @@
     const langkah = () => {
       let ax = stik.x + (tekan.kanan ? 1 : 0) - (tekan.kiri ? 1 : 0), ay = stik.y + (tekan.bawah ? 1 : 0) - (tekan.atas ? 1 : 0);
       if ($('.g-modal') || document.body.classList.contains('g-diam')) { lepasInput(); ax = ay = 0; }
-      W.setInput(ax, ay, lariTahan || tekan.lari);
+      const lari = (lariTahan || tekan.lari) && energi > 0, kini = performance.now();
+      const dt = Math.min(.1, (kini - (jamEnergi || kini)) / 1000); jamEnergi = kini;
+      ubahEnergi((lari && (ax || ay) ? -4 : W.sedangDuduk ? 3 : .5) * dt);
+      W.setInput(ax, ay, lari);
       raf = requestAnimationFrame(langkah);
     };
     langkah();
@@ -936,7 +1014,7 @@
       window.GAME_AUDIO?.musik?.(id !== 'play' && id !== 'report');
       if (id === 'map' && !dunia && petaArgs) return UI.renderMap(...petaArgs);
       ID.forEach(i => { layar(i).hidden = i !== id && !(lobi && i === 'map'); });
-      if (!W || id !== 'map' && id !== 'menu') latar(id === 'play' && soal ? soal.zone.bgKey : 'map');
+      if (!W || id !== 'map' && id !== 'menu' && !(id === 'play' && W.dalam)) latar(id === 'play' && soal ? soal.zone.bgKey : 'map');
       atur3D(id);
       if (id === 'map' || lobi) jalankan(); else berhenti();
       const ke = (nama, tujuan) => () => aksi[nama] ? aksi[nama]() : UI.showScreen(tujuan);
@@ -1019,6 +1097,7 @@
       dunia.masuk = tombol('', () => {
         const z = dunia.dekat;
         if (!z || sedangMuat) return;
+        if (W && window.INTERIOR3D && W.masuk(dunia.pintu)) { document.body.classList.add('g-dalam'); return; }
         if (z.bgKey === 'bk') return ruangBK();
         if (z.bgKey === 'mbg') return ruangMBG();
         if (z.bgKey === 'lapangan' && W && +kelasNo !== 4) return kuisKelas(+kelasNo);
@@ -1066,7 +1145,7 @@
       const lembar = $('.g-lembar', el);
       const hitung = tombol(R.buka, () => { lembar.style.top = $('#hud').getBoundingClientRect().bottom + 'px'; lembar.hidden = false; lembar.scrollTop = 0; });
       hitung.className = 'g-buka';
-      const keluar = tombol('Keluar ke Halaman', () => { const kembali = cb.onBack; muat('Halaman Sekolah', () => kembali ? kembali() : UI.showScreen('map')); });
+      const keluar = tombol(W?.dalam ? 'Kembali' : 'Keluar ke Halaman', () => { const kembali = cb.onBack; muat('Halaman Sekolah', () => kembali ? kembali() : UI.showScreen('map')); });
       keluar.className = 'g-keluar';
       $('.g-aksi', el).append(hitung); $('.g-stan', el).parentNode.append(keluar);
       [q.step1Options, q.step2Options].forEach((opsi, n) => {

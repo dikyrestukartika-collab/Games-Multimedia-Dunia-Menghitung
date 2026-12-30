@@ -1,6 +1,6 @@
 # CHECKPOINT: Dunia Menghitung (SD Negeri Wonosari)
 
-## Status: v4.9a — Gameplay (bagian 1 dari 3)
+## Status: v5.0b — Interior 3D TPP & Energi (bagian 2 dari 4)
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -198,3 +198,15 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Sapu Sampah: 7 sampah, muncul lagi 60 dtk, koin maks 30 per sesi; tidak bisa sambil bawa ompreng.
 - Toko Aksesori di Koperasi (`dm_toko`); dompet tersimpan `dm_dompet`.
 - Berikutnya (disetujui): v4.9b pose & stamina (visual), InstancedMesh/LOD, gabung geometri statis. v4.9c rendering: toon tetap, PBR hanya kaca/ompreng/air; 360/480p efek ringan, 720p+ normal map & soft shadow, +Ultra refleksi/caustics; bloom sprite; ACES 1.1; status v4.9.
+
+## v5.0a (baru: `desa3d.js`; patch `world3d.js`, `ui.js`)
+- Gerbang terbuka ke jalan desa; rumah (sesuai gambar referensi), sawah barat, sungai + jembatan x=32, kota timur. Batas x ±68, z -30..50.
+- Objek desa digabung per material; area jauh disembunyikan. Sapu tersembunyi saat bawa ompreng.
+- Berikutnya (disetujui): v5.0b interior 3D TPP + energi (file `interior3d.js`; counter jadi panel di atas 3D, tombol konteks 1,3 m); v5.0c papan bersusun: K1–2 +/−, K3 × 1 digit & porogapit, **K4 × 2 digit DAN soal cerita**, K5–6 campuran/cerita bertahap; v5.0d hujan (300/600/1200 titik), angin, jam nyata + opsi Selalu Siang.
+- Status akhir v5.0: "Open World Harvest Moon, Rumah & Interior 3D TPP".
+
+## v5.0b (baru: `interior3d.js`; patch `world3d.js`, `ui.js`)
+- Semua pintu (termasuk rumah) masuk ke interior 3D; tombol aksi 1,3 m; soal/counter tampil sebagai panel.
+- Kelas 4 = counter (bersusun + soal cerita). Energi `dm_energi`: lari -4/dtk, duduk +3, jalan/diam +0,5; 0 hanya mematikan Lari.
+- Peta 2D cadangan masih memakai alur lama.
+- Berikutnya: v5.0c papan bersusun universal, v5.0d cuaca & jam nyata.
