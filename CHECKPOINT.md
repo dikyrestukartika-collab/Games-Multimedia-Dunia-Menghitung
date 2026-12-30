@@ -10,6 +10,9 @@
 - [x] soalKelas: K3 tambah-kurang berkurung, K4 cerita perkalian, K5 ±40% cerita.
 - [x] Bukit bertingkat (PUNCAK), jalan 0x555c66 + cabang, domba, rangka panel surya.
 - [ ] Uji HP Android: tiap papan Kelas 1–6 (pastikan cache baru), tampilan bukit, performa.
+- [x] Koperasi: titik belanja/pulpen. Dermaga menapak + memancing. Domba bergerak. Snap bayangan.
+- [x] HUD kanan, 1 tombol Menu, konfirmasi reset, 3 slot + kode save, peternakan, vegetasi, daun jatuh.
+- [ ] Uji HP: posisi titik kasir, HUD, kamera mancing, FPS. Lampirkan index.html + interior3d.js (bintang & kasir).
 
 ## Aturan Kerja
 - Partial diff per file, ringan (`InstancedMesh`, minim `castShadow`), semua file di root.

@@ -372,6 +372,7 @@
     $('.g-papan', m).append(tombol('⛶ Layar Penuh', () => layarPenuh(true)), tombol('Ulang Pilih Karakter', () => { m.remove(); pilihKarakter(modal('')); }),
       buat('p', '', '<small>Tip: menu Chrome → Tambahkan ke Layar Utama, lalu buka dari ikonnya.</small>'));
     const papan = $('.g-papan', m);
+    papan.append(tombol('💾 Simpan / Muat Game', () => { m.remove(); bukaSimpan(); }), tombol('♻️ Reset Game', konfirmasiReset));
     PILIHAN.forEach(([k, judul, opsi]) => {
       const baris = buat('div', '', `<h3>${judul}</h3>`);
       opsi.forEach(o => {
@@ -410,6 +411,7 @@
     } catch (err) { /* browser tidak mendukung */ }
   }
   function isiHUD(coins, stars, totalStars) {
+    stars = Math.max(stars || 0, +baca('dm_bintang') || 0); simpan('dm_bintang', String(stars));
     hudAkhir = [coins, stars, totalStars];
     if (coins > koinLalu) { dompet += coins - koinLalu; simpanDompet(); }
     koinLalu = coins;
@@ -627,6 +629,63 @@
     };
     gambar();
   }
+  const KUNCI = /^(dm_|jwc_|player|activeMbgMenu)/;
+  const ambilSave = () => Object.fromEntries(Object.keys(localStorage).filter(k => KUNCI.test(k)).map(k => [k, localStorage.getItem(k)]));
+  const hapusSave = () => Object.keys(ambilSave()).filter(k => k !== 'jwc_set').forEach(k => localStorage.removeItem(k));
+  const keKode = () => btoa(unescape(encodeURIComponent(JSON.stringify(ambilSave()))));
+  function muatKode(kode) {
+    try {
+      const d = JSON.parse(decodeURIComponent(escape(atob(kode.trim()))));
+      const isi = Object.entries(d).filter(([k, v]) => KUNCI.test(k) && typeof v === 'string');
+      if (!isi.length) throw 0;
+      hapusSave(); isi.forEach(([k, v]) => localStorage.setItem(k, v)); location.reload();
+    } catch (e) { kabar('Kode save tidak valid.'); }
+  }
+  function tanya(teks, ya, lanjut) {
+    const m = modal(`<h2>${teks}</h2>`);
+    $('.g-papan', m).append(tombol('Batal', () => m.remove()), tombol(ya, () => { m.remove(); lanjut(); }));
+  }
+  const konfirmasiReset = () => tanya('Yakin ingin reset game? Semua progress akan hilang.', 'Ya, Reset', () => { try { hapusSave(); } catch (e) { /* mode privat */ } location.reload(); });
+  function bukaSimpan() {
+    const m = modal('<h2>Simpan &amp; Muat</h2>'), p = $('.g-papan', m);
+    [1, 2, 3].forEach(n => {
+      const isi = baca('slot_' + n), baris = buat('div', '', `<h3>Slot ${n}${isi ? ' ✅' : ' (kosong)'}</h3>`);
+      baris.append(tombol('Simpan', () => { const x = () => { simpan('slot_' + n, keKode()); m.remove(); kabar(`Tersimpan di Slot ${n}`); }; isi ? tanya(`Timpa Slot ${n}?`, 'Timpa', x) : x(); }),
+        tombol('Muat', () => { const k = baca('slot_' + n); k ? tanya(`Muat Slot ${n}? Progress sekarang diganti.`, 'Muat', () => muatKode(k)) : kabar('Slot kosong.'); }));
+      p.append(baris);
+    });
+    const area = buat('textarea', ''); area.rows = 4; area.style.cssText = 'width:100%;user-select:text;-webkit-user-select:text'; area.placeholder = 'Kode save';
+    p.append(area, tombol('Salin Kode', () => { area.value = keKode(); area.select(); navigator.clipboard?.writeText(area.value).then(() => kabar('Kode disalin'), () => kabar('Salin manual dari kotak.')); }),
+      tombol('Muat dari Kode', () => tanya('Muat kode ini? Progress sekarang diganti.', 'Muat', () => muatKode(area.value))), tombol('Tutup', () => m.remove()));
+  }
+  function bukaMenu() {
+    const m = modal('<h2>Menu</h2>'), ke = f => () => { m.remove(); f(); };
+    $('.g-papan', m).append(tombol('Lihat Rapor', ke(() => aksi.onReport ? aksi.onReport() : UI.showScreen('report'))),
+      tombol('🏆 Prestasi', ke(bukaPrestasi)), tombol('Menu Utama', ke(() => UI.showScreen('menu'))), tombol('Tutup', () => m.remove()));
+  }
+  function bukaPancing() {
+    if ($('.g-pancing')) return;
+    const p = buat('div', 'g-papan g-pancing'); p.style.cssText = 'position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:20;width:min(92%,420px);margin:0';
+    document.body.append(p); document.body.classList.add('g-mancing'); W.pancing(true);
+    let jam;
+    const keluar = () => { clearTimeout(jam); p.remove(); document.body.classList.remove('g-mancing'); W.pancing(false); };
+    const tampil = (teks, ...btn) => { p.innerHTML = `<p role="status">${teks}</p>`; p.append(...btn, tombol('Keluar Mode Mancing', keluar)); };
+    const mulai = () => {
+      if (tas.length >= 8) return tampil('Tasmu penuh (8). Makan salah satu dulu.');
+      W.umpan = false; tampil('Menunggu umpan dimakan…');
+      jam = setTimeout(() => {
+        W.umpan = true;
+        tampil('❗ Umpan dimakan!', tombol('🎣 Tarik!', () => {
+          clearTimeout(jam); W.umpan = false;
+          const [nama, isi] = [['🐟 Ikan Mas', 20], ['🐠 Ikan Nila', 25], ['🐡 Ikan Gurame', 35]][Math.random() * 3 | 0];
+          tas.push({ nama, isi }); simpan('dm_tas', JSON.stringify(tas)); suara('correct');
+          tampil(`Dapat ${nama}! Masuk ke Tas.`, tombol('Mancing Lagi', mulai));
+        }));
+        jam = setTimeout(() => { W.umpan = false; tampil('Yah, ikannya lepas.', tombol('Mancing Lagi', mulai)); }, 3000);
+      }, 2000 + Math.random() * 3000);
+    };
+    tampil('Siap memancing?', tombol('Mulai Mancing', mulai));
+  }
   function kunjungKoperasi() { kunjung.add('warung'); simpan('dm_kunjung', JSON.stringify([...kunjung])); if (kunjung.size >= 4) raih('jelajah'); }
   function pilihKoperasi() {
     kunjungKoperasi();
@@ -740,6 +799,9 @@
     const bar = buat('div', 'g-energi', '<i></i><b></b>'); bar.setAttribute('aria-label', 'Energi'); document.body.append(bar); ubahEnergi(0);
     let titik = null;
     const t = tombol('', () => lakukan(titik)); t.className = 'g-aksi3d'; t.hidden = true; document.body.append(t);
+    const bMancing = tombol('🎣 Memancing', bukaPancing); bMancing.className = 'g-aksi3d'; bMancing.hidden = true; document.body.append(bMancing);
+    W.onPancing = ada => { bMancing.hidden = !ada; };
+    document.head.append(buat('style', '', '#hud.g{justify-content:flex-end!important}body.g-mancing :is(.g-stik,.g-tombol,.g-menu,.g-aksi3d,.g-masuk,.g-tas){display:none!important}'));
     W.onAksi = q => { titik = q; t.hidden = !q; if (q) t.textContent = q.label; };
   }
   function ruangBK() {
@@ -1179,8 +1241,7 @@
       dunia.sapa.append(tombol('Ya', () => jawab(true)), tombol('Tidak', () => jawab(false)));
       dunia.sapa.hidden = true; if (W) W.ajakEl = dunia.sapa;
       el.append(dunia.sapa);
-      $('.g-menu', el).append(tombol('Lihat rapor', () => aksi.onReport ? aksi.onReport() : UI.showScreen('report')),
-        tombol('Menu', () => UI.showScreen('menu')), tombol('🏆 Prestasi', bukaPrestasi), tombol('🔔 Bel Istirahat', belIstirahat));
+      $('.g-menu', el).append(tombol('☰ Menu', bukaMenu));
       dunia.masuk = tombol('', () => {
         const z = dunia.dekat;
         if (!z || sedangMuat) return;
@@ -1336,7 +1397,7 @@
       const el = layar('report');
       el.innerHTML = `<div class="g-papan"><h2>Rapor Harian — ${sd}</h2><p>Nilai Akhir: <b style="font-size:1.8em">${skor}</b> / 100<br>Predikat: <b>${predikat}</b></p><p>👤 <b>${namaSiswa}</b></p><p>🪙 ${dompet} koin<br>⭐ ${stars}${totalStars ? ' dari ' + totalStars : ''} bintang</p>${bar('Pemahaman cerita', storyPct)}${bar('Ketelitian hitung bersusun', mathPct)}</div>`;
       el.firstChild.append(tombol('Ke peta sekolah', () => aksi.onMap ? aksi.onMap() : UI.showScreen('map')),
-        tombol('Main dari awal', () => (dompet = 0, simpanDompet(), aksi.onReset ? aksi.onReset() : UI.showScreen('menu'))));
+        tombol('Main dari awal', konfirmasiReset));
       UI.showScreen('report');
     }
   };
