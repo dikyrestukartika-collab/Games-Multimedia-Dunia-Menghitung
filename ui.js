@@ -589,9 +589,10 @@
     };
     gambar();
   }
-  function pilihKoperasi(layani) {
+  function kunjungKoperasi() { kunjung.add('warung'); simpan('dm_kunjung', JSON.stringify([...kunjung])); if (kunjung.size >= 4) raih('jelajah'); }
+  function pilihKoperasi() {
     const [b, tutup] = ruang('Koperasi', 'kelas');
-    b.append(tombol('🧮 Layani Pembeli', () => { tutup(); layani(); }), tombol('Toko Aksesori 🎒', () => { tutup(); tokoAksesori(); }));
+    kunjungKoperasi(); b.append(buat('p', 'g-kata', '👩‍🏫 “Halo! Selamat datang di Koperasi. Mau lihat-lihat aksesori?”'), tombol('Belanja Koin 🛍️', () => { tutup(); tokoAksesori(); }));
   }
   let koinSapu = 0;
   function tombolSapu() {
@@ -645,7 +646,7 @@
       baca: modeBaca,
       pinjam: () => { suara('correct'); W.pikir('Aku pinjam satu buku. Nanti kubaca! 📚'); },
       hitung: () => bukaCounter('perpustakaan'),
-      layani: () => bukaCounter(dunia?.pintu === 'kantin' ? 'kantin' : 'warung'),
+      layani: () => dunia?.pintu === 'kantin' ? bukaCounter('kantin') : tokoAksesori(),
       beli: beliMakan, toko: tokoAksesori, mbg: ruangMBG, bk: ruangBK
     })[t.id]?.();
   }
@@ -1114,13 +1115,13 @@
       dunia.masuk = tombol('', () => {
         const z = dunia.dekat;
         if (!z || sedangMuat) return;
-        if (W && window.INTERIOR3D && W.masuk(dunia.pintu)) { document.body.classList.add('g-dalam'); return; }
+        if (W && window.INTERIOR3D && W.masuk(dunia.pintu)) { document.body.classList.add('g-dalam'); if (z.bgKey === 'warung') kunjungKoperasi(); return; }
         if (z.bgKey === 'bk') return ruangBK();
         if (z.bgKey === 'mbg') return ruangMBG();
         if (z.bgKey === 'lapangan' && W && +kelasNo !== 4) return kuisKelas(+kelasNo);
         pos = pintu(denah(), z.bgKey); // keluar nanti = depan pintu ini
         const masuk = () => muat(z.bgKey === 'lapangan' && W ? 'Kelas ' + kelasNo : RUANG[z.bgKey].nama, () => onSelectZone?.(z.id));
-        if (z.bgKey === 'perpustakaan') pilihPerpus(masuk); else if (z.bgKey === 'warung' && W) pilihKoperasi(masuk); else masuk();
+        if (z.bgKey === 'perpustakaan') pilihPerpus(masuk); else if (z.bgKey === 'warung') pilihKoperasi(); else masuk();
       });
       dunia.masuk.className = 'g-masuk'; dunia.masuk.hidden = true;
       el.append(dunia.masuk);
@@ -1150,16 +1151,18 @@
         const t = tombol('🔔 60 dtk', belIstirahat); t.className = 'g-bel'; $('.g-stan')?.append(t);
       }, 60);
       const lain = ['siswi', 'siswa', 'guru'].filter(k => k !== q.avatarKey), R = RUANG[zone.bgKey] || RUANG.warung;
+      const [dik, dit] = (q.step1Options.find(o => o.correct)?.text || '').replace('Diketahui:', '').split('Ditanyakan:');
+      const dd = `<p class="g-dd"><b>Diketahui:</b> ${(dik || '').trim()}<br><b>Ditanya:</b> ${(dit || '').trim()}</p>`;
       el.innerHTML = `<div class="g-stan">
           <div class="g-antre"><div class="g-avatar ${dewasa(pembeli)}">${avatar(pembeli, 'normal')}</div>
             <div class="g-papan g-balon" role="status"><b>${q.speaker}</b>
-              <div class="g-pesanan"><div class="g-ikon">${item(q.itemIconKey)}</div>${q.a} × ${q.b}</div><p>${q.story}</p></div></div>
+              <div class="g-pesanan"><div class="g-ikon">${item(q.itemIconKey)}</div>${q.a} × ${q.b}</div><p>${q.story}</p>${dd}</div></div>
           ${R.warga && R.warga !== q.avatarKey ? `<div class="g-penghuni g-idle ${dewasa(R.warga)}"><b>${R.ikon}</b>${avatar(R.warga, 'normal')}</div>`
             : `<div class="g-tunggu">${lain.slice(0, Math.min(2, sisa)).map(k => `<div class="${dewasa(k)}">${avatar(k, 'normal')}</div>`).join('')}</div>`}
           <div class="g-pemain g-idle ${dewasa(avatarPemain)}">${avatar(avatarPemain, 'happy')}</div>
           <div class="g-partikel">${Array.from({ length: 10 }, (_, i) => `<i style="left:${(i * 37 + 5) % 95}%;top:${18 + (i * 23) % 55}%;animation-delay:-${i * .7}s"></i>`).join('')}</div>
           <div class="g-sorot" aria-label="Barang dipesan">${item(q.itemIconKey)}</div><div class="g-aksi"></div></div>
-        <div class="g-lembar" hidden><div class="g-papan"><b>${R.meja} · ${R.nama}</b><p>${q.story}</p></div>` +
+        <div class="g-lembar" hidden><div class="g-papan"><b>${R.meja} · ${R.nama}</b><p>${q.story}</p>${dd}</div>` +
         ['Diketahui dan ditanyakan', 'Kalimat matematika', 'Papan hitung bersusun'].map((judul, i) =>
           `<fieldset class="g-papan" data-step="${i + 1}"><legend class="g-chip">${i + 1}. ${judul}</legend><div class="g-opsi"></div><p class="g-pesan" role="status"></p></fieldset>`).join('') + '</div>';
       const lembar = $('.g-lembar', el);

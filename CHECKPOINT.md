@@ -1,6 +1,6 @@
 # CHECKPOINT: Dunia Menghitung (SD Negeri Wonosari)
 
-## Status: v5.0b — Interior 3D TPP & Energi (bagian 2 dari 4)
+## Status: v5.3 — Koperasi Pengunjung, Fix Double Karakter & Dunia Berkontur
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -230,3 +230,12 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Perbaikan bug v5.1: tombol duduk bangku taman tidak pernah tampil (CSS `.g-bangku`).
 - Lari: torso `g.badan` condong .21 rad + bobbing.
 - Diuji: cek sintaks. Belum diuji: 3D, multi-touch, HP Android.
+
+## v5.3 — Koperasi Pengunjung, Fix Double Karakter & Dunia Berkontur
+(patch `world3d.js`, `ui.js`, `data.js`; `desa3d.js`, `interior3d.js`, `index.html` tidak dilampirkan)
+- Koperasi: `questions: []`, hanya obrolan + Belanja Koin; titik interior `layani` menjadi `toko`.
+- Diketahui/Ditanya (dari opsi benar `step1Options`) di balon soal dan di atas papan bersusun.
+- `clearDuplicateCharacters()`; NPC menuju pintu saat hujan.
+- `getTerrainHeight(x,z)`: z > -30 rata (sekolah + desa). Area baru z -30..-68: bukit kincir (-38,-52, +4.5), lembah -1.8, sawah, sungai x=22 + jembatan z=-52 (dek -1.5), kolam (31,-55), bangku x=17.5, kincir air.
+- [ ] Uji: rapor di `index.html` dengan zona tanpa soal; objek `desa3d.js` di utara; 3D & performa HP Android.
+- Aturan: semua file di root, partial diff.

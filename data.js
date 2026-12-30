@@ -8,25 +8,8 @@
     zones: [
       {
         id: 'warung', name: 'Koperasi', iconKey: 'warung', bgKey: 'warung',
-        desc: 'Bantu koperasi menghitung alat tulis.',
-        questions: [
-          { id: 'w1', level: 1, speaker: 'Dina', avatarKey: 'siswi', itemIconKey: 'pensil', a: 12, b: 13,
-            story: 'Koperasi menerima 13 kotak pensil. Setiap kotak berisi 12 pensil. Berapa pensil semuanya?',
-            step1Options: opsi(1,
-              'Diketahui: 13 kotak. Ditanyakan: isi tiap kotak.',
-              'Diketahui: 13 kotak, tiap kotak 12 pensil. Ditanyakan: jumlah semua pensil.',
-              'Diketahui: 12 kotak, tiap kotak 13 pensil. Ditanyakan: jumlah kotak.'),
-            step2Options: opsi(0, '13 × 12', '13 + 12', '13 − 12'),
-            hint: 'Kalikan 12 dengan 3 satuan, lalu dengan 1 puluhan. Baris kedua mulai di kolom puluhan.' },
-          { id: 'w2', level: 2, speaker: 'Bu Sari', avatarKey: 'guru', itemIconKey: 'buku', a: 24, b: 15,
-            story: 'Bu Sari membeli 15 pak buku tulis untuk kelas. Setiap pak berisi 24 buku. Berapa buku yang dibeli?',
-            step1Options: opsi(0,
-              'Diketahui: 15 pak, tiap pak 24 buku. Ditanyakan: jumlah semua buku.',
-              'Diketahui: 24 pak, tiap pak 15 buku. Ditanyakan: jumlah pak.',
-              'Diketahui: 24 buku seluruhnya. Ditanyakan: isi 15 pak.'),
-            step2Options: opsi(2, '24 + 15', '24 ÷ 15', '15 × 24'),
-            hint: '5 × 4 = 20. Tulis 0, simpan 2 untuk kolom puluhan.' }
-        ]
+        desc: 'Belanja aksesori pakai koin.',
+        questions: []
       },
       {
         id: 'kantin', name: 'Kantin Sehat', iconKey: 'kantin', bgKey: 'kantin',
