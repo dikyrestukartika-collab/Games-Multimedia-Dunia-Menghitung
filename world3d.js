@@ -347,7 +347,8 @@
   const hidup = []; // animasi per frame: (dt, posisiPemain)
   let mancing = null, spot = null, gigit = false, lemparT = -1, ikanT = -1, ikanWarna = 0, beriHati = null;
   const PANCING = [
-    { x: 22, z: -52, w: 3, d: 1.5, diri: [22, -1.5, -52.6], arah: Math.PI, pelampung: [22, -1.66, -55.6], kamera: [25.8, 1.1, -49.4], fokus: [22, -1.3, -54.3] },
+    // tepi barat sungai di sebelah kincir; tinggi (y) diisi di aliranSungai()
+    { x: 19.2, z: -49.2, w: 1.1, d: 1.2, diri: [19.5, 0, -49.2], arah: Math.PI / 2, pelampung: [22, 0, -49.4], kamera: [16.4, 0, -45.8], fokus: [21.2, 0, -49.3] },
     { x: 29, z: 82, w: 1.5, d: 1.3, diri: [29, .2, 82], arah: Math.PI / 2, pelampung: [33, .15, 82], kamera: [25.5, 3.4, 85.5], fokus: [32, .3, 82] }];
   const kawanan = [], satwa = [], kedipan = [];
   const kedip2 = mata => kedipan.push({ mata, t: 2 + Math.random() * 3 });
@@ -476,6 +477,8 @@
       }
       v += pj;
     }
+    const s = PANCING[0], yAir = getTerrainHeight(s.pelampung[0], s.pelampung[2]) + .11;
+    s.pelampung[1] = yAir; s.diri[1] = getTerrainHeight(s.diri[0], s.diri[2]); s.kamera[1] = s.diri[1] + 3.2; s.fokus[1] = yAir + .3;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
     const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d');
     k.fillStyle = '#4a9fd8'; k.fillRect(0, 0, 64, 64); k.fillStyle = 'rgba(255,255,255,.4)';
@@ -624,7 +627,7 @@
     }
     instan(new T.CylinderGeometry(.2, .3, 1.4, 5), 0x6b3f1f, batang);
     instan(new T.ConeGeometry(1.3, 3.2, 6), 0x3f7d3a, hutan[0]); instan(new T.IcosahedronGeometry(1.4, 0), 0x6fa84a, hutan[1]); instan(new T.IcosahedronGeometry(.9, 0).scale(1, 1.9, 1), 0x8cc063, hutan[2]);
-    domba(); peternakan(); vegetasi(); air(); hidupkan(); interaksi();
+    domba(); peternakan(); vegetasi(); air(); hidupkan(); wargaSibuk(); interaksi();
     // rangka abu-abu panel surya
     [48, 53, 58].forEach(x => [86, 90].forEach(z => { datar(balok(3.85, .06, 2.45, 0x9aa3ad, x, 1.05, z)).rotation.x = -.45; }));
   }
@@ -878,19 +881,41 @@
       [-.14, .14].forEach(a => bulat(g, .09, warna, a, .06, .15, .9, .65, 1.5));
     });
 
+    // kebun kecil dekat barn: tujuan ayam & kelinci
+    const KEBUN_TERNAK = [-21, 74];
+    for (let i = 0; i < 15; i++) {
+      const x = KEBUN_TERNAK[0] - 3 + (i % 5) * 1.5, z = KEBUN_TERNAK[1] - 1.5 + Math.floor(i / 5) * 1.5, y = getTerrainHeight(x, z);
+      kotak(scene, 1, .1, .6, 0x7a5230, x, y + .05, z); lancip(scene, .25, .5, 0x3f9b45, x, y + .35, z);
+    }
+    const sasaran = d => { const [x, z] = d.pergi ? d.rumah : KEBUN_TERNAK; return [x + acak(-2, 2), z + acak(-1.5, 1.5)]; };
+    const menuju = (d, t, langkah) => {
+      const g = d.g, dx = t[0] - g.position.x, dz = t[1] - g.position.z, j = Math.hypot(dx, dz);
+      if (j < .2) return true;
+      const l = Math.min(j, langkah);
+      g.position.x += dx / j * l; g.position.z += dz / j * l; g.rotation.y = Math.atan2(dx, dz);
+      g.position.y = getTerrainHeight(g.position.x, g.position.z); return false;
+    };
+
     hidup.push((dt, p) => daftar.forEach(d => {
       const g = d.g;
       if (!(g.visible = Math.hypot(p.x - g.position.x, p.z - g.position.z) < 40)) return;
       if (d.jenis === 'kucing') {
-        const s = waktu % 14, regang = s < 2.5 ? Math.sin(s / 2.5 * Math.PI) : 0;
-        d.ekor.rotation.z = Math.sin(waktu * 1.6) * .3; d.badan.rotation.x = regang * .38; d.badan.position.y = .42 - regang * .06;
-        d.depan.forEach(k => { k.rotation.x = -regang * 1.15; k.position.y = .36 - regang * .19; });
+        d.rute = d.rute || [[-10.8, 27.9], [0, 14], ...pintu.filter(q => /^kelas/.test(q.key)).flatMap(q => [[q.x, q.z], [0, 11]])];
+        d.diam -= dt;
+        const regang = d.diam > 2 ? Math.sin((d.diam - 2) / 2.5 * Math.PI) : 0;
+        d.ekor.rotation.z = Math.sin(waktu * 1.6) * .3; d.badan.rotation.x = regang * .38;
+        d.depan.forEach((k, i) => { k.rotation.x = d.diam > 0 ? -regang * 1.15 : Math.sin(waktu * 9) * (i ? -.6 : .6); });
+        if (d.diam <= 0 && menuju(d, d.rute[d.n = d.n || 0], 1.3 * dt)) { d.n = (d.n + 1) % d.rute.length; d.diam = acak(2.5, 4.5); }
         return;
       }
       if (d.jenis === 'kelinci') {
-        d.diam -= dt; const h = Math.max(0, -d.diam / .45);
-        if (h >= 1) { d.diam = acak(1.5, 5); g.rotation.y += acak(-1, 1); }
-        g.position.y = getTerrainHeight(g.position.x, g.position.z) + (h < 1 ? Math.sin(h * Math.PI) * .35 : 0);
+        d.diam -= dt;
+        if (d.diam > 0) return;
+        const h = -d.diam / .45;
+        if (h >= 1) { d.diam = acak(.05, .6); g.position.y = getTerrainHeight(g.position.x, g.position.z); return; }
+        d.tuju = d.tuju || sasaran(d);
+        if (menuju(d, d.tuju, 2.2 * dt)) { d.tuju = null; d.diam = acak(2, 4); d.pergi = !d.pergi; }
+        g.position.y += Math.sin(h * Math.PI) * .4;
         return;
       }
       const bebek = d.jenis === 'bebek';
@@ -898,14 +923,34 @@
       if (bebek) { g.position.y = -.12 + Math.sin(waktu * 2 + d.rumah[0]) * .03; g.rotation.z = Math.sin(waktu * 1.7 + d.rumah[1]) * .05; }
       if (d.diam > 0 && !d.ikut) { d.kaki.forEach(k => { k.rotation.x = 0; }); d.diam -= dt; d.kepala.rotation.x = bebek ? 0 : Math.max(0, Math.sin(waktu * 6)) * 1.1; return; }
       d.kepala.rotation.x = 0;
-      d.tuju = d.tuju || [d.rumah[0] + acak(-d.r, d.r), d.rumah[1] + acak(-d.r, d.r)];
+      d.tuju = d.tuju || (d.jenis === 'ayam' ? sasaran(d) : [d.rumah[0] + acak(-d.r, d.r), d.rumah[1] + acak(-d.r, d.r)]);
       const dx = d.tuju[0] - g.position.x, dz = d.tuju[1] - g.position.z, jarak = Math.hypot(dx, dz);
-      if (jarak < .15) { d.kaki.forEach(k => { k.rotation.x = 0; }); d.tuju = null; d.diam = acak(1.5, 4); return; }
-      const laju = Math.min(jarak, dt * (d.ikut ? .8 : .45));
+      if (jarak < .15) { d.kaki.forEach(k => { k.rotation.x = 0; }); d.tuju = null; d.diam = acak(1.5, 4); if (d.jenis === 'ayam') d.pergi = !d.pergi; return; }
+      const laju = Math.min(jarak, dt * (d.ikut ? 1.4 : d.jenis === 'ayam' ? 1.1 : .45));
       g.position.x += dx / jarak * laju; g.position.z += dz / jarak * laju; g.rotation.y = Math.atan2(dx, dz);
       if (!bebek) g.position.y = getTerrainHeight(g.position.x, g.position.z);
       d.kaki.forEach((k, i) => { k.rotation.x = Math.sin(waktu * 10) * (i ? -.7 : .7); });
     }));
+  }
+  // warga sibuk: patroli dua titik, lalu bekerja/menoleh
+  function wargaSibuk() {
+    [['kebersihan', [-2, -43], [10, -43], 'Merawat sawah', 0xe2c14f], ['kebersihan', [-20, 92], [-13, 92], 'Memberi pakan', 0x8a5a2b],
+      ['guru', [6, 14], [12, 14], 'Ayo masuk kelas!'], ['kepsek', [-6, 34], [6, 34], 'Patroli aman! 👮', 0x1f3a68]].forEach(([k, a, b, teks, topi]) => {
+      const g = orang(k); g.position.set(a[0], getTerrainHeight(...a), a[1]);
+      if (topi) balok(.66, .24, .66, topi, 0, 2.52, 0, g);
+      const gel = gelembung(0, 3.3, 0, g); gel.tulis(teks); gel.scale.set(3 / g.scale.x, .47 / g.scale.x, 1);
+      let tuju = b, diam = 0, langkah = 0;
+      hidup.push((dt, p) => {
+        const jarak = Math.hypot(p.x - g.position.x, p.z - g.position.z);
+        if (!(g.visible = jarak < 45)) return;
+        gel.visible = jarak < 8;
+        const dx = tuju[0] - g.position.x, dz = tuju[1] - g.position.z, j = Math.hypot(dx, dz);
+        if (diam > 0) { diam -= dt; g.rotation.y += Math.cos(waktu * 1.5) * dt; ayun(g, waktu * 5, .3); return; }
+        if (j < .2) { tuju = tuju === a ? b : a; diam = 3 + Math.random() * 3; return; }
+        g.position.x += dx / j * dt; g.position.z += dz / j * dt; g.position.y = getTerrainHeight(g.position.x, g.position.z);
+        g.rotation.y = Math.atan2(dx, dz); ayun(g, langkah += dt * 6, .7);
+      });
+    });
   }
   function interaksi() {
     const c = document.createElement('canvas'); c.width = c.height = 16; const k = c.getContext('2d');

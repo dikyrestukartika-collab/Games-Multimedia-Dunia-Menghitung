@@ -115,6 +115,7 @@
   .g-kabar{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:130;background:#ffe082;color:#4a2c16;border:3px solid #4a2c16;border-radius:12px;padding:6px 12px;font-weight:800;font-size:13px;pointer-events:none;width:max-content;max-width:80vw}
   .g-aksi3d{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:8;display:none;background:#2e7d32;color:#fff;border:3px solid #4a2c16;border-radius:16px;padding:12px 18px;font:inherit;font-weight:800}
   body.g-dalam:not(.g-panel) .g-aksi3d:not([hidden]){display:block}
+  body.g-tiga:not(.g-diam):not(.g-panel) .g-aksi3d:not([hidden]){display:block}
   body.g-dalam .g-masuk,body.g-dalam .g-ajak,body.g-dalam .g-sapu,body.g-dalam .g-menu{display:none!important}
   body.g-dalam .g-ruang{background:rgba(30,18,8,.45)}body.g-dalam .g-ruang .g-latar{display:none}
   body.g-panel #g3d{display:block}body.g-panel #gbg,body.g-panel .g-tunggu,body.g-panel .g-penghuni,body.g-panel .g-pemain,body.g-panel .g-sorot,body.g-panel .g-stan::before,body.g-panel .g-nokelas,body.g-panel .g-mbg{display:none!important}
@@ -669,7 +670,7 @@
   const ambilIkan = () => { const i = adaIkan(); if (i < 0) return null; const [x] = tas.splice(i, 1); simpan('dm_tas', JSON.stringify(tas)); return x; };
   function jualIkan() {
     const x = ambilIkan(); if (!x) return kabar('Belum ada ikan di Tas.');
-    tambahKoin(15); kabar(`${x.nama} terjual +15 koin`);
+    const harga = x.jual || 15; tambahKoin(harga); kabar(`${x.nama} terjual +${harga} koin`);
   }
   function makanDiRumah() {
     const makanBiasa = () => { ubahEnergi(35); suara('correct'); W.pikir('Nyam, enak sekali! 🍚'); };
@@ -677,7 +678,7 @@
     const m = modal('<h2>Dapur</h2>'), ke = f => () => { m.remove(); f(); };
     $('.g-papan', m).append(tombol('🍳 Masak Ikan (⚡+60)', ke(() => { if (!ambilIkan()) return; ubahEnergi(60); suara('correct'); W.pikir('Ikan matang, lezat sekali! 🍳'); })), tombol('🍚 Makan biasa (⚡+35)', ke(makanBiasa)), tombol('Tutup', () => m.remove()));
   }
-  const NAMA_HEWAN = { kucing: 'Kucing', ayam: 'Ayam', domba: 'Domba', bebek: 'Bebek', kelinci: 'Kelinci' };
+  const NAMA_HEWAN = { kucing: 'Kucing', ayam: 'Ayam', anak: 'Anak Ayam', domba: 'Domba', bebek: 'Bebek', kelinci: 'Kelinci' };
   function elus(jenis) {
     W.hati(); window.GAME_AUDIO?.hewan?.(jenis);
     let d; try { d = JSON.parse(baca('dm_elus')); } catch (e) { d = null; }
@@ -713,8 +714,10 @@
       W.umpan = true;
       tampil('❗ Umpan dimakan!', tombol('🎣 Tarik!', () => {
         clearTimeout(jam); W.umpan = false;
-        const [nama, isi, warna] = [['🐟 Ikan Perak', 20, 0xaab4bd], ['🐠 Ikan Biru', 25, 0x2bb3d9], ['🐡 Ikan Buntal', 25, 0x7fc6d9], ['🐟 Ikan Emas', 35, 0xf5a623], ['🐟 Ikan Hijau', 20, 0x8aa66a]][Math.random() * 5 | 0];
-        tas.push({ nama, isi }); simpan('dm_tas', JSON.stringify(tas)); suara('correct'); W.tarik(warna);
+        const daftar = window.GAME_DATA.ikan;
+        let undi = Math.random() * daftar.reduce((t, i) => t + i.peluang, 0);
+        const { nama, isi, jual, warna } = daftar.find(i => (undi -= i.peluang) < 0) || daftar[0];
+        tas.push({ nama, isi, jual }); simpan('dm_tas', JSON.stringify(tas)); suara('correct'); W.tarik(warna);
         tampil(`Dapat ${nama}! Masuk ke Tas.`, tombol('Mancing Lagi', mulai));
       }));
       jam = setTimeout(() => { W.umpan = false; tampil('Yah, ikannya lepas.', tombol('Mancing Lagi', mulai)); }, 3000);
@@ -736,7 +739,7 @@
       b.append(tombol('🖊️ Pulpen · 🪙 10 (2 soal)', () => {
         if (dompet < 10) { if (pulpen) return gambar('Koinmu belum cukup.'); ubahPulpen(2); return gambar('Ibu pinjamkan satu pulpen. Semangat!'); }
         dompet -= 10; simpanDompet(); isiHUD(...hudAkhir); ubahPulpen(2); suara('coin'); gambar('Ini pulpenmu!');
-      }), tombol('Belanja Koin 🛍️', () => { tutup(); tokoAksesori(); }), tombol('🐟 Jual Ikan (+15)', () => { jualIkan(); gambar(); }));
+      }), tombol('Belanja Koin 🛍️', () => { tutup(); tokoAksesori(); }), tombol('🐟 Jual Ikan', () => { jualIkan(); gambar(); }));
     };
     gambar();
   }
@@ -822,10 +825,11 @@
       body.g-tiga .g-bangku:not([hidden]){display:block}.g-stan .g-avatar{display:none!important}`));
     W.onDuduk = () => ruangBK();
     const jam = buat('div', 'g-jam'), duduk = tombol('🪑 Duduk di bangku', () => W.dudukLuar()); duduk.className = 'g-aksi3d g-bangku'; duduk.hidden = true; document.body.append(jam, duduk);
-    let ganti = Date.now() + 120000;
+    let ganti = Date.now() + 120000, diingatkan = false;
     setInterval(() => {
       jam.hidden = !document.body.classList.contains('g-tiga') || document.body.classList.contains('g-panel');
-      if (Date.now() > ganti) { CUACA.hujan = !CUACA.hujan; ganti = Date.now() + (CUACA.hujan ? 60000 : 180000); }
+      if (!CUACA.hujan && !diingatkan && ganti - Date.now() < 15000) { diingatkan = true; kabar('🌦️ Sebentar lagi hujan. Yuk, cari tempat berteduh!'); }
+      if (Date.now() > ganti) { diingatkan = false; CUACA.hujan = !CUACA.hujan; ganti = Date.now() + (CUACA.hujan ? 60000 : 180000); }
       const d = new Date(), j = d.getHours(), ikon = CUACA.hujan ? '🌧️' : j < 6 || j >= 18 ? '🌙' : j >= 15 ? '🌇' : '☀️';
       jam.textContent = `${ikon} ${d.toLocaleDateString('id-ID', { weekday: 'long' })} ${String(j).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       duduk.hidden = !document.body.classList.contains('g-tiga') || !W?.dekatBangku?.();
@@ -846,6 +850,11 @@
     let dekatJenis = null;
     const bElus = tombol('❤️ Elus / Beri Makan', () => dekatJenis && elus(dekatJenis)); bElus.className = 'g-aksi3d'; bElus.style.cssText = 'bottom:172px;z-index:6'; bElus.hidden = true; document.body.append(bElus);
     W.onHewan = jenis => { dekatJenis = jenis; bElus.hidden = !jenis; };
+    let bunyiNanti = 0; // suara otomatis tiap 6-12 detik saat dekat hewan
+    setInterval(() => {
+      if (!dekatJenis || W.dalam || !document.body.classList.contains('g-tiga') || Date.now() < bunyiNanti) return;
+      window.GAME_AUDIO?.hewan?.(dekatJenis); bunyiNanti = Date.now() + 6000 + Math.random() * 6000;
+    }, 500);
     document.head.append(buat('style', '', '#hud.g{justify-content:flex-end!important}body.g-mancing :is(.g-stik,.g-tombol,.g-menu,.g-aksi3d,.g-masuk,.g-tas){display:none!important}'));
     W.onAksi = q => { titik = q; t.hidden = !q; if (q) t.textContent = q.label; };
   }

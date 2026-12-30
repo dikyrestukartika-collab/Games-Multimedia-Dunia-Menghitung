@@ -148,3 +148,13 @@ window.GAME_EXTRA.soalKelas = function (kelas) {
   }
   return hasil;
 };
+
+// Ikan: peluang = bobot (total 100), isi = energi bila dimakan, jual = koin
+window.GAME_DATA.ikan = [
+  { nama: '🐟 Ikan Wader', peluang: 30, isi: 15, jual: 8, warna: 0xc9d1d9 },
+  { nama: '🐟 Ikan Nila', peluang: 25, isi: 25, jual: 15, warna: 0x8aa66a },
+  { nama: '🐟 Ikan Lele', peluang: 20, isi: 30, jual: 18, warna: 0x4a4a52 },
+  { nama: '🐠 Ikan Mas', peluang: 14, isi: 35, jual: 30, warna: 0xf5a623 },
+  { nama: '🐟 Ikan Gabus', peluang: 8, isi: 45, jual: 40, warna: 0x6b5a3a },
+  { nama: '🐊 Ikan Toman', peluang: 3, isi: 60, jual: 75, warna: 0x2f5d4e }
+];
