@@ -579,8 +579,28 @@
     taruh(sisa, d.length - 1);
     return `<table class="g-porog"><tr><th></th>${hasil.join('')}<th></th></tr><tr class="atas"><th>${b} )</th>${d.map(x => `<td>${x}</td>`).join('')}<th></th></tr>${baris.join('')}</table>`;
   }
+  function cssPorog() {
+    if ($('#g-porog-css')) return;
+    const g = buat('style', '', `.g-porog{margin:4px auto;border-collapse:collapse;font-weight:800}.g-porog td{width:34px;text-align:center}.g-porog .atas td{border-top:3px solid #4a2c16}
+      .g-porog input,.g-isian{width:30px;height:32px;text-align:center;font:800 18px sans-serif;border:2px solid #7c4d25;border-radius:6px}.g-isian{width:130px}input.aktif{background:#ffe082}input.err{background:#ffcdd2}
+      .g-angka{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}.g-modal .g-porog input{width:30px;padding:0}.g-modal .g-coret input{width:30px;padding:0}`);
+    g.id = 'g-porog-css'; document.head.append(g);
+  }
+  // pop-up Soal Cerita -> Diketahui -> Ditanya
+  function bacaSoal(q, lanjut, teksBatal, batal) {
+    if (!$('#g-soal-css')) document.head.append(Object.assign(buat('style', '', `
+      .g-modal.g-soal .g-papan{box-sizing:border-box;display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);margin:0 0 8px}
+      .g-soal-isi{flex:1;min-height:0;overflow-y:auto;text-align:left;font-size:.9em;line-height:1.4;padding:0 8px}
+      .g-soal-isi h3{margin:4px 0 2px}.g-soal-isi p,.g-soal-isi ul{margin:0 0 4px}.g-soal-isi ul{padding-left:20px}
+      .g-soal-aksi{flex:none;display:flex;gap:8px;justify-content:center;margin:6px 0 4px}`), { id: 'g-soal-css' }));
+    const m = modal(`<div class="g-soal-isi"><h3>📖 Soal Cerita</h3><p>${q.t}</p><h3>Diketahui:</h3><ul>${[].concat(q.dik).map(x => `<li>${x}</li>`).join('')}</ul><h3>Ditanya:</h3><p>${q.dit}</p></div><div class="g-soal-aksi"></div>`, 'g-soal');
+    const aksi = $('.g-soal-aksi', m);
+    aksi.append(tombol(teksBatal, () => { m.remove(); batal?.(); }));
+    if (lanjut) aksi.append(tombol('✏️ Mulai Hitung', () => { m.remove(); lanjut(); }));
+  }
   // bantuan bersusun: isi satu kotak demi satu, langsung diperiksa
   function coretan(a, op, b, cerita, selesai) {
+    cssPorog();
     const kali = op === '×';
     const m = modal(`<h2>${kali ? 'Perkalian Bersusun' : 'Porogapit'}</h2><p>${cerita || ''}</p><p><small>${kali ? 'Mulai dari satuan (kanan), lalu jumlahkan.' : 'Bagi → kali → kurang → turunkan angka.'}</small></p><div class="g-coret"></div><div class="g-angka"></div>`);
     const wadah = $('.g-coret', m);
@@ -601,10 +621,8 @@
     tandai(); $('.g-papan', m).append(tombol('Tutup', () => m.remove()));
   }
   function bantuWarga(siapa) {
-    const acak = (x, y) => x + Math.floor(Math.random() * (y - x + 1)), kali = Math.random() < .5;
-    const [benda, wadah] = (siapa === 'Petani' ? [['bibit padi', 'petak'], ['jagung', 'karung'], ['tomat', 'keranjang']] : [['butir telur', 'rak'], ['liter susu', 'ember'], ['ikat jerami', 'gerobak']])[acak(0, 2)];
-    const b = kali ? acak(11, 29) : acak(3, 9), a = kali ? acak(12, 49) : b * acak(12, 99);
-    coretan(a, kali ? '×' : ':', b, `<b>Pak ${siapa}:</b> ` + (kali ? `Ada ${b} ${wadah}, tiap ${wadah} berisi ${a} ${benda}. Berapa semuanya?` : `${a} ${benda} dibagi rata ke ${b} ${wadah}. Berapa isi tiap ${wadah}?`), benar => { tambahKoin(10); raih('tolong'); catatRapor('Bantu ' + siapa, benar); });
+    const q = EX().soalWarga(siapa);
+    bacaSoal(q, () => coretan(q.a, q.op, q.b, `<b>${siapa}:</b> ${q.t}<br><b>Ditanya:</b> ${q.dit}`, benar => { tambahKoin(10); raih('tolong'); catatRapor('Bantu ' + siapa, benar); }), '✖ Tutup');
     raih('tanya');
   }
   function bukaCPTP() {
@@ -619,9 +637,7 @@
     $('.g-papan', m).append(tombol('✖ Tutup', () => m.remove()));
   }
   function kuisKelas(n) {
-    if (!$('#g-porog-css')) { const g = buat('style', '', `.g-porog{margin:4px auto;border-collapse:collapse;font-weight:800}.g-porog td{width:34px;text-align:center}.g-porog .atas td{border-top:3px solid #4a2c16}
-      .g-porog input,.g-isian{width:30px;height:32px;text-align:center;font:800 18px sans-serif;border:2px solid #7c4d25;border-radius:6px}.g-isian{width:130px}input.aktif{background:#ffe082}input.err{background:#ffcdd2}
-      .g-angka{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}`); g.id = 'g-porog-css'; document.head.append(g); }
+    cssPorog();
     const [b, tutup] = ruang(`Kelas ${n}`, 'kelas'), soal = EX().soalKelas(n);
     b.closest('.g-ruang').classList.add('g-tas-pop');
     let i = 0, benar = 0, salah = false;
@@ -658,7 +674,7 @@
         if (document.activeElement?.tagName === 'INPUT') pilih(document.activeElement);
       })));
       sisi.append(pad); $('.g-kerja', b).append(grid, sisi); pilih(kotak);
-      $('.g-pilihan', b).append(tombol('💡 Petunjuk', () => { $('.g-kata', b).textContent = '💡 ' + petunjuk(n, q); }), tombol('Periksa', () => {
+      $('.g-pilihan', b).append(tombol('📖 Baca Soal', () => bacaSoal(q, null, '↩ Kembali')), tombol('💡 Petunjuk', () => { $('.g-kata', b).textContent = '💡 ' + petunjuk(n, q); }), tombol('Periksa', () => {
         if (!pulpen) return kabar('Pulpenmu habis. Beli di Koperasi, ya!');
         let keliru = 0;
         grid.querySelectorAll('tr[data-baris]').forEach(tr => {
@@ -674,7 +690,7 @@
     };
     const tampil = () => {
       const q = soal[i]; salah = false;
-      if (q.kali) return tampilKali(q);
+      if (q.kali) { b.innerHTML = ''; return bacaSoal(q, () => tampilKali(q), '✖ Keluar', tutup); }
       b.innerHTML = `<div class="g-papantulis">${q.t}</div>${q.dik ? `<p class="g-dd"><b>Diketahui:</b> ${q.dik}<br><b>Ditanya:</b> ${q.dit}</p>` : ''}
         <p class="g-kata" role="status">Soal ${i + 1} dari ${soal.length} · 🖊️ ${pulpen}</p>${q.porog ? papanPorogapit(...q.porog) : '<input readonly inputmode="none" class="g-isian" aria-label="Jawaban">'}<div class="g-angka"></div><div class="g-pilihan"></div>`;
       const kotak = [...b.querySelectorAll('input')].sort((x, y) => x.dataset.u - y.dataset.u);

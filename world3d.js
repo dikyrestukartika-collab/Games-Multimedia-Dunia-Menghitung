@@ -779,7 +779,8 @@
     }
     hidup.push((dt, p) => kawanan.forEach(d => {
       const g = d.g; g.visible = Math.hypot(p.x - g.position.x, p.z - g.position.z) < 60;
-      if (d.sedangTidur) { d.kaki.forEach(k => { k.rotation.x = 0; }); d.kepala.rotation.x = 0; return; }
+      if (d.sedangTidur) { d.kaki.forEach(k => { k.rotation.x = 0; }); d.kepala.position.set(0, .95, .62); d.kepala.rotation.x = .25; return; }
+      d.kepala.position.z = .68;
       d.jadwal -= dt;
       if (d.jadwal <= 0 && !d.keluar && !d.rute.length) { // lewat celah pagar di x = -2
         d.keluar = true; d.makan = 0; d.jadwal = acak(22, 34);
@@ -1065,6 +1066,15 @@
     if (g.zzz) g.zzz.visible = tidur;
     g.traverse(m => { if (m.userData.mata) { m.userData.tidur = tidur; m.scale.y = tidur ? .15 : 1; } });
   }
+  function cekMacet(g, dt) { // tiap 1 dtk: hampir tak pindah -> belok 60°–90° selama 1,2 dtk
+    g.belokT = Math.max(0, (g.belokT || 0) - dt);
+    if ((g.cekT = (g.cekT || 0) + dt) < 1) return false;
+    const macet = !!g.cekP && Math.hypot(g.position.x - g.cekP.x, g.position.z - g.cekP.z) < .35;
+    g.cekT = 0; g.cekP = { x: g.position.x, z: g.position.z };
+    g.macetN = macet ? (g.macetN || 0) + 1 : 0;
+    if (macet) { g.belok = (Math.random() < .5 ? -1 : 1) * (1.05 + Math.random() * .52); g.belokT = 1.2; }
+    return macet;
+  }
   function wargaSibuk() {
     let dekatTani = null;
     hidup.push((dt, p) => {
@@ -1072,10 +1082,11 @@
       if (t !== dekatTani) api.onBantu?.(dekatTani = t);
     });
     const jalanAman = (g, tx, tz, l) => { // belok bila terhalang bangunan
-      const a = Math.atan2(tx - g.position.x, tz - g.position.z);
+      const a = Math.atan2(tx - g.position.x, tz - g.position.z) + (g.belokT > 0 ? g.belok : 0);
+      const terjepit = tabrak(g.position.x, g.position.z, 0, .2); // sudah di dalam benda: boleh keluar
       for (const s of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4]) {
         const x = g.position.x + Math.sin(a + s) * l, z = g.position.z + Math.cos(a + s) * l;
-        if (!tabrak(x, z, 0, .4)) { g.position.set(x, getTerrainHeight(x, z), z); g.rotation.y = a + s; return; }
+        if (terjepit || !tabrak(x, z, 0, .4)) { g.position.set(x, getTerrainHeight(x, z), z); g.rotation.y = a + s; return; }
       }
     };
     const rumah = (x, z) => { // geser sampai lahan kosong
@@ -1117,6 +1128,7 @@
         g.visible = jarak < 45; gel.visible = jarak < 8;
         if (!malam && diam > 0) { diam -= dt; lama = 0; g.rotation.y += Math.cos(waktu * 1.5) * dt; ayun(g, waktu * 5, .3); return; }
         if (!malam && (j < .6 || lama > 25)) { tuju = titik[urut = (urut + 1) % titik.length]; diam = jeda && jeda + Math.random() * 3; lama = 0; return; }
+        if (cekMacet(g, dt) && g.macetN >= 2 && !malam) { tuju = titik[urut = (urut + 1) % titik.length]; lama = 0; }
         jalanAman(g, t[0], t[1], dt * (malam ? 1.8 : laju)); ayun(g, langkah += dt * 6 * Math.max(1, laju * .8), .7);
       });
     });
@@ -1305,15 +1317,17 @@
           g.lama = 0;
         }
         const dx = g.tuju.x - g.position.x, dz = g.tuju.z - g.position.z, r = Math.hypot(dx, dz);
-        const x = g.position.x + dx / r * (hujan ? 2.4 : 1.2) * dt, z = g.position.z + dz / r * (hujan ? 2.4 : 1.2) * dt;
+        if (cekMacet(g, dt) && g.macetN >= 2 && !hujan) g.tuju = { x: Math.random() * 22 - 11, z: Math.random() * 13 - 6 };
+        const a = Math.atan2(dx, dz) + (g.belokT > 0 ? g.belok : 0), v = (hujan ? 2.4 : 1.2) * dt;
+        const x = g.position.x + Math.sin(a) * v, z = g.position.z + Math.cos(a) * v;
         g.lama += dt;
         if (r < .8) {
           if (g.tuju.masuk) { g.pintuKe = g.tuju.key; g.isInside = true; g.visible = false; g.dalam = 5 + Math.random() * 5; g.gel.tulis(''); }
           g.tuju = null;
         } else if (g.lama > 25) g.tuju = null;
-        else if (hujan && tabrak(x, z, 0, .35)) { if (!tabrak(x, g.position.z, 0, .35)) g.position.x = x; else if (!tabrak(g.position.x, z, 0, .35)) g.position.z = z; jalanNpc = true; }
-        else if (tabrak(x, z, 0, .35)) g.tuju = { x: g.position.x + Math.random() * 8 - 4, z: g.position.z + Math.random() * 8 - 4 };
-        else { g.position.x = x; g.position.z = z; g.rotation.y = Math.atan2(dx, dz); jalanNpc = true; }
+        else if (!tabrak(x, z, 0, .35) || tabrak(g.position.x, g.position.z, 0, .2)) { g.position.x = x; g.position.z = z; g.rotation.y = a; jalanNpc = true; }
+        else if (!tabrak(x, g.position.z, 0, .35)) { g.position.x = x; jalanNpc = true; }
+        else if (!tabrak(g.position.x, z, 0, .35)) { g.position.z = z; jalanNpc = true; }
       }
       g.position.y = getTerrainHeight(g.position.x, g.position.z);
       ayun(g, waktu * 6 + i, jalanNpc ? .5 : 0);

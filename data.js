@@ -128,7 +128,7 @@ window.GAME_EXTRA.soalKelas = function (kelas) {
         hitung(`${d} − (${e + f} − ${f})`, d - e)
       ]);
     },
-    4: () => { const a = r(12, 49), b = r(11, 29); return Object.assign({ kali: [a, b] }, cerita(`Ada ${b} kotak. Tiap kotak berisi ${a} pensil. Berapa pensil semuanya?`, `${b} kotak, tiap kotak ${a} pensil`, 'jumlah semua pensil', a * b)); },
+    4: () => { const a = r(12, 49), b = r(11, 29); return Object.assign({ kali: [a, b] }, cerita(`Ada ${b} kotak. Tiap kotak berisi ${a} pensil. Berapa pensil semuanya?`, [`Banyak kotak: ${b} kotak`, `Isi tiap kotak: ${a} pensil`], 'Jumlah semua pensil', a * b)); },
     5: () => { const { b, q, D } = bagi(); const s = Math.random() < .4 ? cerita(`${D} buku dibagikan sama banyak ke ${b} rak. Berapa buku tiap rak?`, `${D} buku, ${b} rak`, 'buku tiap rak', q) : hitung(`${D} : ${b}`, q); return { ...s, porog: [D, b] }; },
     6: () => pilih([
       () => { const a = r(11, 30), b = r(3, 9), c = r(10, 90), d = r(5, a); return hitung(`${a} × ${b} + ${c} − ${d}`, a * b + c - d); },
@@ -147,6 +147,25 @@ window.GAME_EXTRA.soalKelas = function (kelas) {
     hasil.push({ ...q, j: String(q.j), opsi: [...opsi].sort(() => Math.random() - .5) });
   }
   return hasil;
+};
+
+// soal cerita tombol "Bantu Hitung" (Petani, Peternak, warga lain)
+window.GAME_EXTRA.soalWarga = function (siapa) {
+  const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const daftar = {
+    Petani: [['bibit padi', 'batang', 'petak'], ['jagung', 'buah', 'karung'], ['tomat', 'buah', 'keranjang']],
+    Peternak: [['telur', 'butir', 'rak'], ['susu', 'liter', 'ember'], ['jerami', 'ikat', 'gerobak']]
+  }[siapa] || [['kelereng', 'butir', 'kantong']];
+  const [benda, satuan, wadah] = daftar[r(0, daftar.length - 1)];
+  const kali = Math.random() < .5, b = kali ? r(11, 29) : r(3, 9), a = kali ? r(12, 49) : b * r(12, 99);
+  return {
+    a, b, op: kali ? '×' : ':',
+    t: kali ? `Ada ${b} ${wadah}. Tiap ${wadah} berisi ${a} ${satuan} ${benda}. Berapa ${satuan} ${benda} semuanya?`
+      : `${a} ${satuan} ${benda} dibagi rata ke ${b} ${wadah}. Berapa ${satuan} isi tiap ${wadah}?`,
+    dik: kali ? [`Banyak ${wadah}: ${b} ${wadah}`, `Isi tiap ${wadah}: ${a} ${satuan} ${benda}`]
+      : [`Jumlah ${benda}: ${a} ${satuan}`, `Banyak ${wadah}: ${b} ${wadah}`],
+    dit: kali ? `Jumlah semua ${benda} (${satuan})` : `Isi tiap ${wadah} (${satuan} ${benda})`
+  };
 };
 
 // Ikan: peluang = bobot (total 100), isi = energi bila dimakan, jual = koin
