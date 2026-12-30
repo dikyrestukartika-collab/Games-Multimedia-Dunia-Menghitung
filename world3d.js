@@ -42,6 +42,10 @@
       k.fillStyle = `rgba(${(x + y) % 2 ? '255,240,210' : '120,85,55'},.28)`; k.strokeStyle = 'rgba(80,55,35,.5)'; k.lineWidth = 2;
       k.beginPath(); k.ellipse(x * 32 + 16 + (y % 2) * 4, y * 32 + 16, 14 - (x * y) % 3, 13, 0, 0, 7); k.fill(); k.stroke();
     }
+    if (jenis === 'tanah') for (let i = 0; i < 90; i++) {
+      k.fillStyle = i % 3 ? 'rgba(90,55,30,.3)' : 'rgba(255,230,190,.35)';
+      k.beginPath(); k.arc((i * 47) % 124 + 2, (i * 89) % 124 + 2, 1 + i % 3, 0, 7); k.fill();
+    }
     k.strokeStyle = 'rgba(70,35,10,.3)'; k.lineWidth = 2;
     if (jenis === 'ubin') for (let i = 0; i <= 128; i += 64) { k.strokeRect(i, -2, 0, 132); k.strokeRect(-2, i, 132, 0); }
     if (jenis === 'kayu') for (let y = 4; y < 128; y += 16) { k.beginPath(); k.moveTo(0, y); k.bezierCurveTo(40, y + 5, 80, y - 5, 128, y); k.stroke(); }
@@ -231,7 +235,7 @@
     im.penuh = jumlah; scene.add(im); taman.push(im);
   }
   function alam() {
-    sebar(new T.ConeGeometry(.07, .5, 3).translate(0, .25, 0), 0x7fae35, 1400);
+    sebar(new T.ConeGeometry(.07, .5, 3).translate(0, .25, 0), 0x93b83a, 1400);
     sebar(new T.IcosahedronGeometry(.1, 0).translate(0, .42, 0), 0x2b6ff7, 180);
     [[-21.8, -12], [21.8, -11], [-21.8, 11], [21.8, 12], [-8, 16], [9, 16.5], [0, -16]].forEach(([x, z], i) => {
       const warna = i % 2 ? 0xcfd6dc : 0x9aa5b1;
@@ -287,10 +291,11 @@
   }
   function suasana(dt) {
     const j = new Date().getHours(), hujan = !!window.CUACA?.hujan, malam = j < 6 || j >= 18;
-    const [langitW, sinar, terang, warna] = malam ? [0x14204a, .12, .32, 0xaabbff] : j >= 15 ? [0xf7b267, .5, .55, 0xffb052] : j >= 11 ? [0x8fd4ff, .65, .65, 0xfff6dd] : [0xaee0ff, .5, .62, 0xfff0c8];
-    scene.background.set(langitW); if (hujan) scene.background.multiplyScalar(.6); scene.fog.color.copy(scene.background);
+    // [langit, sinar matahari, terang hemi, warna matahari, kabut]
+    const [langitW, sinar, terang, warna, kabutW] = malam ? [0x283066, .16, .38, 0xb4bcff, 0x3b3a6a] : j >= 15 ? [0xf9b366, .58, .54, 0xffaa3d, 0xf8c98c] : j >= 11 ? [0x93d3f5, .64, .64, 0xfff1cf, 0xe9ecd8] : [0xc3e3ee, .55, .6, 0xffdb8a, 0xfbe8b8];
+    scene.background.set(langitW); if (hujan) scene.background.multiplyScalar(.6); scene.fog.color.set(kabutW); if (hujan) scene.fog.color.set(0x8796a3); scene.fog.density = hujan ? .017 : j < 11 && !malam ? .013 : .011;
     matahari.intensity = sinar * (hujan ? .4 : 1); matahari.color.set(warna); hemi.intensity = terang * (hujan ? .8 : 1);
-    lampuTaman.color.set(malam ? 0xffe08a : 0x777766); bintang.visible = malam && !hujan; rintik.visible = genangan.visible = hujan;
+    hemi.groundColor.set(malam ? 0x5a4a55 : 0x8f8a4a); lampuTaman.color.set(malam ? 0xffd45a : 0x777766); lampuTaman.fog = !malam; serangga(malam, hujan); bintang.visible = malam && !hujan; rintik.visible = genangan.visible = hujan;
     percik.forEach(m => {
       m.visible = hujan; if (!hujan) return;
       if ((m.umur += dt * 1.6) >= 1) { m.umur %= 1; m.position.set(pemain.position.x + Math.random() * 14 - 7, .11, pemain.position.z + Math.random() * 14 - 7); m.position.y += getTerrainHeight(m.position.x, m.position.z); }
@@ -337,11 +342,97 @@
     for (let i = 0; i < p.count; i++) p.setY(i, getTerrainHeight(p.getX(i), p.getZ(i)) + angkat);
     g.computeVertexNormals(); const m = mesh(g, warna, 0, 0, 0); m.castShadow = false; return m;
   }
+  const KEBUN = [[-3, -47], [7, -53], [12, -40]]; // petak sawah yang jadi kebun
+  function pertanian() {
+    const tunas = [], tanpaBayang = m => { m.castShadow = false; return m; };
+    KEBUN.forEach(([x, z]) => {
+      tambalan(x, z, 5, 6, 0xa9855a, .06); tambalan(x, z, 4.2, 5, 0x6e4426, .1);
+      for (let r = 0; r < 5; r++) {
+        tambalan(x, z - 2 + r, 4, .35, 0x4f2f1a, .13);
+        for (let n = 0; n < 6; n++) tunas.push([x - 1.65 + n * .66, z - 2 + r]);
+      }
+    });
+    const o = new T.Object3D(), im = new T.InstancedMesh(new T.ConeGeometry(.13, .28, 4).translate(0, .14, 0), bahan(0x7ccf45), tunas.length);
+    tunas.forEach(([x, z], i) => { o.position.set(x, getTerrainHeight(x, z) + .13, z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    scene.add(im);
+
+    // shipping bin di antara jalan setapak dan pagar sawah
+    const bx = 9.5, bz = -34.9, by = getTerrainHeight(bx, bz);
+    balok(1.6, .8, 1, 0x9a6234, bx, by + .4, bz).material = tekstur('kayu', 0x9a6234, 1, 1);
+    const tutup = balok(1.75, .12, 1.15, 0x6b3f1f, bx, by + .95, bz); tutup.rotation.x = .25;
+    [-.6, .6].forEach(a => tanpaBayang(balok(.12, .82, 1.04, 0x4a2c16, bx + a, by + .41, bz)));
+    dinding.push({ x: bx, z: bz, w: .85, d: .55, h: by + 1.1 });
+
+    // barn (pintu menghadap jalan, -z) dan silo
+    const X = -4, Z = 34.5, muka = Z - 2.27;
+    balok(6, 3, 4.5, 0xa9713d, X, 1.5, Z).material = tekstur('kayu', 0xa9713d, 3, 2);
+    [-1, 1].forEach(s => { balok(3.7, .18, 5, 0xb5452f, X + s * 1.6, 3.85, Z).rotation.z = -s * .464; });
+    const segitiga = new T.Shape([new T.Vector2(-3, 0), new T.Vector2(3, 0), new T.Vector2(0, 1.5)]);
+    [[muka + .02, Math.PI], [Z + 2.25, 0]].forEach(([z, putarY]) => { tanpaBayang(mesh(new T.ShapeGeometry(segitiga), 0x8d5a34, X, 3, z)).rotation.y = putarY; });
+    tanpaBayang(balok(2.3, 2.3, .06, 0x6b3f1f, X, 1.15, muka));
+    [[0, 2.3, 2.3, .14], [0, .08, 2.3, .14], [-1.1, 1.15, .14, 2.3], [1.1, 1.15, .14, 2.3]].forEach(([a, y, w, h]) => tanpaBayang(balok(w, h, .08, 0xffffff, X + a, y, muka - .04)));
+    [-1, 1].forEach(s => { tanpaBayang(balok(3.1, .14, .08, 0xffffff, X, 1.15, muka - .05)).rotation.z = s * Math.PI / 4; });
+    dinding.push({ x: X, z: Z, w: 3.05, d: 2.3, h: 5 });
+    const sx = .8;
+    mesh(new T.CylinderGeometry(1.2, 1.2, 5, 10), 0xc9ced3, sx, 2.5, Z);
+    mesh(new T.SphereGeometry(1.28, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0xb5452f, sx, 5, Z);
+    [1.2, 3.6].forEach(y => tanpaBayang(mesh(new T.CylinderGeometry(1.24, 1.24, .12, 10), 0x8a9199, sx, y, Z)));
+    dinding.push({ x: sx, z: Z, w: 1.2, d: 1.2, h: 6.3 });
+  }
+  let kupu = null, kunang = null;
+  function detailDesa() {
+    // lampu jalan (memakai lampuTaman, tanpa PointLight)
+    [[3.2, 17], [-7, 17.2], [-9.6, 30], [3.2, 31.5], [19.6, -50.2], [24.8, -50.2]].forEach(([x, z]) => {
+      const y = getTerrainHeight(x, z);
+      balok(.16, 2.4, .16, 0x6b3f1f, x, y + 1.2, z); balok(.5, .08, .5, 0x4a2c16, x, y + 2.78, z).castShadow = false;
+      const l = new T.Mesh(new T.BoxGeometry(.3, .36, .3), lampuTaman); l.position.set(x, y + 2.56, z); scene.add(l);
+      dinding.push({ x, z, w: .12, d: .12, h: y + 2.8 });
+    });
+    // papan arah di luar gerbang: muka utara untuk yang keluar, muka selatan untuk yang pulang
+    const px = 3.6, pz = 15.4;
+    balok(.16, 2.3, .16, 0x6b3f1f, px, 1.15, pz); dinding.push({ x: px, z: pz, w: .12, d: .12, h: 2.4 });
+    [['SEKOLAH ↓', 'SEKOLAH ↑'], ['RUMAH / BARN ↗', 'RUMAH / BARN ↙'], ['SAWAH / SUNGAI →', '← SAWAH / SUNGAI']].forEach(([keluar, pulang], i) => {
+      const y = 2.15 - i * .45;
+      balok(2.1, .4, .1, 0x8d5a34, px, y, pz).castShadow = false;
+      papan(keluar, 2, px, y, pz - .11, Math.PI); papan(pulang, 2, px, y, pz + .11);
+    });
+    // serangga: kupu-kupu siang, kunang-kunang malam
+    const sprite = gambar => { const c = document.createElement('canvas'); c.width = c.height = 32; gambar(c.getContext('2d')); return new T.CanvasTexture(c); };
+    const sayap = sprite(k => { k.fillStyle = '#fff'; [[9, 12, 8], [23, 12, 8], [11, 23, 5], [21, 23, 5]].forEach(([x, y, r]) => { k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); }); });
+    const pendar = sprite(k => { const g = k.createRadialGradient(16, 16, 1, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 32, 32); });
+    const kawanan = (map, warna, ukuran) => {
+      const asal = [];
+      [[-5, -60, 19, 22], [7, 24, 12, 8], [26, -61, 10, 12]].forEach(([x, z, w, d]) => {
+        for (let i = 0; i < 12; i++) { const a = x + Math.random() * w, b = z + Math.random() * d; asal.push([a, getTerrainHeight(a, b) + .5 + Math.random() * .9, b]); }
+      });
+      const geo = new T.BufferGeometry(), isiWarna = [];
+      geo.setAttribute('position', new T.Float32BufferAttribute(asal.flat(), 3));
+      asal.forEach((_, i) => { const c = new T.Color(warna[i % warna.length]); isiWarna.push(c.r, c.g, c.b); });
+      geo.setAttribute('color', new T.Float32BufferAttribute(isiWarna, 3));
+      const titik = new T.Points(geo, new T.PointsMaterial({ map, size: ukuran, vertexColors: true, transparent: true, depthWrite: false, fog: false }));
+      titik.asal = asal; titik.frustumCulled = false; titik.visible = false; scene.add(titik); return titik;
+    };
+    kupu = kawanan(sayap, [0xffe14d, 0xffffff, 0xffa63d], .22);
+    kunang = kawanan(pendar, [0xffe45c, 0xd8ff6a], .3);
+  }
+  function serangga(malam, hujan) {
+    if (!kupu) return;
+    kupu.visible = !malam && !hujan; kunang.visible = malam && !hujan;
+    const s = kupu.visible ? kupu : kunang.visible ? kunang : null; if (!s) return;
+    const p = s.geometry.attributes.position, laju = malam ? .5 : 1;
+    s.asal.forEach(([x, y, z], i) => {
+      const f = waktu * laju + i * 1.7;
+      p.setXYZ(i, x + Math.sin(f * .7) * .8, y + Math.sin(f * 2.3) * .25, z + Math.cos(f * .5) * .8);
+    });
+    p.needsUpdate = true;
+    if (malam) s.material.opacity = .65 + Math.sin(waktu * 3) * .35;
+  }
   function areaBaru() {
     // sawah: baris pertama di lereng = terasering
     const rumpun = [[], []];
     [-40, -47, -53, -59].forEach((z, j) => [-3, 2, 7, 12].forEach((x, i) => {
       const k = (i + j) % 2;
+      if (KEBUN.some(([a, b]) => a === x && b === z)) return;
       tambalan(x, z, 5, 6, 0xa9855a, .06); tambalan(x, z, 4.2, 5, k ? 0xd9c24a : 0x5fa83c, .1);
       for (let n = 0; n < 24; n++) rumpun[k].push([x - 1.7 + (n % 6) * .68, z - 1.8 + (n / 6 | 0) * 1.2]);
     }));
@@ -379,15 +470,41 @@
     for (let i = 0; i < 4; i++) { const lengan = new T.Group(); lengan.rotation.z = i * Math.PI / 2; baling.add(lengan); balok(.12, 3.6, .1, 0x6b3f1f, 0, 1.8, 0, lengan); balok(.8, 2.6, .05, 0xffffff, .42, 2.2, 0, lengan); }
     balok(.3, .3, 1, 0x4a2c16, -38, by + 5.4, -50.8); dinding.push({ x: -38, z: -52, w: 1.6, d: 1.6, h: by + 7 });
     putar.push([baling, 'z', .5]);
+    pagarSawah(); pertanian(); detailDesa();
+  }
+  function jalanSetapak() {
+    // [x, z, lebar, panjang]
+    [[-6.3, 22, 14.6, 1.8], [-12.6, 24.8, 1.8, 5.6], [-12.5, 15.6, 26.8, 1.8], [-25, -8.6, 1.8, 48.6],
+      [-3, -33, 46, 1.8], [5, -34.7, 1.8, 2.6], [-38, -36, 1.8, 7], [-31, -33, 12, 1.8], [18, -42.5, 1.8, 20]].forEach(([x, z, w, d], i) => {
+      tambalan(x, z, w, d, 0xb98a55, .08 + i * .003).material = tekstur('tanah', 0xb98a55, Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(d / 2)));
+    });
+  }
+  // pagar split-rail di tepi selatan (celah masuk x 3..7) dan barat sawah
+  function pagarSawah() {
+    const tiang = [], palang = [];
+    [[-6.5, -36, 3, -36], [7, -36, 15.5, -36], [-6.5, -63, -6.5, -36]].forEach(([x1, z1, x2, z2]) => {
+      const n = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 2);
+      for (let i = 0; i <= n; i++) {
+        const x = x1 + (x2 - x1) * i / n, z = z1 + (z2 - z1) * i / n, p = new T.Vector3(x, getTerrainHeight(x, z), z);
+        if (i) palang.push([tiang[tiang.length - 1], p]); tiang.push(p);
+      }
+      dinding.push({ x: (x1 + x2) / 2, z: (z1 + z2) / 2, w: Math.abs(x2 - x1) / 2 + .1, d: Math.abs(z2 - z1) / 2 + .1, h: 1 });
+    });
+    const o = new T.Object3D(), pasang = (g, n, atur) => { const im = new T.InstancedMesh(g, bahan(0x8d5a34), n); for (let i = 0; i < n; i++) { atur(i); o.updateMatrix(); im.setMatrixAt(i, o.matrix); } scene.add(im); };
+    pasang(new T.BoxGeometry(.18, 1, .18), tiang.length, i => { o.position.copy(tiang[i]); o.position.y += .5; });
+    pasang(new T.BoxGeometry(.08, .1, 1), palang.length * 2, i => {
+      const [a, b] = palang[i >> 1], t = i % 2 ? .8 : .45;
+      o.position.copy(a).add(b).multiplyScalar(.5); o.position.y += t; o.scale.z = a.distanceTo(b); o.lookAt(b.x, b.y + t, b.z);
+    });
   }
   function bangun() {
     scene.background = new T.Color(0x9fdcff);
-    scene.fog = new T.FogExp2(0xd7e7f5, .011);
-    const tanah = tambalan(0, 0, 240, 240, 0x78b957, 0); tanah.material = tekstur('rumput', 0x78b957, 48, 48);
-    balok(40, .04, 28, 0xcbbd98, 0, .01, 0).material = tekstur('paving', 0xcbbd98, 14, 10);
+    scene.fog = new T.FogExp2(0xfbe6c4, .011);
+    const tanah = tambalan(0, 0, 240, 240, 0x8cba4c, 0); tanah.material = tekstur('rumput', 0x8cba4c, 48, 48);
+    balok(40, .04, 28, 0xd3bb8c, 0, .01, 0).material = tekstur('paving', 0xd3bb8c, 14, 10);
     balok(24, .05, 15, 0xd9b77c, 0, .03, .5).material = tekstur('paving', 0xd9b77c, 8, 5);
     [[0, -6.5, 22, .12], [0, 7.5, 22, .12], [-11, .5, .12, 14], [11, .5, .12, 14], [0, .5, 22, .12]].forEach(([x, z, a, b]) => balok(a, .02, b, 0xffffff, x, .07, z));
-    balok(5, .06, 8, 0xb9b4a8, 0, .03, 18).material = tekstur('paving', 0xb9b4a8, 2, 3);
+    balok(5, .06, 8, 0xb98a55, 0, .03, 18).material = tekstur('tanah', 0xb98a55, 2, 3);
     mesh(new T.CylinderGeometry(.55, .7, .3, 8), 0xb9b4a8, 0, .15, -3);
     mesh(new T.CylinderGeometry(.05, .07, 6, 6), 0xdddddd, 0, 3, -3);
     balok(1.5, .45, .04, 0xd32f2f, .8, 5.75, -3); balok(1.5, .45, .04, 0xffffff, .8, 5.3, -3);
@@ -406,7 +523,7 @@
     gedung('bk', 'RUANG BK', 17, -5, -Math.PI / 2, 0xe6d7f5, 0x7b5ea7, 4.6, 4);
     gedung('mbg', 'RUANG MBG', 17, 9.3, -Math.PI / 2, 0xffe9b8, 0x2e8b73, 4, 4);
     [[-18, -7], [18.8, -9.5], [-12, 11.5], [12, 11.5], [-23, -4], [23, 0], [-22, 17], [22, 18], [-9, -17], [10, -18]].forEach(([x, z]) => pohon(x, z));
-    alam(); areaBaru();
+    alam(); areaBaru(); jalanSetapak();
     buatTaman(); scene.add(hemi = new T.HemisphereLight(0xffffff, 0x6f8f55, .62));
     matahari = new T.DirectionalLight(0xfff0c8, .55);
     matahari.position.set(-34, 32, -30);
