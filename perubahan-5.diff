@@ -1,0 +1,39 @@
+--- v_audio.js	2026-12-30 10:43:52.342145156 +0000
++++ t/audio.js	2026-12-30 10:43:52.514046392 +0000
+@@ -112,12 +112,34 @@
+     domba: [[400, 340, 0, .85, 'triangle', 9]],
+     bebek: [[520, 320, 0, .14, 'sawtooth'], [500, 300, .2, .16, 'sawtooth']]
+   };
++  // rekaman MP3: [volume, [mulai, durasi] bagian yang berbunyi]; gagal dimuat = pakai suara sintetis
++  const REKAMAN = {
++    ayam: [.5, [.56, .53], [2.36, .52]],
++    domba: [.7, [1.83, .97]],
++    kucing: [2.5, [.2, .52], [3.12, .4], [5.02, .54]]
++  };
++  const buffer = {};
++  document.addEventListener('pointerdown', () => {
++    if (!siap()) return;
++    Object.keys(REKAMAN).forEach(j => fetch(j + '.mp3')
++      .then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
++      .then(d => new Promise((ok, gagal) => ctx.decodeAudioData(d, ok, gagal)))
++      .then(b => { buffer[j] = b; })
++      .catch(e => console.warn(j + '.mp3 tidak dimuat', e)));
++  }, { once: true });
+   let terakhir = 0;
+   A.hewan = jenis => {
+     try {
+       const vol = window.SFX_VOL ?? 1;
+-      if (!HEWAN[jenis] || !vol || !boleh() || !siap() || performance.now() - terakhir < 450) return;
+-      terakhir = performance.now();
++      if (!HEWAN[jenis] || !vol || !boleh() || !siap() || performance.now() < terakhir) return;
++      terakhir = performance.now() + 450;
++      if (buffer[jenis]) {
++        const [keras, ...potongan] = REKAMAN[jenis], [mulai, dur] = potongan[Math.random() * potongan.length | 0];
++        const s = ctx.createBufferSource(), g = ctx.createGain();
++        s.buffer = buffer[jenis]; g.gain.value = keras * vol; s.connect(g); g.connect(ctx.destination);
++        s.start(0, mulai, dur); terakhir = performance.now() + dur * 1000 + 100;
++        return;
++      }
+       HEWAN[jenis].forEach(([f1, f2, mulai, dur, gel, getar]) => {
+         const o = ctx.createOscillator(), g = ctx.createGain(), saring = ctx.createBiquadFilter(), t = ctx.currentTime + .02 + mulai;
+         o.type = gel; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
