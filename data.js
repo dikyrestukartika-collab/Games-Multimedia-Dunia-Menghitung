@@ -128,7 +128,7 @@ window.GAME_EXTRA.soalKelas = function (kelas) {
         hitung(`${d} − (${e + f} − ${f})`, d - e)
       ]);
     },
-    4: () => { const a = r(12, 49), b = r(11, 29); return cerita(`Ada ${b} kotak. Tiap kotak berisi ${a} pensil. Berapa pensil semuanya?`, `${b} kotak, tiap kotak ${a} pensil`, 'jumlah semua pensil', a * b); },
+    4: () => { const a = r(12, 49), b = r(11, 29); return Object.assign({ kali: [a, b] }, cerita(`Ada ${b} kotak. Tiap kotak berisi ${a} pensil. Berapa pensil semuanya?`, `${b} kotak, tiap kotak ${a} pensil`, 'jumlah semua pensil', a * b)); },
     5: () => { const { b, q, D } = bagi(); const s = Math.random() < .4 ? cerita(`${D} buku dibagikan sama banyak ke ${b} rak. Berapa buku tiap rak?`, `${D} buku, ${b} rak`, 'buku tiap rak', q) : hitung(`${D} : ${b}`, q); return { ...s, porog: [D, b] }; },
     6: () => pilih([
       () => { const a = r(11, 30), b = r(3, 9), c = r(10, 90), d = r(5, a); return hitung(`${a} × ${b} + ${c} − ${d}`, a * b + c - d); },
@@ -158,3 +158,9 @@ window.GAME_DATA.ikan = [
   { nama: '🐟 Ikan Gabus', peluang: 8, isi: 45, jual: 40, warna: 0x6b5a3a },
   { nama: '🐟 Ikan Toman', peluang: 3, isi: 60, jual: 75, warna: 0x2f5d4e }
 ];
+
+// CP & TP: ubah teks di sini
+window.GAME_EXTRA.cptp = {
+  cp: ['Peserta didik dapat mengalikan dan membagi bilangan cacah serta menyelesaikan masalah sehari-hari yang berkaitan.'],
+  tp: ['Menghitung perkalian bilangan dua angka dengan cara bersusun.', 'Membagi bilangan cacah dengan porogapit (pembagian bersusun).', 'Menyelesaikan soal cerita dengan menuliskan diketahui, ditanya, dan jawabannya.']
+};

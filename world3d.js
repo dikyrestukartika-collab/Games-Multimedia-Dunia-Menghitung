@@ -772,7 +772,7 @@
       g.add(kepala); kepala.position.set(0, .98, .68);
       balok(.4, .42, .4, 0x8d7b6c, 0, 0, 0, kepala); mesh(faset(new T.IcosahedronGeometry(.2, 0)), 0xf7f5ee, 0, .25, -.05, kepala);
       [-.26, .26].forEach(x => balok(.16, .08, .1, 0x8d7b6c, x, .08, 0, kepala).rotation.z = -x);
-      const mata = [-.1, .1].map(x => { const m = new T.Group(); m.position.set(x, .05, .21); kepala.add(m); balok(.11, .11, .02, 0xffffff, 0, 0, 0, m); balok(.06, .07, .02, 0x111111, 0, 0, .012, m); return m; });
+      const mata = [-.1, .1].map(x => { const m = new T.Group(); m.position.set(x, .05, .21); kepala.add(m); balok(.11, .11, .02, 0xffffff, 0, 0, 0, m); balok(.06, .07, .02, 0x111111, 0, 0, .012, m); m.userData.mata = true; return m; });
       kedip2(mata); g.traverse(m => { m.castShadow = false; });
       kawanan.push({ g, kepala, kaki, rute: [], makan: acak(0, 4), keluar: false, jadwal: 12 + i * 11 });
       satwa.push({ o: g, jenis: 'domba' });
@@ -935,7 +935,7 @@
     const bulat = (g, r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = mesh(faset(new T.IcosahedronGeometry(r, 1)), c, x, y, z, g); m.scale.set(sx, sy, sz); m.castShadow = false; return m; };
     const lancip = (g, r, h, c, x, y, z) => { const m = mesh(faset(new T.ConeGeometry(r, h, 4)), c, x, y, z, g); m.castShadow = false; return m; };
     const sendi = (induk, x, y, z) => { const s = new T.Group(); s.position.set(x, y, z); induk.add(s); return s; };
-    const mata = (kepala, x, y, z, iris) => { const sepasang = [-x, x].map(a => { const s = sendi(kepala, a, y, z); if (iris) { kotak(s, .09, .09, .02, iris, 0, 0, 0); kotak(s, .03, .08, .02, 0x111111, 0, 0, .012); } else { bulat(s, .045, 0x1c1630, 0, 0, 0, 1, 1.2, .6); kotak(s, .022, .022, .01, 0xffffff, .012, .022, .03); } return s; }); kedip2(sepasang); return sepasang; };
+    const mata = (kepala, x, y, z, iris) => { const sepasang = [-x, x].map(a => { const s = sendi(kepala, a, y, z); s.userData.mata = true; if (iris) { kotak(s, .09, .09, .02, iris, 0, 0, 0); kotak(s, .03, .08, .02, 0x111111, 0, 0, .012); } else { bulat(s, .045, 0x1c1630, 0, 0, 0, 1, 1.2, .6); kotak(s, .022, .022, .01, 0xffffff, .012, .022, .03); } return s; }); kedip2(sepasang); return sepasang; };
     const baru = (x, z, data) => { const g = new T.Group(); g.position.set(x, getTerrainHeight(x, z), z); scene.add(g); const d = { g, rumah: [x, z], diam: acak(0, 3), tuju: null, ...data }; daftar.push(d); satwa.push({ o: g, jenis: data.jenis === 'anak' ? 'ayam' : data.jenis }); return d; };
 
     // kucing teras
@@ -1062,6 +1062,7 @@
       g.zzz = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true })); g.zzz.position.y = 1.6 / g.scale.x; g.zzz.scale.set(1.2 / g.scale.x, .6 / g.scale.x, 1); g.add(g.zzz);
     }
     if (g.zzz) g.zzz.visible = tidur;
+    g.traverse(m => { if (m.userData.mata) { m.userData.tidur = tidur; m.scale.y = tidur ? .12 : 1; } });
   }
   function wargaSibuk() {
     let dekatTani = null;
@@ -1128,13 +1129,14 @@
     ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'].forEach((b, y) => [...b].forEach((v, x) => { if (v === '1') { k.fillStyle = x === 1 && y === 1 ? '#ffd0d0' : '#e8202a'; k.fillRect(1 + x * 2, 2 + y * 2, 2, 2); } }));
     const peta = new T.CanvasTexture(c); peta.magFilter = T.NearestFilter;
     const hati = Array.from({ length: 7 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: peta, transparent: true, depthWrite: false })); s.visible = false; s.umur = 9; s.scale.set(.35, .35, 1); scene.add(s); return s; });
-    let dekatS = null;
-    beriHati = () => { if (dekatS) hati.forEach((s, i) => { const o = dekatS.o.position; s.umur = -i * .08; s.position.set(o.x + Math.random() - .5, o.y + .9 + Math.random() * .3, o.z + Math.random() - .5); }); };
+    let dekatS = null, jenisS = null;
+    beriHati = () => { if (dekatS && jenisS !== 'tidur') hati.forEach((s, i) => { const o = dekatS.o.position; s.umur = -i * .08; s.position.set(o.x + Math.random() - .5, o.y + .9 + Math.random() * .3, o.z + Math.random() - .5); }); };
     hidup.push((dt, p) => {
-      kedipan.forEach(e => { e.t -= dt; const y = e.t < .13 ? .1 : 1; e.mata.forEach(m => { m.scale.y = y; }); if (e.t <= 0) e.t = 2 + Math.random() * 3; });
+      kedipan.forEach(e => { e.t -= dt; const y = e.t < .13 ? .1 : 1; e.mata.forEach(m => { m.scale.y = m.userData.tidur ? .12 : y; }); if (e.t <= 0) e.t = 2 + Math.random() * 3; });
       let baru = null, min = 1.9;
       if (mode === 'main' && !mancing) satwa.forEach(a => { const j = Math.hypot(a.o.position.x - p.x, a.o.position.z - p.z); if (j < min) { min = j; baru = a; } });
-      if (baru !== dekatS) { dekatS = baru; api.onHewan?.(baru?.jenis || null); }
+      const kabarS = baru ? (baru.o.zzz?.visible ? 'tidur' : baru.jenis) : null;
+      if (baru !== dekatS || kabarS !== jenisS) { dekatS = baru; jenisS = kabarS; api.onHewan?.(kabarS); }
       hati.forEach(s => { s.umur += dt; s.visible = s.umur > 0 && s.umur < 1.3; if (s.visible) { s.position.y += dt * .9; s.material.opacity = Math.min(1, (1.3 - s.umur) * 2); } });
     });
   }

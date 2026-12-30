@@ -394,8 +394,19 @@
         v.oninput = () => { SET.volume = +v.value; simpan('jwc_set', JSON.stringify(SET)); terapkan(); };
         baris.append(v);
       }
+      baris.dataset.k = k;
       papan.append(baris);
     });
+    const grup = judul => { const x = buat('section', 'g-grup', `<h3>${judul}</h3>`); return x; };
+    const audio = grup('🔊 Audio'), grafik = grup('🎨 Grafik & Bayangan'), lain = grup('🎮 Permainan'), tentang = grup('ℹ️ Tentang · Identitas Pengembang');
+    [...papan.children].forEach(x => {
+      if (x.matches('h2')) return;
+      if (x === sfx || /musik|suara/.test(x.dataset.k || '')) audio.append(x);
+      else if (x.dataset.k || x.textContent.startsWith('Saran')) grafik.append(x);
+      else if (!/^(Tutup|✖)/.test(x.textContent)) lain.append(x);
+    });
+    tentang.insertAdjacentHTML('beforeend', '<dl class="g-identitas"><dt>Nama</dt><dd>Diky Restu Kartika</dd><dt>NIM</dt><dd>242180099</dd><dt>Kelas</dt><dd>5C</dd><dt>Prodi</dt><dd>Pendidikan Guru Sekolah Dasar</dd><dt>Universitas</dt><dd>Universitas Muhammadiyah Purworejo</dd></dl>');
+    $('h2', papan).after(audio, grafik, lain, tentang);
     papan.append(tombol('Tutup', () => m.remove()));
   }
   // satu dompet tersimpan untuk semua pemasukan & belanja
@@ -431,7 +442,10 @@
   const KELOPAK = '<rect x="41" y="40" width="18" height="10" fill="#f1c08e"/><rect class="g-mulut" x="44" y="43" width="12" height="3" rx="1.5" fill="#8c2f2f"/><g class="g-kelopak"><rect x="38" y="31" width="9" height="8" fill="#f1c08e"/><rect x="54" y="31" width="9" height="8" fill="#f1c08e"/></g></svg>';
   const avatar = (k, m) => window.GAME_ART?.getAvatarSVG(k, m)?.replace(/<\/svg>\s*$/, KELOPAK) ?? '<div style="font-size:64px">🙂</div>';
   const item = k => window.GAME_ART?.getItemSVG?.(k) ?? '<div style="font-size:48px">📦</div>';
-  const tombol = (teks, aksi) => { const b = buat('button', '', teks); b.type = 'button'; b.onclick = () => { suara('click'); aksi?.(); }; return b; };
+  const tombol = (teks, aksi) => { const b = buat('button', '', teks); b.type = 'button';
+    const gaya = /Tutup|Batal|Keluar|Reset/.test(teks) ? 't-merah' : /Mulai|Periksa|Lanjut|Simpan|Masak|Jual/.test(teks) ? 't-hijau' : /CP & TP|Coretan|Cara/.test(teks) ? 't-toska' : /Petunjuk|Prestasi|Tas/.test(teks) ? 't-kuning' : '';
+    if (gaya) b.classList.add(gaya);
+    b.onclick = () => { suara('click'); aksi?.(); }; return b; };
   const ID = ['menu', 'guide', 'map', 'play', 'report'];
   let aksi = {}, siap = false, soal = null, cb = {};
 
@@ -453,6 +467,14 @@
       .g-pancing button:disabled{opacity:.55}
       body.g-dalam .g-tas{top:calc(160px + env(safe-area-inset-top,0px))!important}body:has(.g-ruang) .g-tas{display:none!important}
       .g-bantu{bottom:88px!important}
+      .g-modal .g-papan,.g-ruang .g-isi{background:linear-gradient(#fff6e3,#f8dfb8)!important;border:5px solid #c4622d!important;border-radius:24px!important;box-shadow:0 0 0 3px #6e3620,0 10px 24px rgba(0,0,0,.4)!important;color:#4a2c16}
+      .g-modal button,.g-ruang button,.g-lobi button{min-height:46px;border-radius:999px!important;border:2px solid rgba(60,25,10,.55)!important;background-image:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,0) 55%)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 4px 0 rgba(60,25,10,.55)!important;margin:4px}
+      button.t-hijau{background-color:#6f9a1f!important;color:#fff!important}button.t-merah{background-color:#cc4636!important;color:#fff!important}
+      button.t-toska{background-color:#1f9c99!important;color:#fff!important}button.t-kuning{background-color:#f4a21c!important;color:#3d210f!important}
+      button.pilih{outline:3px solid #6f9a1f;outline-offset:1px}button:disabled{filter:grayscale(.5);opacity:.75}
+      .g-grup{background:#fbe8c6;border:2px solid #dfa96b;border-radius:16px;padding:8px 10px;margin:10px 0}.g-grup h3{margin:2px 0 6px}
+      .g-identitas{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:left;margin:0}.g-identitas dt{font-weight:800}.g-identitas dd{margin:0}
+      .g-cptp{text-align:left}.g-coret small{margin-right:8px;font:700 11px sans-serif;align-self:center}
       .g-pancing{background:#c98a4b;border:4px solid #4a2c16;border-radius:20px;padding:10px;text-align:center;color:#2a1608;font-weight:800}
       .g-pancing button{margin:4px;min-height:44px;padding:8px 18px;border:3px solid #4a2c16;border-radius:999px;background:#fff6e5;color:#4a2c16;font:700 16px Fredoka,sans-serif;box-shadow:0 4px 0 #4a2c16}
       .g-banner{position:fixed;left:50%;top:16%;z-index:60;transform:translateX(-50%);width:max-content;max-width:92%;padding:10px 24px;border:4px solid #4a2c16;border-radius:999px;background:#ffd966;color:#4a2c16;text-align:center;font:700 20px Fredoka,sans-serif;animation:g-pop .5s cubic-bezier(.2,1.8,.4,1)}
@@ -480,7 +502,7 @@
   };
 
   // ---- Prestasi ----
-  const LENCANA = { pembeli: ['Pembeli Pertama', 'Bantu satu pembeli berhitung'], teliti: ['Kasir Teliti', '3 soal beruntun tanpa salah'], jelajah: ['Penjelajah Sekolah', 'Kunjungi 4 zona'], ramah: ['Ramah Tamah', 'Mengobrol dengan NPC'], juara: ['Juara Hitung', 'Selesaikan semua soal'], buku: ['Kutu Buku', 'Tamatkan satu buku'] };
+  const LENCANA = { pembeli: ['Pembeli Pertama', 'Bantu satu pembeli berhitung'], teliti: ['Kasir Teliti', '3 soal beruntun tanpa salah'], jelajah: ['Penjelajah Sekolah', 'Kunjungi 4 zona'], ramah: ['Ramah Tamah', 'Mengobrol dengan NPC'], juara: ['Juara Hitung', 'Selesaikan semua soal'], buku: ['Kutu Buku', 'Tamatkan satu buku'], tanya: ['Anak Peduli', 'Tanyai Petani atau Peternak'], tolong: ['Tangan Penolong', 'Bantu warga berhitung sampai selesai'], sempurna: ['Tanpa Salah', 'Selesaikan satu soal tanpa salah'], pustaka: ['Sahabat Perpustakaan', 'Baca buku di perpustakaan'], rajin: ['Rajin Berlatih', 'Selesaikan 10 soal'] };
   const ambil = k => { try { return JSON.parse(baca(k) || '[]'); } catch (e) { return []; } };
   const punya = new Set(ambil('dm_prestasi')), kunjung = new Set(ambil('dm_kunjung')), tuntas = new Set();
   let beruntun = 0, galat = false;
@@ -558,17 +580,17 @@
     const wadah = $('.g-coret', m);
     if (kali) {
       let u = 0;
-      const kotak = (n, geser = 0) => `<div>${String(n).split('').reverse().map(x => `<input readonly data-u="${u++}" data-j="${x}">`).reverse().join('')}${'<i></i>'.repeat(geser)}</div>`;
+      const kotak = (n, geser = 0, ket = '') => `<div><small>${ket}</small>${String(n).split('').reverse().map(x => `<input readonly data-u="${u++}" data-j="${x}">`).reverse().join('')}${'<i></i>'.repeat(geser)}</div>`;
       const bagian = String(b).split('').reverse().map(Number);
-      wadah.innerHTML = `<div>${a}</div><div class="g-garis">${b} <b>×</b></div>` + bagian.map((x, i) => kotak(a * x, i)).join('') + (bagian.length > 1 ? `<div class="g-garis"></div>${kotak(a * b)}` : '');
+      wadah.innerHTML = `<div>${a}</div><div class="g-garis">${b} <b>×</b></div>` + bagian.map((x, i) => kotak(a * x, i, ['× satuan', '× puluhan'][i])).join('') + (bagian.length > 1 ? `<div class="g-garis"></div>${kotak(a * b, 0, 'jumlah')}` : '');
     } else wadah.innerHTML = papanPorogapit(a, b);
     const isian = [...wadah.querySelectorAll('input')].sort((x, y) => x.dataset.u - y.dataset.u);
-    let i = 0;
+    let i = 0, salah = false;
     const tandai = () => isian.forEach((x, k) => x.classList.toggle('aktif', k === i));
     ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].forEach(d => $('.g-angka', m).append(tombol(d, () => {
       const x = isian[i]; if (!x) return;
-      x.value = d; x.classList.toggle('err', d !== x.dataset.j);
-      if (d === x.dataset.j) { i++; tandai(); if (!isian[i]) { kabar('Hebat, coretanmu benar!'); selesai?.(); } }
+      x.value = d; x.classList.toggle('err', d !== x.dataset.j); salah = salah || d !== x.dataset.j;
+      if (d === x.dataset.j) { i++; tandai(); if (!isian[i]) { kabar('Hebat, coretanmu benar!'); selesai?.(!salah); } }
     })));
     tandai(); $('.g-papan', m).append(tombol('Tutup', () => m.remove()));
   }
@@ -576,7 +598,13 @@
     const acak = (x, y) => x + Math.floor(Math.random() * (y - x + 1)), kali = Math.random() < .5;
     const [benda, wadah] = (siapa === 'Petani' ? [['bibit padi', 'petak'], ['jagung', 'karung'], ['tomat', 'keranjang']] : [['butir telur', 'rak'], ['liter susu', 'ember'], ['ikat jerami', 'gerobak']])[acak(0, 2)];
     const b = kali ? acak(11, 29) : acak(3, 9), a = kali ? acak(12, 49) : b * acak(12, 99);
-    coretan(a, kali ? '×' : ':', b, `<b>Pak ${siapa}:</b> ` + (kali ? `Ada ${b} ${wadah}, tiap ${wadah} berisi ${a} ${benda}. Berapa semuanya?` : `${a} ${benda} dibagi rata ke ${b} ${wadah}. Berapa isi tiap ${wadah}?`), () => tambahKoin(10));
+    coretan(a, kali ? '×' : ':', b, `<b>Pak ${siapa}:</b> ` + (kali ? `Ada ${b} ${wadah}, tiap ${wadah} berisi ${a} ${benda}. Berapa semuanya?` : `${a} ${benda} dibagi rata ke ${b} ${wadah}. Berapa isi tiap ${wadah}?`), benar => { tambahKoin(10); raih('tolong'); catatRapor('Bantu ' + siapa, benar); });
+    raih('tanya');
+  }
+  function bukaCPTP() {
+    const { cp, tp } = EX().cptp, li = a => a.map(x => `<li>${x}</li>`).join('');
+    const m = modal(`<h2>CP & TP Matematika</h2><div class="g-cptp"><h3>Capaian Pembelajaran</h3><ul>${li(cp)}</ul><h3>Tujuan Pembelajaran</h3><ol>${li(tp)}</ol></div>`);
+    $('.g-papan', m).append(tombol('Tutup', () => m.remove()));
   }
   function kuisKelas(n) {
     if (!$('#g-porog-css')) { const g = buat('style', '', `.g-porog{margin:4px auto;border-collapse:collapse;font-weight:800}.g-porog td{width:34px;text-align:center}.g-porog .atas td{border-top:3px solid #4a2c16}
@@ -602,9 +630,12 @@
         // urutan porogapit: hasil, hasil kali, lalu sisa; lompat ke kotak kosong berikutnya
         const kosong = kotak.find(x => !x.value); if (kosong) pilihKotak(kosong);
       })));
-      if (n >= 5) $('.g-pilihan', b).append(tombol('💡 Petunjuk', () => { $('.g-kata', b).textContent = '💡 ' + petunjuk(n, q); }));
+      $('.g-pilihan', b).append(tombol('💡 Petunjuk', () => { $('.g-kata', b).textContent = '💡 ' + petunjuk(n, q); }));
       const hit = /(\d+)\s*([:÷×])\s*(\d+)/.exec(q.t);
-      if (hit) $('.g-pilihan', b).append(tombol('✏️ Coretan', () => coretan(+hit[1], hit[2], +hit[3])));
+      if (q.kali) { // Kelas 4: kerjakan di perkalian bersusun, jawaban terisi otomatis
+        const buka = () => coretan(q.kali[0], '×', q.kali[1], q.t, benar => { kotak[0].value = q.j; if (!benar) salah = true; $('.g-kata', b).textContent = 'Coretan selesai. Tekan Periksa!'; });
+        $('.g-pilihan', b).append(tombol('✏️ Coretan', buka)); buka();
+      } else if (hit) $('.g-pilihan', b).append(tombol('✏️ Coretan', () => coretan(+hit[1], hit[2], +hit[3])));
       $('.g-pilihan', b).append(tombol('Periksa', () => {
         if (!pulpen) return kabar('Pulpenmu habis. Beli di Koperasi, ya!');
         const keliru = q.porog ? kotak.filter(x => x.value !== x.dataset.j) : kotak.filter(x => x.value !== q.j);
@@ -741,21 +772,29 @@
     if (Math.random() < .5) { tambahKoin(2); W.pikir(`${NAMA_HEWAN[jenis]} senang! +2 koin ❤️`); } else { ubahEnergi(5); W.pikir(`${NAMA_HEWAN[jenis]} senang! +5 energi ❤️`); }
   }
   function petunjuk(n, q) {
-    const s = q.t.replace(' = …', '');
-    if (n === 5) {
-      const [D, b] = q.porog, angka = String(D); let i = 1; while (+angka.slice(0, i) < b) i++;
-      return `Mulai dari angka depan: ${angka.slice(0, i)}. Berapa kali ${b} yang paling dekat tanpa melebihinya?`;
+    const s = q.t.replace(' = …', ''), angka = s.match(/\d+/g).map(Number);
+    if (q.porog) {
+      const [D, b] = q.porog, t = String(D); let i = 1; while (+t.slice(0, i) < b) i++;
+      return `Mulai dari ${t.slice(0, i)}: berapa kali ${b} yang paling dekat tanpa melebihinya? Kalikan, kurangi, lalu turunkan angka berikutnya.`;
     }
-    if (/porsi/.test(s)) return 'Hitung dulu semua porsi kelas: jumlah kelas × siswa tiap kelas.';
-    if (/buku/.test(s)) return 'Hitung dulu total harga: banyak buku × harga satu buku.';
-    const kurung = /\([^)]*\)/.exec(s); if (kurung) return `Kerjakan yang di dalam kurung dulu: ${kurung[0]}`;
-    const kali = /\d+ [×:] \d+/.exec(s); return kali ? `Kerjakan perkalian/pembagian dulu: ${kali[0]}` : 'Kerjakan perkalian atau pembagian lebih dulu.';
+    if (q.kali) { const [a, b] = q.kali; return `Hitung ${a} × ${b % 10} (satuan), lalu ${a} × ${b - b % 10} (puluhan), kemudian jumlahkan.`; }
+    if (/porsi/.test(s)) { const [k, sw, c] = angka; return `Kalikan ${k} × ${sw}, tambahkan ${c}, lalu kurangi ${sw}.`; }
+    if (/Sari/.test(s)) { const [j, h, uang] = angka; return `Total harga = ${j} × ${h}. Kembalian = ${uang} − total harga.`; }
+    const kurung = /\(([^)]*)\)/.exec(s);
+    if (kurung) return `Kerjakan dalam kurung dulu (${kurung[1]}), lalu pakai hasilnya di soal ${s.replace(kurung[0], '▢')}.`;
+    const kali = /(\d+) ([×:]) (\d+)/.exec(s);
+    if (kali) return `Kerjakan ${kali[0]} dulu, lalu pakai hasilnya di soal ${s.replace(kali[0], '▢')}.`;
+    const [a, b] = angka, tambah = s.includes('+');
+    if (b < 10 || a < 10) return tambah ? `Mulai dari ${Math.max(a, b)}, lalu hitung maju ${Math.min(a, b)} langkah.` : `Mulai dari ${a}, lalu hitung mundur ${b} langkah.`;
+    return `${tambah ? 'Tambahkan' : 'Kurangi'} puluhannya dulu: ${a} ${tambah ? '+' : '−'} ${b - b % 10}, lalu ${tambah ? 'tambahkan' : 'kurangi'} ${b % 10}.`;
   }
   const bacaRapor = () => { try { return JSON.parse(baca('dm_rapor')) || {}; } catch (e) { return {}; } };
   function catatRapor(n, sekaliCoba) {
     const r = bacaRapor(), k = r[n] || { soal: 0, benar: 0 }; k.soal++; if (sekaliCoba) k.benar++; r[n] = k; simpan('dm_rapor', JSON.stringify(r));
+    if (sekaliCoba) raih('sempurna');
+    if (Object.values(r).reduce((t, x) => t + x.soal, 0) >= 10) raih('rajin');
   }
-  const tabelRapor = () => { const r = bacaRapor(); return '<table style="margin:8px auto"><tr><th>Kelas</th><th>Soal selesai</th><th>Benar sekali coba</th></tr>' + [1, 2, 3, 4, 5, 6].map(n => { const k = r[n]; return `<tr><td>${n}</td><td>${k?.soal || 0}</td><td>${k ? Math.round(k.benar / k.soal * 100) + '%' : '–'}</td></tr>`; }).join('') + '</table>'; };
+  const tabelRapor = () => { const r = bacaRapor(); return '<table style="margin:8px auto"><tr><th>Kelas / Tugas</th><th>Soal selesai</th><th>Benar sekali coba</th></tr>' + [1, 2, 3, 4, 5, 6, 'Bantu Petani', 'Bantu Peternak', 'Bantu Pembeli'].map(n => { const k = r[n]; return `<tr><td>${n}</td><td>${k?.soal || 0}</td><td>${k ? Math.round(k.benar / k.soal * 100) + '%' : '–'}</td></tr>`; }).join('') + '</table>'; };
   let jedaPancing = 0; // cooldown 4 detik
   function tombolJeda(teks, aksi) {
     const b = tombol(teks, () => { if (Date.now() >= jedaPancing) aksi(); });
@@ -920,7 +959,7 @@
     W.onPancing = ada => { bMancing.hidden = !ada; };
     let dekatJenis = null;
     const bElus = tombol('❤️ Elus / Beri Makan', () => dekatJenis && elus(dekatJenis)); bElus.className = 'g-aksi3d'; bElus.style.cssText = 'bottom:172px;z-index:6'; bElus.hidden = true; document.body.append(bElus);
-    W.onHewan = jenis => { dekatJenis = jenis; bElus.hidden = !jenis; };
+    W.onHewan = jenis => { dekatJenis = jenis; bElus.hidden = !jenis; bElus.disabled = jenis === 'tidur'; bElus.textContent = jenis === 'tidur' ? '😴 Sedang tidur (zzz)' : '❤️ Elus / Beri Makan'; };
     let warga = null;
     const bBantu = tombol('🧮 Bantu Hitung', () => warga && bantuWarga(warga)); bBantu.className = 'g-aksi3d g-bantu'; bBantu.hidden = true; document.body.append(bBantu);
     W.onBantu = n => { warga = n; bBantu.hidden = !n; };
@@ -941,6 +980,7 @@
     $('.g-pilihan', b).append(tombol('💡 Tips belajar', () => kata(d.tips[i++ % d.tips.length])));
   }
   function modeBaca() {
+    raih('pustaka');
     const [b] = ruang('Mode Baca 📖', 'baca zoom');
     const rak = () => {
       b.innerHTML = '';
@@ -1324,7 +1364,7 @@
           const s = buat('div', 'g-sambut'); s.textContent = `Selamat Datang, ${namaSiswa}!`;
           document.body.append(s); nanti(() => s.remove(), 2300);
         } catch (e) { console.error(e); alert('Gagal mulai: ' + e.message); } };
-                $('.g-lobi div', el).append(tombol('🏆 Prestasi', bukaPrestasi), tombol('Mulai bermain', mulai), tombol('Cara bermain', ke('onGuide', 'guide')));
+                $('.g-lobi div', el).append(tombol('🎯 CP & TP', bukaCPTP), tombol('🏆 Prestasi', bukaPrestasi), tombol('Mulai bermain', mulai), tombol('Cara bermain', ke('onGuide', 'guide')));
       }
       if (id === 'guide') {
         const el = layar(id);
@@ -1519,7 +1559,7 @@
         if (!balon || ini.selesai) return;
         ini.selesai = true;
         ubahPulpen(-1); raih('pembeli'); beruntun = galat ? 0 : beruntun + 1; if (beruntun >= 3) raih('teliti');
-        tuntas.add(ini.question.id); if (ini.zone?.bgKey === 'lapangan') catatRapor(4, true);
+        tuntas.add(ini.question.id); catatRapor(ini.zone?.bgKey === 'lapangan' ? 4 : 'Bantu Pembeli', !galat);
         const total = window.GAME_DATA?.zones.flatMap(z => z.questions).length; if (total && tuntas.size >= total) raih('juara');
         nanti(() => {
           if (!balon.isConnected) return;
