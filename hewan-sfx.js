@@ -14,14 +14,15 @@
     kucing: [nada(0, .25, 500, 850, 'triangle'), nada(.25, .4, 850, 420, 'triangle', 7)]
   };
   A.hewan = jenis => {
-    if (!SUARA[jenis] || document.body.classList.contains('g-suara-mati')) return;
+    const vol = window.SFX_VOL ?? 1;
+    if (!vol || !SUARA[jenis] || document.body.classList.contains('g-suara-mati')) return;
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
       ctx.resume();
       SUARA[jenis].forEach(([t0, d, f1, f2, bentuk, getar]) => {
         const t = ctx.currentTime + t0, o = ctx.createOscillator(), g = ctx.createGain();
         o.type = bentuk; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
-        g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.12, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + d);
+        g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.12 * vol, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + d);
         o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + d);
         if (getar) {
           const l = ctx.createOscillator(), k = ctx.createGain();
