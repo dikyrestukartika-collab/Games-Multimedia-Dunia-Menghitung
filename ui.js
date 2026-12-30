@@ -103,6 +103,10 @@
   .g-ruang.kelas{background:linear-gradient(#e9f0d2 70%,#b98552 70%)}
   .g-papantulis{background:#2f6b4a;color:#f1f8e9;border:6px solid #8a5530;border-radius:8px;padding:12px;font-size:1.25em;font-weight:800}
   .g-ruang.kelas .g-pilihan button{min-width:90px}
+  .g-sapu{position:fixed;right:14px;bottom:104px;z-index:8;display:none;background:#2e7d32;color:#fff;border:3px solid #4a2c16;border-radius:16px;padding:10px 16px;font:inherit;font-weight:800}
+  body.g-tiga:not(.g-lobby):not(.g-diam) .g-sapu:not([hidden]){display:block}
+  .g-bel{position:absolute;right:8px;bottom:4px;margin:0}
+  .g-status{font-weight:800;margin:2px}
   .g-ompreng{font-size:2em;background:#cfd8dc;border-radius:12px;margin:4px}
   .g-mbg{position:absolute;left:8px;bottom:4px;margin:0}
   .g-ruang .g-mulut{animation:g-omong .32s 10}
@@ -375,9 +379,11 @@
     });
     papan.append(tombol('Tutup', () => m.remove()));
   }
-  let bonus = +baca('dm_bonus') || 0, hudAkhir = [0, 0, 0];
+  // satu dompet tersimpan untuk semua pemasukan & belanja
+  let dompet = +(baca('dm_dompet') ?? baca('dm_bonus')) || 0, koinLalu = 0, hudAkhir = [0, 0, 0];
+  const simpanDompet = () => simpan('dm_dompet', String(dompet));
   function tambahKoin(n) {
-    bonus += n; simpan('dm_bonus', String(bonus));
+    dompet += n; simpanDompet();
     const tambahan = [...$('#hud').children].filter(x => x.matches('button:not(.g-gir)'));
     isiHUD(...hudAkhir); $('#hud').append(...tambahan); suara('coin');
     const k = buat('div', 'g-toast', `🪙 +${n} koin`); document.body.append(k); setTimeout(() => k.remove(), 2500);
@@ -392,8 +398,10 @@
   }
   function isiHUD(coins, stars, totalStars) {
     hudAkhir = [coins, stars, totalStars];
+    if (coins > koinLalu) { dompet += coins - koinLalu; simpanDompet(); }
+    koinLalu = coins;
     const hud = $('#hud');
-    hud.innerHTML = `<span class="g-chip g-nama"></span><span class="g-chip">🪙 ${coins + bonus}</span><span class="g-chip">⭐ ${stars}${totalStars ? ' / ' + totalStars : ''}</span><button type="button" class="g-gir" aria-label="Pengaturan">⚙️</button>`;
+    hud.innerHTML = `<span class="g-chip g-nama"></span><span class="g-chip">🪙 ${dompet}</span><span class="g-chip">⭐ ${stars}${totalStars ? ' / ' + totalStars : ''}</span><button type="button" class="g-gir" aria-label="Pengaturan">⚙️</button>`;
     $('.g-nama', hud).textContent = '👤 ' + namaSiswa;
     
     $('.g-gir', hud).onclick = () => { suara('click'); bukaPengaturan(); };
@@ -473,7 +481,7 @@
   }
   function ruang(judul, kelas) {
     const r = buat('div', 'g-ruang ' + kelas, `<div class="g-latar"></div><div class="g-isi"><h2>${judul}</h2><div class="g-badan"></div></div>`);
-    const tutup = () => { r.remove(); W?.resume(); };
+    const tutup = () => { r.remove(); if (document.body.classList.contains('g-tiga')) W?.resume(); };
     const k = tombol('Keluar ke Halaman', tutup); k.className = 'g-pintu';
     if (kelas.startsWith('baca')) for (let y = 0; y < 3; y++) {
       const baris = buat('div', 'g-baris');
@@ -503,6 +511,84 @@
       })));
     };
     tampil();
+  }
+  function belIstirahat() {
+    if ($('.g-ruang')) return;
+    const [b, tutup] = ruang('🔔 Bel Istirahat (60 dtk)', 'kelas');
+    const pilihKelas = () => {
+      b.innerHTML = '<p>Pilih kelasmu. 3 benar beruntun = Combo ×2!</p><div class="g-pilihan"></div>';
+      for (let n = 1; n <= 6; n++) $('.g-pilihan', b).append(tombol(`Kelas ${n}`, () => main(n)));
+    };
+    const main = n => {
+      const akhirPada = Date.now() + 60000;
+      let soal = [], runtun = 0, koin = 0, benar = 0, selesai = false;
+      b.innerHTML = '<p class="g-status"></p><div class="g-papantulis"></div><p class="g-kata" role="status"></p><div class="g-pilihan"></div>';
+      const status = () => { $('.g-status', b).textContent = `⏱️ ${Math.max(0, Math.ceil((akhirPada - Date.now()) / 1000))} dtk · 🪙 ${koin}${runtun >= 3 ? ' · 🔥 Combo ×2' : ''}`; };
+      const lanjut = () => {
+        if (!soal.length) soal = EX().soalKelas(n);
+        const q = soal.pop(), kotak = $('.g-pilihan', b);
+        $('.g-papantulis', b).textContent = q.t; kotak.innerHTML = '';
+        q.opsi.forEach(o => kotak.append(tombol(o, () => {
+          if (selesai || Date.now() >= akhirPada) return;
+          const ya = o === q.j;
+          if (ya) { benar++; runtun++; koin += runtun >= 3 ? 4 : 2; } else runtun = 0;
+          suara(ya ? 'correct' : 'wrong'); $('.g-kata', b).textContent = ya ? 'Benar!' : `Jawabannya ${q.j}.`;
+          status(); lanjut();
+        })));
+      };
+      const jam = setInterval(() => {
+        if (!b.isConnected) { if (koin) tambahKoin(koin); return clearInterval(jam); }
+        status();
+        if (Date.now() < akhirPada) return;
+        clearInterval(jam); selesai = true;
+        b.innerHTML = `<div class="g-papantulis">Bel berbunyi! ${benar} benar, +${koin} koin</div><div class="g-pilihan"></div>`;
+        if (koin) tambahKoin(koin);
+        $('.g-pilihan', b).append(tombol('Main lagi', pilihKelas), tombol('Selesai', tutup));
+      }, 250);
+      status(); lanjut();
+    };
+    pilihKelas();
+  }
+  const BARANG = [['merah', '🎒 Tas Merah', 0, 'tas', 0xc62828], ['biru', '🎒 Tas Biru Laut', 20, 'tas', 0x0277bd], ['kuning', '🎒 Tas Kuning Ceria', 25, 'tas', 0xfbc02d], ['ungu', '🎒 Tas Ungu', 30, 'tas', 0x7b1fa2], ['topi', '🧢 Topi Olahraga', 40, 'topi', true], ['kacamata', '👓 Kacamata Pintar', 35, 'kacamata', true]];
+  let toko = {};
+  try { toko = JSON.parse(baca('dm_toko')) || {}; } catch (e) { /* data lama rusak: mulai baru */ }
+  toko = { punya: Array.isArray(toko.punya) ? toko.punya : ['merah'], pakai: toko.pakai || {} };
+  const gayaPemain = () => Object.fromEntries(BARANG.filter(x => toko.pakai[x[3]] === x[0]).map(x => [x[3], x[4]]));
+  function tokoAksesori() {
+    const [b] = ruang('Toko Aksesori 🎒', 'kelas');
+    const gambar = pesan => {
+      b.innerHTML = `<p class="g-kata" role="status">${pesan || `Dompetmu: 🪙 ${dompet}`}</p><div class="g-pilihan"></div>`;
+      BARANG.forEach(([id, nama, harga, jenis]) => {
+        const punya = toko.punya.includes(id), dipakai = toko.pakai[jenis] === id;
+        const hijab = jenis === 'topi' && (avatarPemain === 'siswi' || avatarPemain.endsWith('_p'));
+        const t = tombol(`${nama}<br><small>${hijab ? 'tidak untuk hijab' : dipakai ? '✅ Dipakai' : punya ? 'Pakai' : '🪙 ' + harga}</small>`, () => {
+          if (!punya) {
+            if (dompet < harga) return gambar(`Koin belum cukup, kurang ${harga - dompet}.`);
+            dompet -= harga; simpanDompet(); toko.punya.push(id);
+            const tambahan = [...$('#hud').children].filter(x => x.matches('button:not(.g-gir)'));
+            isiHUD(...hudAkhir); $('#hud').append(...tambahan);
+          }
+          toko.pakai[jenis] = dipakai && jenis !== 'tas' ? null : id;
+          simpan('dm_toko', JSON.stringify(toko)); W?.gaya(gayaPemain()); suara('coin'); gambar();
+        });
+        t.disabled = hijab; $('.g-pilihan', b).append(t);
+      });
+    };
+    gambar();
+  }
+  function pilihKoperasi(layani) {
+    const [b, tutup] = ruang('Koperasi', 'kelas');
+    b.append(tombol('🧮 Layani Pembeli', () => { tutup(); layani(); }), tombol('Toko Aksesori 🎒', () => { tutup(); tokoAksesori(); }));
+  }
+  let koinSapu = 0;
+  function tombolSapu() {
+    const t = tombol('Sapu 🧹', () => {
+      if (!W?.sapu()) return;
+      suara('click');
+      if (koinSapu < 30) { koinSapu += 3; tambahKoin(3); } else W.pikir('Lapangan makin bersih!');
+    });
+    t.className = 'g-sapu'; t.hidden = true; document.body.append(t);
+    W.onSampah = ada => { t.hidden = !ada; };
   }
   function ruangBK() {
     const [b] = ruang('Ruang BK', 'bk'), d = EX().bk;
@@ -743,6 +829,7 @@
         };
         if (dunia) W.ajakEl = dunia.sapa;
         W.onSiap = () => document.body.classList.remove('g-diam');
+        W.gaya(gayaPemain()); tombolSapu();
         UI.showScreen(layarKini);
       }).catch(e => console.error('3D gagal dimuat', e));
   }
@@ -928,7 +1015,7 @@
       dunia.sapa.hidden = true; if (W) W.ajakEl = dunia.sapa;
       el.append(dunia.sapa);
       $('.g-menu', el).append(tombol('Lihat rapor', () => aksi.onReport ? aksi.onReport() : UI.showScreen('report')),
-        tombol('Menu', () => UI.showScreen('menu')), tombol('🏆 Prestasi', bukaPrestasi));
+        tombol('Menu', () => UI.showScreen('menu')), tombol('🏆 Prestasi', bukaPrestasi), tombol('🔔 Bel Istirahat', belIstirahat));
       dunia.masuk = tombol('', () => {
         const z = dunia.dekat;
         if (!z || sedangMuat) return;
@@ -937,7 +1024,7 @@
         if (z.bgKey === 'lapangan' && W && +kelasNo !== 4) return kuisKelas(+kelasNo);
         pos = pintu(denah(), z.bgKey); // keluar nanti = depan pintu ini
         const masuk = () => muat(z.bgKey === 'lapangan' && W ? 'Kelas ' + kelasNo : RUANG[z.bgKey].nama, () => onSelectZone?.(z.id));
-        if (z.bgKey === 'perpustakaan') pilihPerpus(masuk); else masuk();
+        if (z.bgKey === 'perpustakaan') pilihPerpus(masuk); else if (z.bgKey === 'warung' && W) pilihKoperasi(masuk); else masuk();
       });
       dunia.masuk.className = 'g-masuk'; dunia.masuk.hidden = true;
       el.append(dunia.masuk);
@@ -959,6 +1046,9 @@
       const pembeli = q.avatarKey === 'guru' && q.speaker.startsWith('Bu ') ? 'guru_p' : q.avatarKey;
       if (zone.bgKey === 'kantin') nanti(() => {
         const t = tombol('🍱 MBG', () => mejaMBG('kantin')); t.className = 'g-mbg'; $('.g-stan')?.append(t);
+      }, 60);
+      if (zone.bgKey === 'kantin' || zone.bgKey === 'warung') nanti(() => {
+        const t = tombol('🔔 60 dtk', belIstirahat); t.className = 'g-bel'; $('.g-stan')?.append(t);
       }, 60);
       const lain = ['siswi', 'siswa', 'guru'].filter(k => k !== q.avatarKey), R = RUANG[zone.bgKey] || RUANG.warung;
       el.innerHTML = `<div class="g-stan">
@@ -1073,9 +1163,9 @@
       const { coins = 0, stars = 0, totalStars = 0, storyPct = 0, mathPct = 0 } = stats;
       const bar = (nama, v) => `<p>${nama}: <b>${Math.round(v)}%</b><br><progress max="100" value="${v}" style="width:90%;height:22px"></progress></p>`;
       const el = layar('report');
-      el.innerHTML = `<div class="g-papan"><h2>Rapor Harian — ${sd}</h2><p>Nilai Akhir: <b style="font-size:1.8em">${skor}</b> / 100<br>Predikat: <b>${predikat}</b></p><p>👤 <b>${namaSiswa}</b></p><p>🪙 ${coins + bonus} koin<br>⭐ ${stars}${totalStars ? ' dari ' + totalStars : ''} bintang</p>${bar('Pemahaman cerita', storyPct)}${bar('Ketelitian hitung bersusun', mathPct)}</div>`;
+      el.innerHTML = `<div class="g-papan"><h2>Rapor Harian — ${sd}</h2><p>Nilai Akhir: <b style="font-size:1.8em">${skor}</b> / 100<br>Predikat: <b>${predikat}</b></p><p>👤 <b>${namaSiswa}</b></p><p>🪙 ${dompet} koin<br>⭐ ${stars}${totalStars ? ' dari ' + totalStars : ''} bintang</p>${bar('Pemahaman cerita', storyPct)}${bar('Ketelitian hitung bersusun', mathPct)}</div>`;
       el.firstChild.append(tombol('Ke peta sekolah', () => aksi.onMap ? aksi.onMap() : UI.showScreen('map')),
-        tombol('Main dari awal', () => (bonus = 0, simpan('dm_bonus', '0'), aksi.onReset ? aksi.onReset() : UI.showScreen('menu'))));
+        tombol('Main dari awal', () => (dompet = 0, simpanDompet(), aksi.onReset ? aksi.onReset() : UI.showScreen('menu'))));
       UI.showScreen('report');
     }
   };

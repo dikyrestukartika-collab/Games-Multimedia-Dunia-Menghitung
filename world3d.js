@@ -105,8 +105,11 @@
     pasang(new T.CylinderGeometry(.38, .68, .42, 10, 1, true), 1.34, -.02, .66);
   }
 
-  function orang(key) {
-    const o = AVATAR[key] || AVATAR.siswa, g = new T.Group(), kulit = 0xf1c08e;
+  function orang(key, gaya) {
+    const o = { ...(AVATAR[key] || AVATAR.siswa) };
+    if (gaya?.tas) o.tas = gaya.tas;
+    if (gaya?.topi && !o.jilbab) o.topi = 0x2e9e57;
+    const g = new T.Group(), kulit = 0xf1c08e;
     const anggota = (x, y, w, h, c) => {
       const p = new T.Group(); p.position.set(x, y, 0); g.add(p);
       balok(w, h, w, c, 0, -h / 2, 0, p);
@@ -143,7 +146,12 @@
     }
     const dewasa = !/^sisw/.test(key) && !!AVATAR[key];
     g.scale.setScalar(dewasa ? .73 : .58); g.radius = dewasa ? .55 : .45;
-    g.mulut = balok(.22, .05, .04, 0x8c2f2f, 0, 1.77, .36, g); scene.add(g); return g;
+    g.mulut = balok(.22, .05, .04, 0x8c2f2f, 0, 1.77, .36, g); 
+    if (gaya?.kacamata) {
+      [-.14, .14].forEach(x => [[0, .09, .2, .03], [0, -.09, .2, .03], [-.1, 0, .03, .2], [.1, 0, .03, .2]].forEach(([dx, dy, a, b]) => balok(a, b, .03, 0x1b1b1b, x + dx, 1.98 + dy, .39, g)));
+      balok(.08, .03, .03, 0x1b1b1b, 0, 2, .39, g);
+    }
+    scene.add(g); return g;
   }
 
   function kedip(g, dt, bicara) {
@@ -229,6 +237,17 @@
       const bukit = mesh(faset(new T.IcosahedronGeometry(9, 1)), i % 2 ? 0x8cc063 : 0x7aaf55, Math.cos(s) * r, -1.5, Math.sin(s) * r);
       bukit.scale.y = .3 + (i % 4) * .07; bukit.castShadow = false;
     }
+  }
+
+  // sampah lapangan: kertas & daun kering, muncul lagi setelah 60 detik
+  const sampah = [], serpih = [];
+  let dekatSampah = null, ayunSapu = 0, sapuTangan = null, gayaKini = null, avatarKini = 'siswa';
+  function taburSampah() {
+    [[.9, 10.8], [-9, 6], [10, -4], [-14, 10.5], [13, 11], [-8, -7.5], [7, 8]].forEach(([x, z], i) => {
+      const kertas = i % 2 === 0;
+      const m = mesh(faset(kertas ? new T.IcosahedronGeometry(.17, 0) : new T.ConeGeometry(.22, .06, 5)), kertas ? 0xf5f5f0 : 0xa0662c, x, kertas ? .2 : .1, z);
+      m.pulih = 0; sampah.push(m);
+    });
   }
 
   function ucapan(g) {
@@ -430,6 +449,23 @@
     const hemat = set.grafik === '360p' || set.grafik === '480p';
     if (set.grafik !== '360p') angin.value = waktu;
     taman.forEach(im => { im.count = hemat ? im.penuh >> 1 : im.penuh; });
+    // sampah terdekat (tidak bisa menyapu saat kedua tangan memegang ompreng)
+    let s1 = null;
+    sampah.forEach(m => {
+      if (!m.visible && (m.pulih -= dt) <= 0) m.visible = true;
+      if (m.visible && mode === 'main' && !api.pegang && Math.hypot(p.x - m.position.x, p.z - m.position.z) < 1.3) s1 = m;
+    });
+    if (s1 !== dekatSampah) { dekatSampah = s1; api.onSampah?.(!!s1); }
+    if (ayunSapu > 0) {
+      ayunSapu -= dt;
+      pemain.tangan[1].rotation.set(-.8, 0, Math.sin(ayunSapu * 16) * .5);
+      if (ayunSapu <= 0 && sapuTangan) { sapuTangan.parent?.remove(sapuTangan); sapuTangan = null; }
+    }
+    for (let i = serpih.length; i--;) {
+      const q = serpih[i]; q.umur -= dt; q.vy -= 9 * dt;
+      q.position.x += q.vx * dt; q.position.y += q.vy * dt; q.position.z += q.vz * dt;
+      if (q.umur <= 0) { scene.remove(q); q.geometry.dispose(); serpih.splice(i, 1); }
+    }
     // pose memegang ompreng dikunci paling akhir, sesudah semua ayunan
     if (api.pegang) pemain.tangan.forEach(t => { t.rotation.set(-1.1, 0, 0); });
     R.render(scene, cam);
@@ -445,8 +481,8 @@
       R.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
       el.appendChild(R.domElement);
       scene = new T.Scene(); cam = new T.PerspectiveCamera(62, 1, .1, 320);
-      bangun(); langit();
-      pemain = orang(opsi.avatar); pemain.position.set(0, 0, 11.5); pemain.rotation.y = yaw = Math.PI;
+      bangun(); langit(); taburSampah();
+      avatarKini = opsi.avatar || 'siswa'; pemain = orang(avatarKini); pemain.position.set(0, 0, 11.5); pemain.rotation.y = yaw = Math.PI;
       suaraku = gelembung(0, 3.2, 0, pemain); suaraku.scale.set(3 / pemain.scale.x, .47 / pemain.scale.x, 1); cam.position.set(0, 3, 17); lihat.set(0, 1.5, 11.5);
       // geser layar = putar kamera
       let geser = null;
@@ -470,10 +506,25 @@
     setSekolah(n) { gerbang.forEach(f => f(n.toUpperCase())); },
     setAvatar(k) {
       if (!pemain) return;
-      const lama = pemain; pemain = orang(k);
+      avatarKini = k; sapuTangan = null; ayunSapu = 0; const lama = pemain; pemain = orang(k, gayaKini);
       pemain.position.copy(lama.position); pemain.rotation.copy(lama.rotation);
       lama.traverse(o => o.geometry?.dispose()); pemain.add(suaraku); if (kotak) pemain.add(kotak); if (nampan) pemain.add(nampan); suaraku.scale.set(3 / pemain.scale.x, .47 / pemain.scale.x, 1); scene.remove(lama);
     },
+    sapu() {
+      const m = dekatSampah;
+      if (!m || !m.visible || ayunSapu > 0 || api.pegang) return false;
+      m.visible = false; m.pulih = 60; ayunSapu = .7;
+      if (avatarKini.indexOf('kebersihan') !== 0) {
+        sapuTangan = new T.Group(); sapuTangan.position.set(0, -.76, .08); sapuTangan.rotation.x = .3; pemain.tangan[1].add(sapuTangan);
+        balok(.07, 1, .07, 0xa9713d, 0, -.1, 0, sapuTangan); balok(.42, .28, .14, 0xe0b04a, 0, -.65, 0, sapuTangan);
+      }
+      for (let i = 0; i < 8; i++) {
+        const q = balok(.08, .08, .08, i % 2 ? 0xffe082 : 0xd7ccc8, m.position.x, .2, m.position.z);
+        Object.assign(q, { umur: .7, vx: Math.random() * 2 - 1, vy: 2 + Math.random() * 2, vz: Math.random() * 2 - 1 }); serpih.push(q);
+      }
+      return true;
+    },
+    gaya(g) { gayaKini = g; api.setAvatar(avatarKini); },
     setMisi(tersedia) { npc.forEach(g => { if (g.seru) g.seru.visible = tersedia.includes(g.misi); }); },
     bawa(ya, warna) {
       if (!pemain) return;

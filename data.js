@@ -133,6 +133,7 @@ window.GAME_EXTRA.soalKelas = function (kelas) {
     1: () => { const a = r(1, 19); if (Math.random() < .5) { const b = r(1, 20 - a); return [`${a} + ${b} = …`, a + b]; } const b = r(1, a); return [`${a} − ${b} = …`, a - b]; },
     2: () => pilih([() => { const a = r(20, 70), b = r(5, 100 - a); return [`${a} + ${b} = …`, a + b]; }, () => { const a = r(40, 100), b = r(5, a - 20); return [`${a} − ${b} = …`, a - b]; }, () => { const a = pilih([2, 3, 5]), b = r(1, 10); return [`${a} × ${b} = …`, a * b]; }])(),
     3: () => { const a = r(2, 10), b = r(2, 10); return Math.random() < .5 ? [`${a} × ${b} = …`, a * b] : [`${a * b} : ${a} = …`, b]; },
+    4: () => { const a = r(11, 49), b = r(2, 9); return [`${a} × ${b} = …`, a * b]; },
     5: () => pilih([() => { const a = r(11, 40), b = r(3, 9), c = r(5, 30); return [`${a} × ${b} + ${c} = …`, a * b + c]; }, () => { const a = r(1, 9) / 10, b = r(1, 9) / 10; return [`${angka(a)} + ${angka(b)} = …`, a + b]; }, () => { const p = pilih([2, 4, 5]), n = p * r(3, 12); return [`1/${p} dari ${n} = …`, n / p]; }])(),
     6: () => pilih([() => { const h = r(4, 12) * 1000, n = r(3, 6), d = pilih([10, 20, 25]); return [`Di Koperasi, ${n} buku @Rp${angka(h)} mendapat diskon ${d}%. Berapa rupiah yang dibayar?`, n * h * (100 - d) / 100]; }, () => { const k = r(4, 6), s = r(24, 32), c = r(5, 20); return [`Stok MBG: ${k} kelas × ${s} ompreng, ditambah ${c} cadangan. Lalu ${s} ompreng sudah dibagikan. Sisanya?`, k * s + c - s]; }])()
   }[kelas];

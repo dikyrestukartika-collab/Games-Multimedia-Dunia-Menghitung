@@ -1,6 +1,6 @@
 # CHECKPOINT: Dunia Menghitung (SD Negeri Wonosari)
 
-## Status: v4.8 — HUD Bersih, Soal Kelas 1–6 & Mode Baca Baru
+## Status: v4.9a — Gameplay (bagian 1 dari 3)
 - [x] Tahap 1: `index.html`
 - [x] Tahap 2: `data.js` (4 zona, 8 soal, semua hasil < 1000)
 - [x] Tahap 3: `background.js` (map, warung, kantin, perpustakaan, lapangan)
@@ -192,3 +192,9 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Kelas 1,2,3,5,6: kuis 5 soal acak (+2 koin), di luar bintang/rapor. Kelas 4: counter bersusun.
 - Rak buku DOM bersekat; 3 buku panduan (`dm_baca2`).
 - [ ] Uji HP Android.
+
+## v4.9a (patch `ui.js`, `world3d.js`, `data.js`)
+- Bel Istirahat (Menu, Kantin, Koperasi): 60 dtk, 2 koin/benar, 4 saat combo; tidak masuk rapor.
+- Sapu Sampah: 7 sampah, muncul lagi 60 dtk, koin maks 30 per sesi; tidak bisa sambil bawa ompreng.
+- Toko Aksesori di Koperasi (`dm_toko`); dompet tersimpan `dm_dompet`.
+- Berikutnya (disetujui): v4.9b pose & stamina (visual), InstancedMesh/LOD, gabung geometri statis. v4.9c rendering: toon tetap, PBR hanya kaca/ompreng/air; 360/480p efek ringan, 720p+ normal map & soft shadow, +Ultra refleksi/caustics; bloom sprite; ACES 1.1; status v4.9.
