@@ -214,7 +214,7 @@
   }
   let desa = null, jedaAjak = 0, umurAjak = 0;
   let teman = null, obrol = null, ke = 0, bicara = null, suaraku = null, kotak = null, nampan = null;
-  const DIALOG = [['Sudah makan?', 'Sudah, kue lapis enak!', 'Wah, aku mau juga!'], ['Kamu suka berhitung?', 'Suka, apalagi perkalian!', 'Hebat, ayo berlatih!'], ['Mau ke mana?', 'Mau ke Koperasi.', 'Selamat melayani!']];
+  const DIALOG = [['Sudah makan?', 'Sudah, kue lapis enak!', 'Wah, aku mau juga!'], ['Kamu suka berhitung?', 'Suka, apalagi perkalian!', 'Hebat, ayo berlatih!'], ['Mau ke mana?', 'Mau ke Koperasi.', 'Semangat berhitung!']];
   const OBROLAN = [['Hai, kamu tadi makan apa?', 'Aku beli kue lapis di kantin!'], ['Hai, siapa namamu?', 'Aku Dito! Ayo main di lapangan.'], ['PR perkalian sudah?', 'Sudah dong, gampang!']];
 
   const angin = { value: 0 }, taman = [], batu = [], percik = [];
@@ -648,7 +648,9 @@
     const riak = new T.Mesh(new T.RingGeometry(.3, .37, 18).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); g.add(riak);
     const ujung = new T.Vector3(), tuju = new T.Vector3(); let hasil = null;
     hidup.push(dt => {
-      g.visible = !!mancing; if (!mancing) { joran.parent?.remove(joran); return; }
+      g.visible = !!mancing;
+      if (hasil && (!mancing || ikanT < 0)) { scene.remove(hasil); hasil.traverse(m => m.geometry?.dispose()); hasil = null; }
+      if (!mancing) { joran.parent?.remove(joran); return; }
       if (joran.parent !== pemain) { pemain.add(joran); joran.position.set(.5, .95, .35); }
       if (lemparT >= 0) lemparT = Math.min(1, lemparT + dt * 1.3);
       const t = Math.max(0, lemparT);
@@ -668,7 +670,6 @@
         hasil.position.copy(cam.position).lerp(tuju, .4); hasil.position.lerpVectors(tuju, hasil.position, u); hasil.position.y += Math.sin(u * Math.PI) * .4;
         hasil.lookAt(cam.position); hasil.rotateY(Math.sin(waktu * 3) * .25); hasil.rotateZ(Math.sin(waktu * 14) * .15);
         hasil.updateMatrixWorld(); hasil.localToWorld(bulat.position.set(.75, 0, 0)); const q = gTali.attributes.position; q.setXYZ(1, bulat.position.x, bulat.position.y, bulat.position.z); q.needsUpdate = true;
-        if (ikanT > 3) { scene.remove(hasil); hasil.traverse(m => m.geometry?.dispose()); hasil = null; ikanT = -1; }
       }
     });
   }
@@ -1336,12 +1337,13 @@
     },
     get dalam() { return !!dalam; },
     pancing(on) {
-      if (!on) { if (mancing) api.pegang = api.pegangLama; mancing = null; gigit = false; return; }
+      if (!on) { if (mancing) api.pegang = api.pegangLama; mancing = null; gigit = false; ikanT = -1; return; }
       mancing = spot; if (!mancing) return;
       api.pegangLama = api.pegang; api.pegang = true; lemparT = -1;
       pemain.position.set(...mancing.diri); pemain.rotation.y = yaw = mancing.arah;
     },
-    lempar() { lemparT = 0; },
+    lempar() { lemparT = 0; ikanT = -1; },
+    simpanIkan() { ikanT = -1; },
     tarik(warna) { ikanT = 0; ikanWarna = warna; },
     set umpan(v) { gigit = v; window.GAME_AUDIO?.cipratan?.(); },
     putar(dx, dy) { if (mode !== 'main') return; yaw -= dx * .008; pitch = Math.max(-.26, Math.min(1.05, pitch + dy * .006)); },
@@ -1350,7 +1352,7 @@
     masuk(k) {
       if (dalam || !window.INTERIOR3D) return false;
       const r = window.INTERIOR3D({ T, balok, mesh, faset, papan3d: (g, t, w, x, y, z) => papan(t, w, x, y, z, 0, g) }, k);
-      r.asal = { p: pemain.position.clone(), yaw }; dalam = r; duduk = false; titikKini = null;
+      r.asal = { p: pemain.position.clone(), yaw }; r.titik?.forEach(q => { if (q.id === 'layani') q.label = '🛍️ Tanya / Belanja'; }); dalam = r; duduk = false; titikKini = null;
       hias(r, k);
       r.scene.add(pemain); pemain.position.set(0, 0, r.d - 2.5); pemain.rotation.y = yaw = Math.PI;
       clearDuplicateCharacters(); cam.position.set(0, 3.6, r.d - .3); lihat.set(0, 1.1, 0); return true;

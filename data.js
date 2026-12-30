@@ -89,7 +89,7 @@ window.GAME_EXTRA = {
     mbg: { ajak: 'Bantu antar MBG ke Kelas {k}, yuk?', tujuan: 'mbg', nama: 'Ruang MBG', kiat: 'Wah, aku harus mengantarkan MBG ini ke Kelas {k}!', koin: 20 }
   },
   buku: [
-    { judul: 'Panduan Dunia Menghitung', ikon: '🗺️', hal: [['🕹️', 'Gerakkan analog untuk berjalan. Geser layar untuk memutar kamera. Berdiri di pintu, lalu tekan Masuk.'], ['🏫', 'Kelas 1–6 berisi soal sesuai tingkatnya. Kelas 4 melatih perkalian bersusun.'], ['🛒', 'Di Koperasi dan Kantin, layani pembeli dan hitung pesanannya.'], ['🍱', 'Di Ruang MBG, pilih paket lalu antar ke kelas. Ruang BK untuk bercerita, tanpa hitungan.']] },
+    { judul: 'Panduan Dunia Menghitung', ikon: '🗺️', hal: [['🕹️', 'Gerakkan analog untuk berjalan. Geser layar untuk memutar kamera. Berdiri di pintu, lalu tekan Masuk.'], ['🏫', 'Kelas 1–6 berisi soal sesuai tingkatnya. Kelas 4 melatih perkalian bersusun.'], ['🛒', 'Di Koperasi dan Kantin, bantu hitung belanjaan dan pesanan.'], ['🍱', 'Di Ruang MBG, pilih paket lalu antar ke kelas. Ruang BK untuk bercerita, tanpa hitungan.']] },
     { judul: 'Buku Menu & Gizi MBG', ikon: '🍱', hal: [['🍚', 'Sekat 1, makanan pokok: nasi sebagai sumber tenaga.'], ['🍗', 'Sekat 2, lauk: ayam, ikan, telur, tahu, atau tempe untuk pertumbuhan.'], ['🥦', 'Sekat 3, sayur: serat dan vitamin.'], ['🍌', 'Sekat 4, buah: vitamin. Sekat 5, susu: kalsium untuk tulang.']] },
     { judul: 'Trik Menghitung di Koperasi', ikon: '🧮', hal: [['1️⃣', 'Susun angka: satuan di bawah satuan, puluhan di bawah puluhan.'], ['📝', 'Hitung dari satuan. Jika hasilnya 10 atau lebih, tulis puluhannya di kotak Simpan.'], ['➕', 'Saat mengalikan dengan puluhan, mulai dengan 0 di satuan. Lalu jumlahkan kedua baris.']] }
   ],
@@ -156,5 +156,5 @@ window.GAME_DATA.ikan = [
   { nama: '🐟 Ikan Lele', peluang: 20, isi: 30, jual: 18, warna: 0x4a4a52 },
   { nama: '🐠 Ikan Mas', peluang: 14, isi: 35, jual: 30, warna: 0xf5a623 },
   { nama: '🐟 Ikan Gabus', peluang: 8, isi: 45, jual: 40, warna: 0x6b5a3a },
-  { nama: '🐊 Ikan Toman', peluang: 3, isi: 60, jual: 75, warna: 0x2f5d4e }
+  { nama: '🐟 Ikan Toman', peluang: 3, isi: 60, jual: 75, warna: 0x2f5d4e }
 ];
