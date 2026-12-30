@@ -779,6 +779,7 @@
     }
     hidup.push((dt, p) => kawanan.forEach(d => {
       const g = d.g; g.visible = Math.hypot(p.x - g.position.x, p.z - g.position.z) < 60;
+      if (d.sedangTidur) { d.kaki.forEach(k => { k.rotation.x = 0; }); d.kepala.rotation.x = 0; return; }
       d.jadwal -= dt;
       if (d.jadwal <= 0 && !d.keluar && !d.rute.length) { // lewat celah pagar di x = -2
         d.keluar = true; d.makan = 0; d.jadwal = acak(22, 34);
@@ -827,7 +828,7 @@
     hidup.push(() => kawanan.forEach((k, i) => { // dua dari tiga domba tidur
       const tidur = jamMalam() && i % 3 < 2;
       if (tidur) { k.tidur = k.tidur || k.g.position.clone(); k.g.position.copy(k.tidur); } else k.tidur = null;
-      zzz(k.g, tidur);
+      k.sedangTidur = tidur; zzz(k.g, tidur);
     }));
     hidup.push((dt, p) => { if (!(g.visible = !jamMalam())) return; const i = Math.floor(waktu / 5) % 3; if (i !== n) gel.tulis(kata[n = i]); gel.visible = Math.hypot(p.x + 10, p.z - 84) < 9; // ikuti domba yang keluar pada jarak 2,5 m; selalu di luar pagar (z <= 85)
       const d = kawanan.find(k => k.keluar && k.g.position.z < 86), tx = d ? d.g.position.x : -10, tz = d ? d.g.position.z : 84;
@@ -1062,7 +1063,7 @@
       g.zzz = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true })); g.zzz.position.y = 1.6 / g.scale.x; g.zzz.scale.set(1.2 / g.scale.x, .6 / g.scale.x, 1); g.add(g.zzz);
     }
     if (g.zzz) g.zzz.visible = tidur;
-    g.traverse(m => { if (m.userData.mata) { m.userData.tidur = tidur; m.scale.y = tidur ? .12 : 1; } });
+    g.traverse(m => { if (m.userData.mata) { m.userData.tidur = tidur; m.scale.y = tidur ? .15 : 1; } });
   }
   function wargaSibuk() {
     let dekatTani = null;
@@ -1132,7 +1133,7 @@
     let dekatS = null, jenisS = null;
     beriHati = () => { if (dekatS && jenisS !== 'tidur') hati.forEach((s, i) => { const o = dekatS.o.position; s.umur = -i * .08; s.position.set(o.x + Math.random() - .5, o.y + .9 + Math.random() * .3, o.z + Math.random() - .5); }); };
     hidup.push((dt, p) => {
-      kedipan.forEach(e => { e.t -= dt; const y = e.t < .13 ? .1 : 1; e.mata.forEach(m => { m.scale.y = m.userData.tidur ? .12 : y; }); if (e.t <= 0) e.t = 2 + Math.random() * 3; });
+      kedipan.forEach(e => { e.t -= dt; const y = e.t < .13 ? .1 : 1; e.mata.forEach(m => { m.scale.y = m.userData.tidur ? .15 : y; }); if (e.t <= 0) e.t = 2 + Math.random() * 3; });
       let baru = null, min = 1.9;
       if (mode === 'main' && !mancing) satwa.forEach(a => { const j = Math.hypot(a.o.position.x - p.x, a.o.position.z - p.z); if (j < min) { min = j; baru = a; } });
       const kabarS = baru ? (baru.o.zzz?.visible ? 'tidur' : baru.jenis) : null;

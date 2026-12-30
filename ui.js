@@ -345,6 +345,12 @@
     const papan = $('.g-papan', m);
     let cewek = avatarPemain === 'siswi' || avatarPemain.endsWith('_p');
     const versi = (k, p) => !p ? (k === 'siswi' ? 'siswa' : k.replace('_p', '')) : /^sisw/.test(k) ? 'siswi' : k.replace('_p', '') + '_p';
+    if (!$('#g-profil-css')) document.head.append(Object.assign(buat('style', '', `
+      .g-modal .g-layar .g-pilih{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
+      .g-modal .g-layar .g-pilih button{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;min-width:0;height:auto;margin:0;padding:8px;border-radius:18px!important;white-space:normal;overflow-wrap:break-word;line-height:1.25}
+      .g-modal .g-pilih div{flex:none;width:100%;display:flex;justify-content:center}
+      .g-modal .g-pilih div svg{max-width:100%;max-height:100%}
+      @media (orientation:portrait){.g-modal .g-layar .g-pilih{grid-template-columns:repeat(2,minmax(0,1fr))}}`), { id: 'g-profil-css' }));
     const gambarPilihan = () => {
       avatarPemain = versi(avatarPemain, cewek);
       papan.innerHTML = '<h2>Pilih Karaktermu</h2><p class="g-jk"></p><div class="g-pilih"></div>';
@@ -463,7 +469,7 @@
       body .g-misi{top:calc(156px + env(safe-area-inset-top,0px))!important}
       .g-coret{width:max-content;margin:auto;text-align:right;font:800 20px monospace}.g-coret>div{display:flex;justify-content:flex-end;gap:2px;min-height:6px}
       .g-coret i{width:32px}.g-coret input{width:30px;height:30px;text-align:center;font:800 18px sans-serif;border:2px solid #7c4d25;border-radius:6px}.g-coret .g-garis{border-top:3px solid #4a2c16}
-      .g-coret~.g-angka{position:sticky;bottom:0;background:#fff6e5;grid-template-columns:repeat(10,1fr)!important}.g-coret~.g-angka button{min-width:0;padding:8px 0}
+      .g-coret~.g-angka{position:static;margin-top:10px;grid-template-columns:repeat(10,1fr)!important}.g-coret~.g-angka button{min-width:0;padding:8px 0}
       .g-pancing button:disabled{opacity:.55}
       body.g-dalam .g-tas{top:calc(160px + env(safe-area-inset-top,0px))!important}body:has(.g-ruang) .g-tas{display:none!important}
       .g-bantu{bottom:88px!important}
@@ -602,9 +608,15 @@
     raih('tanya');
   }
   function bukaCPTP() {
-    const { cp, tp } = EX().cptp, li = a => a.map(x => `<li>${x}</li>`).join('');
-    const m = modal(`<h2>CP & TP Matematika</h2><div class="g-cptp"><h3>Capaian Pembelajaran</h3><ul>${li(cp)}</ul><h3>Tujuan Pembelajaran</h3><ol>${li(tp)}</ol></div>`);
-    $('.g-papan', m).append(tombol('Tutup', () => m.remove()));
+    const { judul, fase, cp, tp } = window.CP_TP_DATA;
+    if (!$('#g-cp-css')) document.head.append(Object.assign(buat('style', '', `
+      .g-modal.g-cp .g-papan{box-sizing:border-box;display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);margin:0 0 8px}
+      .g-cp h2{margin:0;font-size:1.15em}.g-cp h3{margin:6px 0 2px}.g-cp-fase{margin:2px 0 6px;font-size:.8em;font-weight:700}
+      .g-cp-isi{flex:1;min-height:0;overflow-y:auto;text-align:left;font-size:.88em;line-height:1.45;padding:0 8px;border-top:2px solid #dfa96b;border-bottom:2px solid #dfa96b}
+      .g-cp-isi p{margin:0 0 6px}.g-cp-isi ol{margin:0 0 6px;padding-left:22px}.g-cp-isi li{margin-bottom:4px}
+      .g-modal.g-cp .g-papan>button{flex:none;align-self:center;min-width:140px;margin:8px 0 4px}`), { id: 'g-cp-css' }));
+    const m = modal(`<h2>${judul}</h2><p class="g-cp-fase">${fase}</p><div class="g-cp-isi" tabindex="0"><h3>Capaian Pembelajaran (CP)</h3><p>${cp}</p><h3>Tujuan Pembelajaran (TP)</h3><ol>${tp.map(x => `<li>${x}</li>`).join('')}</ol></div>`, 'g-cp');
+    $('.g-papan', m).append(tombol('✖ Tutup', () => m.remove()));
   }
   function kuisKelas(n) {
     if (!$('#g-porog-css')) { const g = buat('style', '', `.g-porog{margin:4px auto;border-collapse:collapse;font-weight:800}.g-porog td{width:34px;text-align:center}.g-porog .atas td{border-top:3px solid #4a2c16}
@@ -613,8 +625,56 @@
     const [b, tutup] = ruang(`Kelas ${n}`, 'kelas'), soal = EX().soalKelas(n);
     b.closest('.g-ruang').classList.add('g-tas-pop');
     let i = 0, benar = 0, salah = false;
+    if (!$('#g-k4-css')) document.head.append(Object.assign(buat('style', '', `
+      .g-ruang.g-k4{padding-bottom:4px}.g-ruang.g-k4 .g-isi{max-width:600px;padding:4px 12px}.g-ruang.g-k4 h2{display:none}
+      .g-k4 .g-kata,.g-k4 .g-dd{margin:2px 0;font-size:.8em}
+      .g-kerja{display:flex;gap:12px;align-items:center;justify-content:center}.g-kerja table{margin:0}
+      .g-k4 .g-sisi{width:150px;flex:none}.g-k4 .g-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+      .g-ruang.g-k4 .g-pad button{min-width:0;min-height:36px;height:11vh;max-height:44px;margin:0;padding:0}
+      .g-ruang.g-k4 .g-pad button:last-child{grid-column:span 2}
+      .g-ruang.g-k4 .g-pilihan button{min-height:36px;margin:2px 4px}
+      .g-ruang.g-k4 .g-hitung input.err{background:#ffcdd2}
+      @media (orientation:landscape) and (max-height:600px){.g-ruang.g-k4 .g-hitung{--s:clamp(24px,calc((100vh - 200px) / 8),40px)}}`), { id: 'g-k4-css' }));
+    const lolos = () => {
+      suara('correct'); ubahPulpen(-1);
+      if (!salah) { benar++; tambahKoin(2); }
+      catatRapor(n, !salah);
+      if (++i < soal.length) return tampil();
+      b.innerHTML = `<div class="g-papantulis">${benar} dari ${soal.length} benar sekali coba!</div><div class="g-pilihan"></div>`;
+      $('.g-pilihan', b).append(tombol('Main lagi', () => { tutup(); kuisKelas(n); }));
+    };
+    // Kelas 4: papan bersusun (satuan, puluhan, jumlah), soal tetap dari bank Kelas 4
+    const tampilKali = q => {
+      const [x, y] = q.kali, target = { baris1: x * (y % 10), baris2: x * (y - y % 10), hasil: x * y };
+      b.closest('.g-ruang').classList.add('g-k4');
+      b.innerHTML = `<p class="g-kata" role="status">Soal ${i + 1} dari ${soal.length} · 🖊️ ${pulpen} · ${x} × ${y}</p><p class="g-dd">${q.t}</p><div class="g-kerja"></div><div class="g-pilihan"></div>`;
+      const grid = window.GAME_UI.renderVerticalMathGrid(x, y), pad = buat('div', 'g-pad'), sisi = buat('div', 'g-sisi');
+      let kotak = $('input[data-k="0"]', grid);
+      const pilih = el => { kotak.classList.remove('aktif'); kotak = el; el.classList.add('aktif'); };
+      grid.addEventListener('focusin', e => pilih(e.target));
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '⌫ Hapus'].forEach(d => pad.append(tombol(d, () => {
+        const el = kotak; el.classList.remove('err'); el.value = d.length > 1 ? '' : d;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        if (document.activeElement?.tagName === 'INPUT') pilih(document.activeElement);
+      })));
+      sisi.append(pad); $('.g-kerja', b).append(grid, sisi); pilih(kotak);
+      $('.g-pilihan', b).append(tombol('💡 Petunjuk', () => { $('.g-kata', b).textContent = '💡 ' + petunjuk(n, q); }), tombol('Periksa', () => {
+        if (!pulpen) return kabar('Pulpenmu habis. Beli di Koperasi, ya!');
+        let keliru = 0;
+        grid.querySelectorAll('tr[data-baris]').forEach(tr => {
+          const t = String(target[tr.dataset.baris]).split('').reverse();
+          tr.querySelectorAll('input[data-k]').forEach(el => {
+            const h = t[el.dataset.k] ?? '', ok = el.value === h || (!h && el.value === '0');
+            el.classList.toggle('err', !ok); if (!ok) keliru++;
+          });
+        });
+        if (keliru) { salah = true; suara('wrong'); $('.g-kata', b).textContent = 'Belum tepat. Periksa kotak merah.'; return; }
+        lolos();
+      }));
+    };
     const tampil = () => {
       const q = soal[i]; salah = false;
+      if (q.kali) return tampilKali(q);
       b.innerHTML = `<div class="g-papantulis">${q.t}</div>${q.dik ? `<p class="g-dd"><b>Diketahui:</b> ${q.dik}<br><b>Ditanya:</b> ${q.dit}</p>` : ''}
         <p class="g-kata" role="status">Soal ${i + 1} dari ${soal.length} · 🖊️ ${pulpen}</p>${q.porog ? papanPorogapit(...q.porog) : '<input readonly inputmode="none" class="g-isian" aria-label="Jawaban">'}<div class="g-angka"></div><div class="g-pilihan"></div>`;
       const kotak = [...b.querySelectorAll('input')].sort((x, y) => x.dataset.u - y.dataset.u);
@@ -632,21 +692,13 @@
       })));
       $('.g-pilihan', b).append(tombol('💡 Petunjuk', () => { $('.g-kata', b).textContent = '💡 ' + petunjuk(n, q); }));
       const hit = /(\d+)\s*([:÷×])\s*(\d+)/.exec(q.t);
-      if (q.kali) { // Kelas 4: kerjakan di perkalian bersusun, jawaban terisi otomatis
-        const buka = () => coretan(q.kali[0], '×', q.kali[1], q.t, benar => { kotak[0].value = q.j; if (!benar) salah = true; $('.g-kata', b).textContent = 'Coretan selesai. Tekan Periksa!'; });
-        $('.g-pilihan', b).append(tombol('✏️ Coretan', buka)); buka();
-      } else if (hit) $('.g-pilihan', b).append(tombol('✏️ Coretan', () => coretan(+hit[1], hit[2], +hit[3])));
+      if (hit) $('.g-pilihan', b).append(tombol('✏️ Coretan', () => coretan(+hit[1], hit[2], +hit[3])));
       $('.g-pilihan', b).append(tombol('Periksa', () => {
         if (!pulpen) return kabar('Pulpenmu habis. Beli di Koperasi, ya!');
         const keliru = q.porog ? kotak.filter(x => x.value !== x.dataset.j) : kotak.filter(x => x.value !== q.j);
         kotak.forEach(x => x.classList.toggle('err', keliru.includes(x)));
         if (keliru.length) { salah = true; suara('wrong'); $('.g-kata', b).textContent = 'Belum tepat. Periksa kotak merah.'; return; }
-        suara('correct'); ubahPulpen(-1);
-        if (!salah) { benar++; tambahKoin(2); }
-        catatRapor(n, !salah);
-        if (++i < soal.length) return tampil();
-        b.innerHTML = `<div class="g-papantulis">${benar} dari ${soal.length} benar sekali coba!</div><div class="g-pilihan"></div>`;
-        $('.g-pilihan', b).append(tombol('Main lagi', () => { tutup(); kuisKelas(n); }));
+        lolos();
       }));
     };
     tampil();

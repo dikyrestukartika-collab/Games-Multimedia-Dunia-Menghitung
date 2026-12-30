@@ -160,7 +160,14 @@ window.GAME_DATA.ikan = [
 ];
 
 // CP & TP: ubah teks di sini
-window.GAME_EXTRA.cptp = {
-  cp: ['Peserta didik dapat mengalikan dan membagi bilangan cacah serta menyelesaikan masalah sehari-hari yang berkaitan.'],
-  tp: ['Menghitung perkalian bilangan dua angka dengan cara bersusun.', 'Membagi bilangan cacah dengan porogapit (pembagian bersusun).', 'Menyelesaikan soal cerita dengan menuliskan diketahui, ditanya, dan jawabannya.']
+const CP_TP_DATA = window.CP_TP_DATA = {
+  judul: 'CP & TP — Dunia Menghitung',
+  fase: 'Fase B (Kelas 4 SD/MI) · Kurikulum Merdeka',
+  cp: 'Pada akhir Fase B, peserta didik menunjukkan pemahaman bilangan cacah sampai 10.000, serta dapat melakukan operasi penjumlahan dan pengurangan sampai 1.000 serta perkalian dan pembagian bilangan cacah sampai 100 dalam konteks kehidupan sehari-hari.',
+  tp: [
+    'Memahami nilai tempat serta melakukan penjumlahan dan pengurangan bilangan cacah dalam aktivitas sekolah dan desa.',
+    'Menyelesaikan operasi perkalian bilangan cacah menggunakan cara perkalian bersusun (satuan, puluhan, dan penjumlahan).',
+    'Menyelesaikan operasi pembagian bilangan cacah menggunakan cara porogapit secara bertahap.',
+    'Menganalisis dan memecahkan soal cerita matematika dari NPC (petani, peternak, dan guru) dengan bantuan panel coretan.'
+  ]
 };

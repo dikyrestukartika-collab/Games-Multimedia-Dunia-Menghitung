@@ -116,12 +116,13 @@
   const REKAMAN = {
     ayam: [.5, [.56, .53], [2.36, .52]],
     domba: [.7, [1.83, .97]],
+    bebek: [.6, [1.28, .24], [3.26, .68], [5.68, 1.12]],
     kucing: [2.5, [.2, .52], [3.12, .4], [5.02, .54]]
   };
   const buffer = {};
   document.addEventListener('pointerdown', () => {
     if (!siap()) return;
-    Object.keys(REKAMAN).forEach(j => fetch(j + '.mp3')
+    Object.keys(REKAMAN).forEach(j => fetch((j === 'bebek' ? 'sfx/' : '') + j + '.mp3')
       .then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
       .then(d => new Promise((ok, gagal) => ctx.decodeAudioData(d, ok, gagal)))
       .then(b => { buffer[j] = b; })
