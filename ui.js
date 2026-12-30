@@ -665,6 +665,7 @@
   }
   function kabar(teks) { const t = buat('div', 'g-kabar', teks); document.body.append(t); setTimeout(() => t.remove(), 3000); }
   function bukaCounter(kunciZona) {
+    if (kunciZona === 'lapangan' && W && +kelasNo !== 4) return kuisKelas(+kelasNo); // counter 23×13 khusus Kelas 4
     const z = petaArgs?.[0].find(x => x.bgKey === kunciZona), pilihZona = petaArgs?.[2];
     if (z && pilihZona) muat(kunciZona === 'lapangan' ? 'Kelas 4' : RUANG[kunciZona].nama, () => pilihZona(z.id));
   }
@@ -696,14 +697,14 @@
   }
   function lakukan(t) {
     if (!t || !W?.dalam) return;
-    const kls = /^kelas(\d)$/.exec(dunia?.pintu || '')?.[1] || kelasNo;
+    const kls = /^kelas(\d)$/.exec(W.kunciRuang || dunia?.pintu || '')?.[1] || kelasNo;
     ({
       keluar: () => { W.keluar(); document.body.classList.remove('g-dalam'); },
       tidur: () => { const f = buat('div', 'g-fade', '<p>😴 Selamat tidur…<br>☀️ Selamat pagi, badanmu segar!</p>'); document.body.append(f); lepasInput(); setTimeout(() => ubahEnergi(100), 900); setTimeout(() => f.remove(), 2200); },
       makan: () => { ubahEnergi(35); suara('correct'); W.pikir('Nyam, enak sekali! 🍚'); },
       bersih: () => { ubahEnergi(10); suara('correct'); W.pikir('Segar! Aku jadi semangat ✨'); },
       duduk: () => W.duduk(t),
-      papan: () => { kelasNo = kls; bukaCounter('lapangan'); },
+      papan: () => { kelasNo = kls; if (+kls === 4) bukaCounter('lapangan'); else kuisKelas(+kls); },
       baca: modeBaca,
       pinjam: () => { suara('correct'); W.pikir('Aku pinjam satu buku. Nanti kubaca! 📚'); },
       hitung: () => bukaCounter('perpustakaan'),

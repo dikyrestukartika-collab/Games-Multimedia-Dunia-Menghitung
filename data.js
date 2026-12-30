@@ -119,9 +119,17 @@ window.GAME_EXTRA.soalKelas = function (kelas) {
   const buat = {
     1: () => pilih([tambah, kurang])(20),
     2: () => pilih([tambah, kurang])(100),
-    3: () => { const a = r(2, 9), b = r(2, 10); return pilih([hitung(`${a} × ${b}`, a * b), hitung(`${a * b} : ${a}`, b), cerita(`Ada ${a} piring. Tiap piring berisi ${b} kue. Berapa kue semuanya?`, `${a} piring, tiap piring ${b} kue`, 'jumlah semua kue', a * b)]); },
-    4: () => { const a = r(11, 49), b = r(2, 9); return hitung(`${a} × ${b}`, a * b); },
-    5: () => { const { b, q, D } = bagi(); const s = Math.random() < .3 ? cerita(`${D} buku dibagikan sama banyak ke ${b} rak. Berapa buku tiap rak?`, `${D} buku, ${b} rak`, 'buku tiap rak', q) : hitung(`${D} : ${b}`, q); return { ...s, porog: [D, b] }; },
+    3: () => {
+      const a = r(5, 30), b = r(2, 20), c = r(1, a + b - 1), d = r(20, 60), e = r(2, 10), f = r(2, 9);
+      return pilih([
+        hitung(`(${a} + ${b}) − ${c}`, a + b - c),
+        hitung(`${d} − (${e} + ${f})`, d - (e + f)),
+        hitung(`(${d} − ${e}) + ${f}`, d - e + f),
+        hitung(`${d} − (${e + f} − ${f})`, d - e)
+      ]);
+    },
+    4: () => { const a = r(12, 49), b = r(11, 29); return cerita(`Ada ${b} kotak. Tiap kotak berisi ${a} pensil. Berapa pensil semuanya?`, `${b} kotak, tiap kotak ${a} pensil`, 'jumlah semua pensil', a * b); },
+    5: () => { const { b, q, D } = bagi(); const s = Math.random() < .4 ? cerita(`${D} buku dibagikan sama banyak ke ${b} rak. Berapa buku tiap rak?`, `${D} buku, ${b} rak`, 'buku tiap rak', q) : hitung(`${D} : ${b}`, q); return { ...s, porog: [D, b] }; },
     6: () => pilih([
       () => { const a = r(11, 30), b = r(3, 9), c = r(10, 90), d = r(5, a); return hitung(`${a} × ${b} + ${c} − ${d}`, a * b + c - d); },
       () => { const a = r(10, 40), b = r(10, 40), c = r(3, 9); return hitung(`(${a} + ${b}) × ${c}`, (a + b) * c); },

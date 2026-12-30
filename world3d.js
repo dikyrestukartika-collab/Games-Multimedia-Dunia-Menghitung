@@ -247,7 +247,7 @@
     for (let i = 0; i < 20; i++) {
       const s = i / 20 * Math.PI * 2, r = 95 + (i % 3) * 8;
       const bukit = mesh(faset(new T.IcosahedronGeometry(9, 1)), i % 2 ? 0x8cc063 : 0x7aaf55, Math.cos(s) * r, -1.5, Math.sin(s) * r);
-      bukit.scale.y = .3 + (i % 4) * .07; bukit.castShadow = false;
+      bukit.scale.y = .3 + (i % 4) * .07; bukit.visible = false; bukit.castShadow = false;
     }
   }
 
@@ -330,13 +330,21 @@
   }
   // ---- medan: semua di selatan z = -30 (sekolah & desa) tetap rata ----
   const halus = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), putar = [];
+  // [x, z, radius, tinggi]: bukit bertingkat di barat, timur, utara
+  const PUNCAK = [[-92, -40, 30, 11], [-90, 25, 28, 9], [-94, 80, 30, 11], [92, -20, 30, 10], [94, 45, 28, 9], [90, 100, 26, 8], [-45, -95, 30, 11], [10, -100, 32, 13], [60, -92, 28, 10]];
+  const tingkat = h => { const n = h / 2.2, f = Math.floor(n); return (f + halus((n - f - .55) / .45)) * 2.2; };
   function getTerrainHeight(x, z) {
-    if (z > -30) return 0;
+    let gunung = 0;
+    for (const [a, b, r, h] of PUNCAK) gunung = Math.max(gunung, h * halus((r - Math.hypot(x - a, z - b)) / r * 1.4));
+    gunung = tingkat(gunung);
+    const tepi = Math.max(Math.abs(x) - 70, -74 - z, z - 114, 0);
+    if (tepi > 0) return Math.max(gunung, 9 * halus(tepi / 32) * (.75 + .25 * Math.sin(x * .09 + z * .07)));
+    if (z > -30) return gunung;
     const bukit = 4.5 * halus((18 - Math.hypot(x + 38, z + 52)) / 16);
     const lembah = 1.8 * halus(1 - Math.hypot(Math.max(-6 - x, 0, x - 34), Math.max(-62 - z, 0, z + 44)) / 10);
-    return bukit - lembah;
+    return Math.max(bukit, gunung) - lembah;
   }
-  const lantaiDi = (x, z) => Math.abs(x - 32) < 3.6 && Math.abs(z - 22) < 2.1 ? .3 : Math.abs(x - 22) < 3 && Math.abs(z + 52) < 1.4 ? -1.5 : getTerrainHeight(x, z);
+  const lantaiDi = (x, z) => Math.abs(x - 22) < 3 && Math.abs(z + 52) < 1.4 ? -1.5 : getTerrainHeight(x, z);
   function tambalan(x, z, w, d, warna, angkat) {
     const g = new T.PlaneGeometry(w, d, Math.ceil(w), Math.ceil(d)).rotateX(-Math.PI / 2).translate(x, 0, z), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, getTerrainHeight(p.getX(i), p.getZ(i)) + angkat);
@@ -382,7 +390,7 @@
   let kupu = null, kunang = null;
   function detailDesa() {
     // lampu jalan (memakai lampuTaman, tanpa PointLight)
-    [[3.2, 17], [-7, 17.2], [-9.6, 30], [3.2, 31.5], [19.6, -50.2], [24.8, -50.2]].forEach(([x, z]) => {
+    [[3.2, 17], [-7, 17.2], [-9.6, 30], [2.5, 31.5], [19.6, -50.2], [24.8, -50.2]].forEach(([x, z]) => {
       const y = getTerrainHeight(x, z);
       balok(.16, 2.4, .16, 0x6b3f1f, x, y + 1.2, z); balok(.5, .08, .5, 0x4a2c16, x, y + 2.78, z).castShadow = false;
       const l = new T.Mesh(new T.BoxGeometry(.3, .36, .3), lampuTaman); l.position.set(x, y + 2.56, z); scene.add(l);
@@ -537,6 +545,85 @@
       o.position.copy(a).add(b).multiplyScalar(.5); o.position.y += t; o.scale.z = a.distanceTo(b); o.lookAt(b.x, b.y + t, b.z);
     });
   }
+  function instan(geo, warna, daftar) { // [x, y, z, rotY, skala, panjang]
+    const im = new T.InstancedMesh(geo, bahan(warna), daftar.length), o = new T.Object3D();
+    daftar.forEach(([x, y, z, r = 0, s = 1, pj = 1], i) => { o.position.set(x, y, z); o.rotation.y = r; o.scale.set(s, s, s * pj); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.frustumCulled = false; scene.add(im);
+  }
+  function pagarPutih(x1, z1, x2, z2, celah = true) { // celah di sisi utara
+    const tiang = [], palang = [], tengah = (x1 + x2) / 2;
+    [[x1, z1, celah ? tengah - 2 : x2, z1], ...(celah ? [[tengah + 2, z1, x2, z1]] : []), [x1, z2, x2, z2], [x1, z1, x1, z2], [x2, z1, x2, z2]].forEach(([a, b, c, d]) => {
+      const pj = Math.hypot(c - a, d - b), n = Math.ceil(pj / 2), arah = Math.atan2(c - a, d - b);
+      for (let i = 0; i <= n; i++) tiang.push([a + (c - a) * i / n, .45, b + (d - b) * i / n]);
+      palang.push([(a + c) / 2, .65, (b + d) / 2, arah, 1, pj]);
+      dinding.push({ x: (a + c) / 2, z: (b + d) / 2, w: Math.abs(c - a) / 2 + .1, d: Math.abs(d - b) / 2 + .1, h: 1 });
+    });
+    instan(new T.BoxGeometry(.16, .9, .16), 0xf4f1e8, tiang); instan(new T.BoxGeometry(.08, .12, 1), 0xf4f1e8, palang);
+  }
+  function kawasanBaru() {
+    const datar = (m) => { m.castShadow = false; return m; };
+    // jalan aspal berliku + garis putus-putus
+    const garis = [];
+    [[[4.5, 27], [4.5, 48], [1, 58], [-8, 62], [-30, 61], [-52, 66], [-64, 78]], [[1, 58], [12, 66], [13, 82], [24, 100], [44, 106], [62, 100]],
+      [[4.5, 23.5], [4.5, 27]], [[-30, 61], [-30, 89.5]], [[-2, 59.5], [-2, 85.5]], [[13, 82], [20, 82]]].forEach(jalur => {
+      for (let i = 0; i < jalur.length - 1; i++) {
+        const [x1, z1] = jalur[i], [x2, z2] = jalur[i + 1], pj = Math.hypot(x2 - x1, z2 - z1), arah = Math.atan2(x2 - x1, z2 - z1);
+        const m = datar(mesh(new T.BoxGeometry(3, .04, pj + 1.2), 0x555c66, (x1 + x2) / 2, .07 + i * .002, (z1 + z2) / 2)); m.rotation.y = arah;
+        for (let t = 1; t < pj; t += 3) garis.push([x1 + (x2 - x1) * t / pj, .11, z1 + (z2 - z1) * t / pj, arah]);
+      }
+    });
+    instan(new T.BoxGeometry(.14, .02, 1.3), 0xffffff, garis);
+    // klaster rumah berpagar putih
+    [[-48, 76], [-36, 75], [-24, 74], [-58, 94], [-16, 74]].forEach(([x, z], i) => {
+      balok(5, 2.8, 4, [0xfff1d0, 0xbcd8f5, 0xf6c7b0][i % 3], x, 1.4, z);
+      const atap = mesh(faset(new T.ConeGeometry(4, 2, 4)), [0xb5452f, 0x3f62a8, 0x6b3f1f][i % 3], x, 3.8, z); atap.rotation.y = Math.PI / 4;
+      datar(balok(1, 1.8, .08, 0x6b3f1f, x, .9, z - 2.03));
+      dinding.push({ x, z, w: 2.5, d: 2, h: 5 }); pagarPutih(x - 4.2, z - 4, x + 4.2, z + 3.5);
+    });
+    // danau + dermaga (dari barat)
+    const dx = 34, dz = 82;
+    datar(mesh(new T.CylinderGeometry(13, 13, .06, 24), 0x4a9fd8, dx, .06, dz));
+    for (let a = -12; a <= 12; a += 2) {
+      const w = Math.sqrt(169 - a * a), kiri = Math.abs(a) <= 2 ? dx - 4 : dx - w;
+      dinding.push({ x: (kiri + dx + w) / 2, z: dz + a, w: (dx + w - kiri) / 2, d: 1, h: .5 });
+    }
+    datar(balok(10, .12, 2.4, 0xa9713d, dx - 9, .14, dz));
+    instan(new T.BoxGeometry(.25, .7, .25), 0x6b3f1f, [-13, -10, -7, -4].flatMap(a => [[dx + a, .25, dz - 1.2], [dx + a, .25, dz + 1.2]]));
+    // ladang kekuningan
+    datar(balok(32, .08, 16, 0xe2c14f, -34, .05, 98));
+    const gandum = [];
+    for (let i = 0; i < 480; i++) gandum.push([-49.5 + (i % 40) * .8, .3, 91 + (i / 40 | 0) * 1.25, i]);
+    instan(new T.ConeGeometry(.14, .55, 4), 0xf0d265, gandum);
+    // padang ternak
+    pagarPutih(-12, 86, 8, 106);
+    [[-7, 93], [-1, 99], [3, 91]].forEach(([x, z], i) => {
+      balok(1.8, 1, .9, 0xffffff, x, 1, z); balok(.6, .6, .6, i % 2 ? 0x8a5a2b : 0x333333, x + 1.1, 1.5, z); datar(balok(.6, .5, .92, 0x333333, x - .2, 1.15, z));
+      [-.65, .65].forEach(a => [-.3, .3].forEach(b => datar(balok(.18, .55, .18, 0x555555, x + a, .27, z + b))));
+      dinding.push({ x, z, w: 1.1, d: .6, h: 2 });
+    });
+    // sudut utilitas: panel surya + gardu
+    [48, 53, 58].forEach(x => [86, 90].forEach(z => { datar(balok(.15, 1, .15, 0x888888, x, .5, z)); balok(3.6, .1, 2.2, 0x1f3a6e, x, 1.1, z).rotation.x = -.45; dinding.push({ x, z, w: 1.8, d: 1, h: 1.6 }); }));
+    balok(4, 2.4, 3, 0xc9ced3, 62, 1.2, 94); balok(4.4, .3, 3.4, 0x8a9199, 62, 2.55, 94); dinding.push({ x: 62, z: 94, w: 2, d: 1.5, h: 3 });
+    // hutan di bukit keliling: cemara, bulat, ramping
+    const hutan = [[], [], []], batang = [];
+    for (let i = 0; batang.length < 420 && i < 6000; i++) {
+      const x = Math.random() * 220 - 110, z = Math.random() * 222 - 104;
+      const y = getTerrainHeight(x, z);
+      if (y < .8 || (x > 20 && z > -70 && z < -50)) continue;
+      const s = .8 + Math.random() * .7;
+      batang.push([x, y + .5, z, 0, s]); hutan[batang.length % 3].push([x, y + 2.2 * s, z, i, s]);
+    }
+    instan(new T.CylinderGeometry(.2, .3, 1.4, 5), 0x6b3f1f, batang);
+    instan(new T.ConeGeometry(1.3, 3.2, 6), 0x3f7d3a, hutan[0]); instan(new T.IcosahedronGeometry(1.4, 0), 0x6fa84a, hutan[1]); instan(new T.IcosahedronGeometry(.9, 0).scale(1, 1.9, 1), 0x8cc063, hutan[2]);
+    // domba di padang
+    const domba = [[-9, 100], [-4, 95], [2, 102], [5, 97], [-8, 89], [4, 88]];
+    instan(new T.IcosahedronGeometry(.6, 0), 0xf7f5ee, domba.map(([x, z]) => [x, .75, z]));
+    instan(new T.BoxGeometry(.35, .35, .4), 0x333333, domba.map(([x, z]) => [x, .95, z + .65]));
+    instan(new T.BoxGeometry(.6, .4, .5), 0x333333, domba.map(([x, z]) => [x, .2, z]));
+    domba.forEach(([x, z]) => dinding.push({ x, z, w: .6, d: .7, h: 1.3 }));
+    // rangka abu-abu panel surya
+    [48, 53, 58].forEach(x => [86, 90].forEach(z => { datar(balok(3.85, .06, 2.45, 0x9aa3ad, x, 1.05, z)).rotation.x = -.45; }));
+  }
   function bangun() {
     scene.background = new T.Color(0x9fdcff);
     scene.fog = new T.FogExp2(0xfbe6c4, .011);
@@ -563,7 +650,7 @@
     gedung('bk', 'RUANG BK', 17, -5, -Math.PI / 2, 0xe6d7f5, 0x7b5ea7, 4.6, 4);
     gedung('mbg', 'RUANG MBG', 17, 9.3, -Math.PI / 2, 0xffe9b8, 0x2e8b73, 4, 4);
     [[-18, -7], [18.8, -9.5], [-12, 11.5], [12, 11.5], [-23, -4], [23, 0], [-22, 17], [22, 18], [-9, -17], [10, -18]].forEach(([x, z]) => pohon(x, z));
-    alam(); areaBaru(); jalanSetapak();
+    alam(); areaBaru(); jalanSetapak(); kawasanBaru();
     buatTaman(); scene.add(hemi = new T.HemisphereLight(0xffffff, 0x6f8f55, .62));
     matahari = new T.DirectionalLight(0xfff0c8, .55);
     matahari.position.set(-34, 32, -30);
@@ -643,7 +730,7 @@
       yaw -= ax * 1.4 * dt; // kamera ikut berbelok
       const s = Math.sin(yaw), c = Math.cos(yaw);
       const dx = s * -ay - c * ax, dz = c * -ay + s * ax;
-      const x = Math.max(-68, Math.min(68, p.x + dx * laju * dt)), z = Math.max(-68, Math.min(50, p.z + dz * laju * dt));
+      const x = Math.max(-68, Math.min(68, p.x + dx * laju * dt)), z = Math.max(-68, Math.min(110, p.z + dz * laju * dt));
       if (!tabrak(x, p.z, p.y, .45)) p.x = x;
       if (!tabrak(p.x, z, p.y, .45)) p.z = z;
       pemain.rotation.y = belok(pemain.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-12 * dt));
@@ -838,6 +925,7 @@
       ukuran();
     },
     get dalam() { return !!dalam; },
+    get kunciRuang() { return dalam?.key; },
     masuk(k) {
       if (dalam || !window.INTERIOR3D) return false;
       const r = window.INTERIOR3D({ T, balok, mesh, faset, papan3d: (g, t, w, x, y, z) => papan(t, w, x, y, z, 0, g) }, k);

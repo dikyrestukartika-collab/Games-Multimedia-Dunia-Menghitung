@@ -1,4 +1,4 @@
-/* desa3d.js — desa di luar gerbang: rumah, sawah, sungai, kota kecil (dipanggil world3d.js) */
+/* desa3d.js — desa di luar gerbang: rumah, sawah, kota kecil (dipanggil world3d.js) */
 window.DESA3D = function (c) {
   'use strict';
   const { T, scene, mesh, balok, faset, tekstur, dinding } = c;
@@ -78,14 +78,6 @@ window.DESA3D = function (c) {
       mesh(new T.ConeGeometry(.13, .5, 4), kuning ? 0xf0cf5a : 0x8ccb45, x + a, t + .25, z + b, sawah);
   }
 
-  // ---- sungai & jembatan ----
-  const sungai = grup();
-  [-1, 1].forEach(s => balok(.8, .3, 130, 0x8a7a5a, 32 + s * 3.4, .1, 0, sungai));
-  balok(7, .16, 4.2, 0xa9713d, 32, .22, 22, sungai);
-  for (let x = 29; x <= 35; x += 1.2) [20, 24].forEach(z => balok(.16, 1, .16, 0x6b3f1f, x, .8, z, sungai));
-  [20, 24].forEach(z => balok(7, .14, .14, 0x6b3f1f, 32, 1.3, z, sungai));
-  padat(32, -23, 6.4, 86); padat(32, 45, 6.4, 42); // air tidak bisa diinjak, kecuali di jembatan
-
   // ---- kota kecil ----
   const kota = grup();
   [[42, 14, 0, 0xffd58a, 0x2e8b73], [50, 14, 0, 0xc8ecb0, 0xd9542f], [58, 14, 0, 0xbcd8f5, 0x7b5ea7], [44, 31, Math.PI, 0xffc9c0, 0x3f62a8], [56, 31, Math.PI, 0xfff1d0, 0x2e8b57]].forEach(([x, z, hadap, warna, atap]) => {
@@ -99,21 +91,14 @@ window.DESA3D = function (c) {
   [[46, 27], [54, 27]].forEach(([x, z]) => { balok(2, .14, .6, 0xa9713d, x, .55, z, kota); balok(2, .6, .12, 0xa9713d, x, .9, z + .3, kota); [-.8, .8].forEach(d => balok(.14, .55, .5, 0x3b4252, x + d, .27, z, kota)); padat(x, z, 2, .7, 1); });
   pohonBulat(50, 37, kota); pohonBulat(39, 38, kota); pohonBulat(64, 26, kota);
 
-  const bagian = [[rumah, -14, 31], [sawah, -45, -3], [sungai, 32, 22], [kota, 50, 22]];
+  const bagian = [[rumah, -14, 31], [sawah, -45, -3], [kota, 50, 22]];
   [jalan, ...bagian.map(b => b[0])].forEach(gabung);
 
-  // air bergerak & asap cerobong (tidak digabung)
-  const kv = document.createElement('canvas'); kv.width = kv.height = 64;
-  const k = kv.getContext('2d'); k.fillStyle = '#4fb3e8'; k.fillRect(0, 0, 64, 64); k.fillStyle = '#bfe9ff';
-  for (let i = 0; i < 14; i++) k.fillRect((i * 29) % 64, (i * 17) % 64, 14, 2);
-  const tx = new T.CanvasTexture(kv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(2, 36);
-  const air = new T.Mesh(new T.PlaneGeometry(6, 130), new T.MeshToonMaterial({ map: tx }));
-  air.rotation.x = -Math.PI / 2; air.position.set(32, .07, 0); scene.add(air);
+  // asap cerobong (tidak digabung)
   const asap = [0, 1, 2, 3, 4].map(() => bola(.17, 0xc9cdd3, 0, 0, 0, rumah));
   asap.forEach(a => { a.castShadow = false; });
 
   return (waktu, p, jauh) => {
-    tx.offset.y = -waktu * .15;
     asap.forEach((a, i) => { const f = (waktu * .25 + i / 5) % 1; a.position.set(-15.5 + Math.sin(f * 6) * .2 + f * .8, 6.2 + f * 2.2, 31.6); a.scale.setScalar(.6 + f); a.visible = f < .92; });
     bagian.forEach(([g, x, z]) => { g.visible = Math.hypot(p.x - x, p.z - z) < jauh; });
   };
