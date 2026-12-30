@@ -28,7 +28,7 @@
         suara[nama].forEach(([f, mulai, dur, gel, vol]) => {
           const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + tunda + mulai;
           o.type = gel; o.frequency.value = f;
-          g.gain.setValueAtTime(vol, t);
+          g.gain.setValueAtTime(Math.max(.001, vol * (window.SFX_VOL ?? 1)), t);
           g.gain.exponentialRampToValueAtTime(.001, t + dur);
           o.connect(g); g.connect(ctx.destination);
           o.start(t); o.stop(t + dur);
@@ -88,7 +88,7 @@
   function nada(f1, f2, mulai, dur, vol) {
     const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + mulai;
     o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(vol, t + dur * .2); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(vol * (window.SFX_VOL ?? 1), t + dur * .2); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + .02);
   }
   // dipanggil world3d tiap ±0,4 dtk; bila berhenti dipanggil, hujan memudar sendiri
@@ -97,29 +97,35 @@
       if (!boleh() || !siap()) return;
       const t = ctx.currentTime;
       if (hujan && !hujanG) { hujanG = ctx.createGain(); hujanG.gain.value = 0; hujanG.connect(ctx.destination); const s = sumber('lowpass', 1800, hujanG); s.loop = true; s.start(); }
-      if (hujanG) { hujanG.gain.cancelScheduledValues(t); hujanG.gain.setTargetAtTime(hujan ? .045 : 0, t, .2); hujanG.gain.setTargetAtTime(0, t + .9, .2); }
+      if (hujanG) { hujanG.gain.cancelScheduledValues(t); hujanG.gain.setTargetAtTime(hujan ? .045 * (window.SFX_VOL ?? 1) : 0, t, .2); hujanG.gain.setTargetAtTime(0, t + .9, .2); }
       if (hujan || t < berikut) return;
       if (malam) { [0, .07, .14, .21].forEach(m => nada(4300, 4200, m, .045, .015)); berikut = t + .8 + Math.random() * .7; }
       else { const f = 2200 + Math.random() * 900; [0, .13, .26].forEach(m => nada(f, f * 1.45, m, .09, .03)); berikut = t + 3 + Math.random() * 6; }
     } catch (e) { /* ambience opsional */ }
   };
-  // suara hewan: [frekuensi awal, puncak, akhir, mulai, durasi]
+  // suara hewan: [f awal, f akhir, mulai, durasi, gelombang, getar Hz]
   const HEWAN = {
-    kucing: [[520, 880, 480, 0, .55]],
-    ayam: [[420, 620, 380, 0, .08], [430, 640, 390, .13, .08], [500, 950, 600, .28, .28]],
-    domba: [[360, 400, 330, 0, .8]]
+    ayam: [[520, 400, 0, .08, 'triangle'], [540, 410, .13, .08, 'triangle'], [700, 430, .27, .16, 'triangle']],
+    anak: [[2600, 3400, 0, .07, 'sine'], [2700, 3500, .14, .07, 'sine']],
+    kelinci: [[1500, 1900, 0, .06, 'sine'], [1600, 2000, .11, .06, 'sine']],
+    kucing: [[600, 950, 0, .22, 'triangle'], [950, 520, .22, .38, 'triangle']],
+    domba: [[400, 340, 0, .85, 'triangle', 9]],
+    bebek: [[520, 320, 0, .14, 'sawtooth'], [500, 300, .2, .16, 'sawtooth']]
   };
+  let terakhir = 0;
   A.hewan = jenis => {
     try {
-      if (!HEWAN[jenis] || !boleh() || !siap()) return;
-      HEWAN[jenis].forEach(([f1, f2, f3, mulai, dur]) => {
-        const o = ctx.createOscillator(), g = ctx.createGain(), saring = ctx.createBiquadFilter(), t = ctx.currentTime + mulai;
-        o.type = jenis === 'ayam' ? 'square' : 'sawtooth';
-        o.frequency.setValueAtTime(f1, t); o.frequency.linearRampToValueAtTime(f2, t + dur * .35); o.frequency.linearRampToValueAtTime(f3, t + dur);
-        saring.type = 'bandpass'; saring.frequency.value = jenis === 'domba' ? 900 : 1400; saring.Q.value = 1.2;
-        g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.12, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-        if (jenis === 'domba') { const l = ctx.createOscillator(), kuat = ctx.createGain(); l.frequency.value = 11; kuat.gain.value = 25; l.connect(kuat); kuat.connect(o.frequency); l.start(t); l.stop(t + dur); }
-        o.connect(saring); saring.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur);
+      const vol = window.SFX_VOL ?? 1;
+      if (!HEWAN[jenis] || !vol || !boleh() || !siap() || performance.now() - terakhir < 450) return;
+      terakhir = performance.now();
+      HEWAN[jenis].forEach(([f1, f2, mulai, dur, gel, getar]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(), saring = ctx.createBiquadFilter(), t = ctx.currentTime + .02 + mulai;
+        o.type = gel; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        saring.type = 'lowpass'; saring.frequency.value = gel === 'sawtooth' ? 1400 : 4500;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((gel === 'sawtooth' ? .09 : .14) * vol, t + .015);
+        g.gain.setValueAtTime((gel === 'sawtooth' ? .09 : .14) * vol, t + dur * .6); g.gain.linearRampToValueAtTime(0, t + dur);
+        if (getar) { const l = ctx.createOscillator(), k = ctx.createGain(); l.frequency.value = getar; k.gain.value = 22; l.connect(k); k.connect(o.frequency); l.start(t); l.stop(t + dur); }
+        o.connect(saring); saring.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + .02);
       });
     } catch (e) { /* opsional */ }
   };
@@ -127,7 +133,7 @@
     try {
       if (!boleh() || !siap()) return;
       const g = ctx.createGain(), t = ctx.currentTime;
-      g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); g.connect(ctx.destination);
+      g.gain.setValueAtTime(Math.max(.001, .18 * (window.SFX_VOL ?? 1)), t); g.gain.exponentialRampToValueAtTime(.001, t + .35); g.connect(ctx.destination);
       const s = sumber('bandpass', 900, g); s.start(t); s.stop(t + .36); nada(600, 180, 0, .16, .06);
     } catch (e) { /* opsional */ }
   };

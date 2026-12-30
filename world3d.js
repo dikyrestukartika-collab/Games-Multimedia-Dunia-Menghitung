@@ -608,11 +608,6 @@
     instan(new T.ConeGeometry(.14, .55, 4), 0xf0d265, gandum);
     // padang ternak
     pagarPutih(-12, 86, 8, 106);
-    [[-7, 93], [-1, 99], [3, 91]].forEach(([x, z], i) => {
-      balok(1.8, 1, .9, 0xffffff, x, 1, z); balok(.6, .6, .6, i % 2 ? 0x8a5a2b : 0x333333, x + 1.1, 1.5, z); datar(balok(.6, .5, .92, 0x333333, x - .2, 1.15, z));
-      [-.65, .65].forEach(a => [-.3, .3].forEach(b => datar(balok(.18, .55, .18, 0x555555, x + a, .27, z + b))));
-      dinding.push({ x, z, w: 1.1, d: .6, h: 2 });
-    });
     // sudut utilitas: panel surya + gardu
     [48, 53, 58].forEach(x => [86, 90].forEach(z => { datar(balok(.15, 1, .15, 0x888888, x, .5, z)); balok(3.6, .1, 2.2, 0x1f3a6e, x, 1.1, z).rotation.x = -.45; dinding.push({ x, z, w: 1.8, d: 1, h: 1.6 }); }));
     balok(4, 2.4, 3, 0xc9ced3, 62, 1.2, 94); balok(4.4, .3, 3.4, 0x8a9199, 62, 2.55, 94); dinding.push({ x: 62, z: 94, w: 2, d: 1.5, h: 3 });
@@ -687,17 +682,31 @@
     if (corak === 'belang') for (let y = 24; y < 110; y += 18) k.fillRect(0, y, 128, 6);
     if (corak === 'loreng') for (let i = 0; i < 40; i++) { k.beginPath(); k.ellipse(i * 53 % 128, i * 29 % 128, 7, 4, i, 0, 7); k.fill(); }
     if (corak === 'garis') { k.fillRect(30, 0, 4, 128); k.fillRect(94, 0, 4, 128); }
+    const toman = jenis === 'Toman';
+    if (toman) {
+      k.fillStyle = '#0c221b'; k.fillRect(0, 0, 128, 128);
+      k.fillStyle = '#e4ead6'; k.fillRect(10, 0, 44, 128); // perut
+      k.fillStyle = '#35e58a';
+      for (let y = 6; y < 122; y += 9) [0, 64, 128, 96].forEach((x, i) => { k.beginPath(); k.ellipse(x + (y % 2 ? 5 : -5), y, i === 3 ? 6 : 8, i === 3 ? 2.5 : 5, y, 0, 7); k.fill(); });
+    }
     const g = new T.Group(), kulit = new T.MeshStandardMaterial({ map: new T.CanvasTexture(c), roughness: .45, metalness: .15 });
-    const titik = [[.01, -.5], [r * .3, -.4], [r * .75, -.2], [r, .08], [r * .8, .32], [r * .45, .45], [.01, .5]].map(([x, y]) => new T.Vector2(x, y));
-    const badan = new T.Mesh(new T.LatheGeometry(titik, 14).rotateZ(-Math.PI / 2), kulit); badan.scale.z = .5; g.add(badan);
+    const titik = (toman ? [[.01, -.55], [r * .55, -.46], [r * .85, -.25], [r, 0], [r, .25], [r * .85, .42], [r * .55, .52], [.01, .57]] : [[.01, -.5], [r * .3, -.4], [r * .75, -.2], [r, .08], [r * .8, .32], [r * .45, .45], [.01, .5]]).map(([x, y]) => new T.Vector2(x, y));
+    const badan = new T.Mesh(new T.LatheGeometry(titik, 14).rotateZ(-Math.PI / 2), kulit); badan.scale.z = toman ? .75 : .5; g.add(badan);
+    if (toman) { // kepala agak pipih
+      const p = badan.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) if (p.getX(i) > .25) p.setY(i, p.getY(i) * (1 - (p.getX(i) - .25) * 1.1));
+      badan.geometry.computeVertexNormals();
+    }
     const sirip = new T.MeshStandardMaterial({ color: atas, side: T.DoubleSide });
     const bidang = (p, z = 0) => { const s = new T.Shape(); p.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); const m = new T.Mesh(new T.ShapeGeometry(s), sirip); m.position.z = z; g.add(m); };
-    bidang([[-.44, 0], [-.72, .2], [-.62, 0], [-.72, -.2]]);
+    const kipas = Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (.6 + i * .1); return [-.5 + Math.cos(a) * .24, Math.sin(a) * .17]; });
+    bidang(toman ? [[-.5, .05], ...kipas, [-.5, -.05]] : [[-.44, 0], [-.72, .2], [-.62, 0], [-.72, -.2]]);
     const panjang = jenis === 'Gabus' || jenis === 'Toman' || jenis === 'Lele' ? -.35 : -.18;
-    bidang([[.14, r * .9], [-.05, r + .14], [panjang, r * .7]]);
+    if (toman) [1, -1].forEach(s => { const depan = s > 0 ? .22 : -.02; bidang([[depan, s * r * .85], [depan - .06, s * (r + .08)], [-.2, s * (r + .09)], [-.42, s * (r + .04)], [-.47, s * r * .4]]); });
+    else bidang([[.14, r * .9], [-.05, r + .14], [panjang, r * .7]]);
     [-1, 1].forEach(s => {
       bidang([[.16, -r * .3], [-.04, -r - .08], [.02, -r * .2]], s * r * .55);
-      [[.035, 0xffffff, 0], [.018, 0x111111, .025]].forEach(([u, warna, maju]) => { const m = new T.Mesh(new T.SphereGeometry(u, 8, 6), new T.MeshBasicMaterial({ color: warna })); m.position.set(.36, r * .25, s * (r * .34 + maju)); g.add(m); });
+      (toman ? [[.048, 0xff5a0a, .014], [.016, 0x140500, .055]] : [[.035, 0xffffff, 0], [.018, 0x111111, .025]]).forEach(([u, warna, maju]) => { const m = new T.Mesh(new T.SphereGeometry(u, 8, 6), new T.MeshBasicMaterial({ color: warna })); m.position.set(.36, r * .25, s * (r * .34 + maju)); g.add(m); });
       if (jenis === 'Lele') [.03, -.05].forEach(y => { const m = new T.Mesh(new T.CylinderGeometry(.004, .008, .32, 4), sirip); m.position.set(.5, y, s * .12); m.rotation.set(s * .9, 0, 1.2); g.add(m); });
     });
     g.scale.setScalar(jenis === 'Wader' ? .7 : jenis === 'Toman' ? 1.3 : 1); return g;
@@ -924,11 +933,20 @@
       kotak(scene, 1, .1, .6, 0x7a5230, x, y + .05, z); lancip(scene, .25, .5, 0x3f9b45, x, y + .35, z);
     }
     const sasaran = d => { const [x, z] = d.pergi ? d.rumah : KEBUN_TERNAK; return [x + acak(-2, 2), z + acak(-1.5, 1.5)]; };
+    // coba lurus, lalu serong; false bila semua arah terhalang dinding/pagar
+    const geser = (g, arah, l) => {
+      const bebas = tabrak(g.position.x, g.position.z, 0, .3); // sudah terjepit: boleh keluar
+      for (const s of [0, .7, -.7, 1.4, -1.4]) {
+        const x = g.position.x + Math.sin(arah + s) * l, z = g.position.z + Math.cos(arah + s) * l;
+        if (bebas || !tabrak(x, z, 0, .3)) { g.position.x = x; g.position.z = z; g.rotation.y = arah + s; return true; }
+      }
+      return false;
+    };
     const menuju = (d, t, langkah) => {
       const g = d.g, dx = t[0] - g.position.x, dz = t[1] - g.position.z, j = Math.hypot(dx, dz);
-      if (j < .2) return true;
-      const l = Math.min(j, langkah);
-      g.position.x += dx / j * l; g.position.z += dz / j * l; g.rotation.y = Math.atan2(dx, dz);
+      if (j < .2) { d.lama = 0; return true; }
+      d.lama = (d.lama || 0) + langkah;
+      if (d.lama > 40 || !geser(g, Math.atan2(dx, dz), Math.min(j, langkah))) { d.lama = 0; return true; } // ganti tujuan
       g.position.y = getTerrainHeight(g.position.x, g.position.z); return false;
     };
 
@@ -963,7 +981,8 @@
       const dx = d.tuju[0] - g.position.x, dz = d.tuju[1] - g.position.z, jarak = Math.hypot(dx, dz);
       if (jarak < .15) { d.kaki.forEach(k => { k.rotation.x = 0; }); d.tuju = null; d.diam = acak(1.5, 4); if (d.jenis === 'ayam') d.pergi = !d.pergi; return; }
       const laju = Math.min(jarak, dt * (d.ikut ? 1.4 : d.jenis === 'ayam' ? 1.1 : .45));
-      g.position.x += dx / jarak * laju; g.position.z += dz / jarak * laju; g.rotation.y = Math.atan2(dx, dz);
+      if (bebek) { g.position.x += dx / jarak * laju; g.position.z += dz / jarak * laju; g.rotation.y = Math.atan2(dx, dz); }
+      else if ((d.lama = (d.lama || 0) + dt) > 25 || !geser(g, Math.atan2(dx, dz), laju)) { d.lama = 0; d.tuju = null; d.diam = .5; d.pergi = !d.pergi; return; }
       if (!bebek) g.position.y = getTerrainHeight(g.position.x, g.position.z);
       d.kaki.forEach((k, i) => { k.rotation.x = Math.sin(waktu * 10) * (i ? -.7 : .7); });
     }));
