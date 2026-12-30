@@ -508,20 +508,58 @@
     r.append(k); document.body.append(r); W?.pause(); lepasInput();
     return [$('.g-badan', r), tutup];
   }
+  // porogapit: semua kotak diisi siswa; data-j = digit yang benar
+  function papanPorogapit(D, b) {
+    const d = String(D).split(''), baris = [], hasil = d.map(() => '<td></td>');
+    let u = 0; // urutan pembuatan = urutan mengerjakan
+    const isi = x => `<input readonly inputmode="none" data-u="${u++}" data-j="${x}" aria-label="digit porogapit">`;
+    const taruh = (angka, akhir, tanda = '') => { const s = String(angka), awal = akhir - s.length + 1; baris.push(`<tr><th></th>${d.map((_, k) => `<td>${k >= awal && k <= akhir ? isi(s[k - awal]) : ''}</td>`).join('')}<th>${tanda}</th></tr>`); };
+    let sisa = 0, mulai = false;
+    d.forEach((x, i) => {
+      const kini = sisa * 10 + +x;
+      if (!mulai && kini < b) { sisa = kini; return; }
+      if (mulai) taruh(kini, i);
+      mulai = true;
+      const q = Math.floor(kini / b);
+      hasil[i] = `<td>${isi(q)}</td>`; taruh(q * b, i, '−'); sisa = kini - q * b;
+    });
+    taruh(sisa, d.length - 1);
+    return `<table class="g-porog"><tr><th></th>${hasil.join('')}<th></th></tr><tr class="atas"><th>${b} )</th>${d.map(x => `<td>${x}</td>`).join('')}<th></th></tr>${baris.join('')}</table>`;
+  }
   function kuisKelas(n) {
+    if (!$('#g-porog-css')) { const g = buat('style', '', `.g-porog{margin:4px auto;border-collapse:collapse;font-weight:800}.g-porog td{width:34px;text-align:center}.g-porog .atas td{border-top:3px solid #4a2c16}
+      .g-porog input,.g-isian{width:30px;height:32px;text-align:center;font:800 18px sans-serif;border:2px solid #7c4d25;border-radius:6px}.g-isian{width:130px}input.aktif{background:#ffe082}input.err{background:#ffcdd2}
+      .g-angka{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}`); g.id = 'g-porog-css'; document.head.append(g); }
     const [b, tutup] = ruang(`Kelas ${n}`, 'kelas'), soal = EX().soalKelas(n);
     let i = 0, benar = 0, salah = false;
     const tampil = () => {
       const q = soal[i]; salah = false;
-      b.innerHTML = `<div class="g-papantulis">${q.t}</div><p class="g-kata" role="status">Soal ${i + 1} dari ${soal.length}</p><div class="g-pilihan"></div>`;
-      q.opsi.forEach(o => $('.g-pilihan', b).append(tombol(o, () => {
-        if (o !== q.j) { salah = true; suara('wrong'); $('.g-kata', b).textContent = 'Belum tepat, coba hitung lagi.'; return; }
-        suara('correct');
+      b.innerHTML = `<div class="g-papantulis">${q.t}</div>${q.dik ? `<p class="g-dd"><b>Diketahui:</b> ${q.dik}<br><b>Ditanya:</b> ${q.dit}</p>` : ''}
+        <p class="g-kata" role="status">Soal ${i + 1} dari ${soal.length} · 🖊️ ${pulpen}</p>${q.porog ? papanPorogapit(...q.porog) : '<input readonly inputmode="none" class="g-isian" aria-label="Jawaban">'}<div class="g-angka"></div><div class="g-pilihan"></div>`;
+      const kotak = [...b.querySelectorAll('input')].sort((x, y) => x.dataset.u - y.dataset.u);
+      let aktif;
+      const pilihKotak = x => { aktif?.classList.remove('aktif'); aktif = x; x.classList.add('aktif'); };
+      kotak.forEach(x => { x.onclick = () => pilihKotak(x); });
+      pilihKotak(kotak[0]);
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '⌫'].forEach(d => $('.g-angka', b).append(tombol(d, () => {
+        aktif.classList.remove('err');
+        if (d === '⌫') { aktif.value = q.porog ? '' : aktif.value.slice(0, -1); return; }
+        if (!q.porog) { if (aktif.value.length < 6) aktif.value += d; return; }
+        aktif.value = d;
+        // urutan porogapit: hasil, hasil kali, lalu sisa; lompat ke kotak kosong berikutnya
+        const kosong = kotak.find(x => !x.value); if (kosong) pilihKotak(kosong);
+      })));
+      $('.g-pilihan', b).append(tombol('Periksa', () => {
+        if (!pulpen) return kabar('Pulpenmu habis. Beli di Koperasi, ya!');
+        const keliru = q.porog ? kotak.filter(x => x.value !== x.dataset.j) : kotak.filter(x => x.value !== q.j);
+        kotak.forEach(x => x.classList.toggle('err', keliru.includes(x)));
+        if (keliru.length) { salah = true; suara('wrong'); $('.g-kata', b).textContent = 'Belum tepat. Periksa kotak merah.'; return; }
+        suara('correct'); ubahPulpen(-1);
         if (!salah) { benar++; tambahKoin(2); }
         if (++i < soal.length) return tampil();
         b.innerHTML = `<div class="g-papantulis">${benar} dari ${soal.length} benar sekali coba!</div><div class="g-pilihan"></div>`;
         $('.g-pilihan', b).append(tombol('Main lagi', () => { tutup(); kuisKelas(n); }));
-      })));
+      }));
     };
     tampil();
   }
@@ -591,8 +629,16 @@
   }
   function kunjungKoperasi() { kunjung.add('warung'); simpan('dm_kunjung', JSON.stringify([...kunjung])); if (kunjung.size >= 4) raih('jelajah'); }
   function pilihKoperasi() {
+    kunjungKoperasi();
     const [b, tutup] = ruang('Koperasi', 'kelas');
-    kunjungKoperasi(); b.append(buat('p', 'g-kata', '👩‍🏫 “Halo! Selamat datang di Koperasi. Mau lihat-lihat aksesori?”'), tombol('Belanja Koin 🛍️', () => { tutup(); tokoAksesori(); }));
+    const gambar = pesan => {
+      b.innerHTML = `<p class="g-kata" role="status">${pesan || '👩‍🏫 “Halo! Mau beli pulpen atau lihat aksesori?”'}<br>🪙 ${dompet} · 🖊️ cukup untuk ${pulpen} soal</p>`;
+      b.append(tombol('🖊️ Pulpen · 🪙 10 (2 soal)', () => {
+        if (dompet < 10) { if (pulpen) return gambar('Koinmu belum cukup.'); ubahPulpen(2); return gambar('Ibu pinjamkan satu pulpen. Semangat!'); }
+        dompet -= 10; simpanDompet(); isiHUD(...hudAkhir); ubahPulpen(2); suara('coin'); gambar('Ini pulpenmu!');
+      }), tombol('Belanja Koin 🛍️', () => { tutup(); tokoAksesori(); }));
+    };
+    gambar();
   }
   let koinSapu = 0;
   function tombolSapu() {
@@ -622,13 +668,28 @@
     const z = petaArgs?.[0].find(x => x.bgKey === kunciZona), pilihZona = petaArgs?.[2];
     if (z && pilihZona) muat(kunciZona === 'lapangan' ? 'Kelas 4' : RUANG[kunciZona].nama, () => pilihZona(z.id));
   }
+  let tas = [];
+  try { const t = JSON.parse(baca('dm_tas')); if (Array.isArray(t)) tas = t; } catch (e) { /* data rusak: tas kosong */ }
+  function bukaTas() {
+    const [b] = ruang('Tas Sekolah', 'kelas');
+    const gambar = () => {
+      b.innerHTML = `<p class="g-kata" role="status">⚡ ${Math.round(energi)} · 🖊️ ${pulpen} soal lagi<br>${tas.length ? 'Ketuk untuk makan/minum' : 'Tas kosong. Beli bekal di Kantin.'}</p><div class="g-pilihan"></div>`;
+      tas.forEach((x, i) => $('.g-pilihan', b).append(tombol(`${x.nama}<br><small>⚡+${x.isi}</small>`, () => { tas.splice(i, 1); simpan('dm_tas', JSON.stringify(tas)); ubahEnergi(x.isi); suara('correct'); gambar(); })));
+    };
+    gambar();
+  }
+  // pulpen: disimpan sebagai sisa soal (3 pulpen x 2 soal)
+  let pulpen = parseInt(baca('dm_pulpen') ?? 6, 10);
+  if (!(pulpen >= 0)) pulpen = 6;
+  const ubahPulpen = n => { pulpen = Math.max(0, pulpen + n); simpan('dm_pulpen', String(pulpen)); };
   function beliMakan() {
     const [b] = ruang('Kantin Sehat', 'kelas');
     const gambar = pesan => {
       b.innerHTML = `<p class="g-kata" role="status">${pesan || `Dompetmu: 🪙 ${dompet}`}</p><div class="g-pilihan"></div>`;
       [['🍛 Nasi & lauk', 10, 40], ['🍌 Buah', 5, 20], ['🥛 Susu', 4, 15]].forEach(([nama, harga, isi]) => $('.g-pilihan', b).append(tombol(`${nama}<br><small>🪙 ${harga} · ⚡+${isi}</small>`, () => {
         if (dompet < harga) return gambar('Koin belum cukup. Kamu bisa makan gratis di Rumah.');
-        dompet -= harga; simpanDompet(); isiHUD(...hudAkhir); ubahEnergi(isi); suara('coin'); gambar('Nyam! Tenagamu bertambah.');
+        if (tas.length >= 8) return gambar('Tasmu penuh (8). Makan salah satu dulu.');
+        dompet -= harga; simpanDompet(); isiHUD(...hudAkhir); tas.push({ nama, isi }); simpan('dm_tas', JSON.stringify(tas)); suara('coin'); gambar(`${nama} masuk tas 🎒`);
       })));
     };
     gambar();
@@ -646,8 +707,8 @@
       baca: modeBaca,
       pinjam: () => { suara('correct'); W.pikir('Aku pinjam satu buku. Nanti kubaca! 📚'); },
       hitung: () => bukaCounter('perpustakaan'),
-      layani: () => dunia?.pintu === 'kantin' ? bukaCounter('kantin') : tokoAksesori(),
-      beli: beliMakan, toko: tokoAksesori, mbg: ruangMBG, bk: ruangBK
+      layani: () => dunia?.pintu === 'kantin' ? bukaCounter('kantin') : pilihKoperasi(),
+      beli: beliMakan, toko: pilihKoperasi, mbg: ruangMBG, bk: ruangBK
     })[t.id]?.();
   }
   function pasangRuang() {
@@ -668,6 +729,13 @@
       jam.textContent = `${ikon} ${d.toLocaleDateString('id-ID', { weekday: 'long' })} ${String(j).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       duduk.hidden = !document.body.classList.contains('g-tiga') || !W?.dekatBangku?.();
     }, 500);
+    const bTas = tombol('🎒 Tas', bukaTas); bTas.className = 'g-tas'; document.body.append(bTas);
+    document.head.append(buat('style', '', `.g-tas{display:none;position:fixed;left:6px;top:calc(104px + env(safe-area-inset-top,0px));z-index:4;min-height:44px;padding:4px 10px;border:3px solid #4a2c16;border-radius:10px;background:#fff6e5;font-weight:800}body.g-tiga:not(.g-diam) .g-tas{display:block}button{touch-action:none}`));
+    // jari ke-2 dst. tidak memicu "click": teruskan manual (joystick, Lari, Lompat sudah pakai pointer sendiri)
+    const jariLain = new Map();
+    addEventListener('pointerdown', e => { const t = e.target.closest?.('button'); if (t && e.pointerType === 'touch' && !e.isPrimary && !t.onpointerdown) jariLain.set(e.pointerId, t); }, true);
+    addEventListener('pointerup', e => { const t = jariLain.get(e.pointerId); jariLain.delete(e.pointerId); if (t && t.contains(document.elementFromPoint(e.clientX, e.clientY))) t.click(); }, true);
+    addEventListener('pointercancel', e => jariLain.delete(e.pointerId), true);
     const bar = buat('div', 'g-energi', '<i></i><b></b>'); bar.setAttribute('aria-label', 'Energi'); document.body.append(bar); ubahEnergi(0);
     let titik = null;
     const t = tombol('', () => lakukan(titik)); t.className = 'g-aksi3d'; t.hidden = true; document.body.append(t);
@@ -838,7 +906,7 @@
     alas.onpointerup = alas.onpointercancel = alas.onlostpointercapture = lepas;
     const lari = buat('button', '', 'Lari'), loncat = buat('button', '', 'Lompat');
     lari.type = loncat.type = 'button';
-    const atur = ya => { lariTahan = ya; lari.classList.toggle('aktif', ya); };
+    const atur = ya => { if (ya && energi < 20) kabar('Energi minimal 20 untuk lari. Makan dulu, yuk!'); lariTahan = ya; lari.classList.toggle('aktif', ya); };
     lari.onpointerdown = e => { e.preventDefault(); lari.setPointerCapture(e.pointerId); atur(true); };
     lari.onpointerup = lari.onpointercancel = lari.onlostpointercapture = () => atur(false);
     loncat.onpointerdown = e => { e.preventDefault(); lompat(); };
@@ -940,7 +1008,7 @@
     const langkah = () => {
       let ax = stik.x + (tekan.kanan ? 1 : 0) - (tekan.kiri ? 1 : 0), ay = stik.y + (tekan.bawah ? 1 : 0) - (tekan.atas ? 1 : 0);
       if ($('.g-modal') || document.body.classList.contains('g-diam')) { lepasInput(); ax = ay = 0; }
-      const lari = (lariTahan || tekan.lari) && energi > 0, kini = performance.now();
+      const lari = (lariTahan || tekan.lari) && energi >= 20, kini = performance.now();
       const dt = Math.min(.1, (kini - (jamEnergi || kini)) / 1000); jamEnergi = kini;
       ubahEnergi((lari && (ax || ay) ? -4 : W.sedangDuduk ? 3 : .5) * dt);
       W.setInput(ax, ay, lari);
@@ -959,7 +1027,7 @@
       const d = denah(), v = layarKeDunia(d), P = dunia.pemain;
       let ax = stik.x + (tekan.kanan ? 1 : 0) - (tekan.kiri ? 1 : 0), ay = stik.y + (tekan.bawah ? 1 : 0) - (tekan.atas ? 1 : 0);
       const panjang = Math.hypot(ax, ay); if (panjang > 1) { ax /= panjang; ay /= panjang; }
-      const lari = lariTahan || tekan.lari, laju = 75 * (lari ? 1.5 : 1);
+      const lari = (lariTahan || tekan.lari) && energi >= 20, laju = 75 * (lari ? 1.9 : 1);
       let gerak = false;
       if ($('.g-modal') || lobi || sinema >= 0) { lepasInput(); tujuan = null; }
       else if (ax || ay) { tujuan = null; P.x += ax * laju * dt; P.y += ay * laju * dt; gerak = true; }
@@ -1166,7 +1234,7 @@
         ['Diketahui dan ditanyakan', 'Kalimat matematika', 'Papan hitung bersusun'].map((judul, i) =>
           `<fieldset class="g-papan" data-step="${i + 1}"><legend class="g-chip">${i + 1}. ${judul}</legend><div class="g-opsi"></div><p class="g-pesan" role="status"></p></fieldset>`).join('') + '</div>';
       const lembar = $('.g-lembar', el);
-      const hitung = tombol('Mulai Berhitung', () => { lembar.style.top = $('#hud').getBoundingClientRect().bottom + 'px'; lembar.hidden = false; lembar.scrollTop = 0; });
+      const hitung = tombol('Mulai Berhitung', () => { if (!pulpen) return kabar('Pulpenmu habis. Beli di Koperasi, ya!'); lembar.style.top = $('#hud').getBoundingClientRect().bottom + 'px'; lembar.hidden = false; lembar.scrollTop = 0; });
       hitung.className = 'g-buka';
       const keluar = tombol(W?.dalam ? 'Kembali' : 'Keluar ke Halaman', () => { const kembali = cb.onBack; muat('Halaman Sekolah', () => kembali ? kembali() : UI.showScreen('map')); });
       keluar.className = 'g-keluar';
@@ -1244,7 +1312,7 @@
         const el = layar('play'), balon = $('.g-balon', el), ini = soal;
         if (!balon || ini.selesai) return;
         ini.selesai = true;
-        raih('pembeli'); beruntun = galat ? 0 : beruntun + 1; if (beruntun >= 3) raih('teliti');
+        ubahPulpen(-1); raih('pembeli'); beruntun = galat ? 0 : beruntun + 1; if (beruntun >= 3) raih('teliti');
         tuntas.add(ini.question.id);
         const total = window.GAME_DATA?.zones.flatMap(z => z.questions).length; if (total && tuntas.size >= total) raih('juara');
         nanti(() => {

@@ -14,6 +14,8 @@
 - [x] Tahap 1: palet hangat, kabut per waktu/hujan, rumput & tanah hangat, tekstur `tanah`, jalan setapak gerbang–rumah–sawah, pagar split-rail tepi selatan & barat sawah.
 - [x] Tahap 2: 3 petak kebun bajakan + tunas, shipping bin (9.5,-34.9), barn (-4,34.5) + silo (0.8,34.5), semua solid di `dinding`.
 - [x] Tahap 3: 6 lampu jalan (`lampuTaman`), papan arah di (3.6, 15.4), kupu-kupu siang & kunang-kunang malam (sembunyi saat hujan).
+- [x] Tahap 4: sungai hulu–hilir (`aliranSungai()`), kupu-kupu mengepak, multi-sentuh tombol, lari 5.4 m/dtk (energi >= 20), tas `dm_tas`, pulpen `dm_pulpen` di Koperasi.
+- [x] Tahap 5: soal berjenjang Kelas 1–6 dengan isian numpad; porogapit K5 (`papanPorogapit`); campuran + cerita K6; K4 tetap counter bersusun. 1 soal = 1 jatah pulpen.
 - [ ] Uji HP Android: barn/silo vs objek `desa3d.js`, warna 4 waktu + hujan, jalan vs objek desa, tabrakan pagar; rapor dengan Koperasi tanpa soal.
 
 ## Aturan Kerja untuk AI

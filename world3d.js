@@ -412,13 +412,30 @@
       const titik = new T.Points(geo, new T.PointsMaterial({ map, size: ukuran, vertexColors: true, transparent: true, depthWrite: false, fog: false }));
       titik.asal = asal; titik.frustumCulled = false; titik.visible = false; scene.add(titik); return titik;
     };
-    kupu = kawanan(sayap, [0xffe14d, 0xffffff, 0xffa63d], .22);
+    kupu = new T.InstancedMesh(new T.CircleGeometry(.11, 6).rotateX(-Math.PI / 2).translate(.1, 0, 0), new T.MeshBasicMaterial({ side: T.DoubleSide }), 48);
+    kupu.asal = [];
+    for (let i = 0; i < 24; i++) {
+      const [x, z] = [[-4, -55], [5, -45], [10, 26], [14, 30], [28, -49], [34, -53]][i % 6], a = x + Math.random() * 5 - 2.5, b = z + Math.random() * 5 - 2.5;
+      kupu.asal.push([a, getTerrainHeight(a, b) + .7 + Math.random() * .7, b]);
+      [0, 1].forEach(s => kupu.setColorAt(i * 2 + s, new T.Color([0xffe14d, 0xffffff, 0xffa63d][i % 3])));
+    }
+    kupu.frustumCulled = false; kupu.visible = false; scene.add(kupu);
     kunang = kawanan(pendar, [0xffe45c, 0xd8ff6a], .3);
   }
+  const sayapO = new T.Object3D();
   function serangga(malam, hujan) {
+    if (aliran) aliran.offset.y = -waktu * .3;
     if (!kupu) return;
     kupu.visible = !malam && !hujan; kunang.visible = malam && !hujan;
-    const s = kupu.visible ? kupu : kunang.visible ? kunang : null; if (!s) return;
+    if (kupu.visible) {
+      kupu.asal.forEach(([x, y, z], i) => {
+        const f = waktu + i * 1.7, kepak = Math.sin(waktu * 16 + i) * 1.1;
+        sayapO.position.set(x + Math.sin(f * .7) * .8, y + Math.sin(f * 2.3) * .25, z + Math.cos(f * .5) * .8);
+        [0, 1].forEach(s => { sayapO.rotation.set(0, f * .5 + s * Math.PI, kepak, 'YXZ'); sayapO.updateMatrix(); kupu.setMatrixAt(i * 2 + s, sayapO.matrix); });
+      });
+      kupu.instanceMatrix.needsUpdate = true;
+    }
+    const s = kunang.visible ? kunang : null; if (!s) return;
     const p = s.geometry.attributes.position, laju = malam ? .5 : 1;
     s.asal.forEach(([x, y, z], i) => {
       const f = waktu * laju + i * 1.7;
@@ -426,6 +443,30 @@
     });
     p.needsUpdate = true;
     if (malam) s.material.opacity = .65 + Math.sin(waktu * 3) * .35;
+  }
+  let aliran = null;
+  function aliranSungai() {
+    // [x, z, lebar]: mata air di utara -> jembatan -> kolam -> hilir ke timur
+    const titik = [[22, -70, 1.6], [20.8, -66, 2.4], [22.4, -61, 3.6], [22, -56, 4], [22, -48, 4], [23.6, -44.5, 3.6], [28, -46.5, 3.6], [31, -52, 4.2], [33, -57, 4.6], [42, -59.5, 4.8], [53, -56, 5.2], [66, -61, 6], [82, -59, 7]];
+    const pos = [], uv = [], ix = []; let v = 0, n = 0;
+    for (let i = 0; i < titik.length - 1; i++) {
+      const [x1, z1, l1] = titik[i], [x2, z2, l2] = titik[i + 1], pj = Math.hypot(x2 - x1, z2 - z1), k = Math.ceil(pj);
+      for (let j = i ? 1 : 0; j <= k; j++) {
+        const t = j / k, x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t, l = (l1 + (l2 - l1) * t) / 2, nx = -(z2 - z1) / pj * l, nz = (x2 - x1) / pj * l;
+        [-1, 1].forEach(s => { const a = x + nx * s, b = z + nz * s; pos.push(a, getTerrainHeight(a, b) + .09, b); uv.push((s + 1) / 2, (v + pj * t) / 4); });
+        if (n) ix.push(n - 2, n - 1, n, n - 1, n + 1, n);
+        n += 2;
+        if (j % 2 === 0 && !(Math.abs(x - 22) < 3 && Math.abs(z + 52) < 2.2)) batu.push({ x, z, rad: l * .85 });
+      }
+      v += pj;
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+    const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d');
+    k.fillStyle = '#4a9fd8'; k.fillRect(0, 0, 64, 64); k.fillStyle = 'rgba(255,255,255,.4)';
+    for (let i = 0; i < 9; i++) k.fillRect(i * 23 % 56, i * 37 % 58, 8, 2);
+    aliran = new T.CanvasTexture(c); aliran.wrapS = aliran.wrapT = T.RepeatWrapping;
+    scene.add(new T.Mesh(g, new T.MeshToonMaterial({ map: aliran, side: T.DoubleSide })));
+    [[20.3, -70.5, 1.3], [23.8, -70.3, 1.1], [22, -71.8, 1.7], [19.8, -67.5, .6], [23, -66.5, .5]].forEach(([x, z, r]) => mesh(faset(new T.DodecahedronGeometry(r)), 0x9aa5b1, x, getTerrainHeight(x, z) + r * .5, z));
   }
   function areaBaru() {
     // sawah: baris pertama di lereng = terasering
@@ -443,13 +484,12 @@
     });
     const y = -1.8, datar = (g, c, x, h, z) => { const m = mesh(g, c, x, h, z); m.castShadow = false; return m; };
     // sungai, kolam, teratai
-    datar(new T.BoxGeometry(4, .06, 18), 0x4a9fd8, 22, y + .04, -53);
+    aliranSungai();
     datar(new T.CylinderGeometry(4.5, 4.5, .06, 14), 0x4a9fd8, 31, y + .05, -55);
     [[29, -54], [32.5, -56.5], [31, -52.5], [33, -53.5], [21.3, -58], [22.8, -49]].forEach(([x, z], i) => {
       datar(new T.CylinderGeometry(.55, .55, .04, 9), 0x2e8b3f, x, y + .11, z); if (i % 2) datar(new T.IcosahedronGeometry(.18, 0), 0xff8fc0, x, y + .24, z);
     });
     batu.push({ x: 31, z: -55, rad: 4.3 });
-    dinding.push({ x: 22, z: -57.7, w: 2, d: 4.3, h: 0 }, { x: 22, z: -47.3, w: 2, d: 3.3, h: 0 });
     // jembatan & bangku tepi air
     balok(6, .16, 2.8, 0xa9713d, 22, -1.58, -52);
     [-1.45, 1.45].forEach(a => { balok(6, .1, .1, 0x6b3f1f, 22, -.75, -52 + a); [-2.8, 0, 2.8].forEach(b => balok(.14, .85, .14, 0x6b3f1f, 22 + b, -1.15, -52 + a)); });
@@ -567,7 +607,7 @@
   function langkahDalam(dt) {
     const p = pemain.position;
     let ax = input.x, ay = input.y; const n = Math.hypot(ax, ay); if (n > 1) { ax /= n; ay /= n; }
-    const gerak = n > .08, laju = input.lari ? 3.6 : 2.4;
+    const gerak = n > .08, laju = input.lari ? 4.4 : 2.4;
     if (gerak) {
       duduk = false; yaw -= ax * 1.4 * dt;
       const s = Math.sin(yaw), c = Math.cos(yaw), dx = s * -ay - c * ax, dz = c * -ay + s * ax;
@@ -598,7 +638,7 @@
     let ax = 0, ay = 0;
     if (mode === 'main') { ax = input.x; ay = input.y; }
     const n = Math.hypot(ax, ay); if (n > 1) { ax /= n; ay /= n; }
-    const gerak = n > .08, laju = input.lari ? 3.9 : 2.6;
+    const gerak = n > .08, laju = input.lari ? 5.4 : 2.6;
     if (gerak) {
       yaw -= ax * 1.4 * dt; // kamera ikut berbelok
       const s = Math.sin(yaw), c = Math.cos(yaw);

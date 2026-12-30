@@ -111,22 +111,32 @@ window.GAME_EXTRA.menu = [
 window.GAME_EXTRA.soalKelas = function (kelas) {
   const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pilih = a => a[r(0, a.length - 1)];
-  const angka = n => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+  const hitung = (t, j) => ({ t: `${t} = …`, j });
+  const cerita = (t, dik, dit, j) => ({ t, dik, dit, j });
+  const tambah = maks => { const a = r(1, maks - 1), b = r(1, maks - a); return hitung(`${a} + ${b}`, a + b); };
+  const kurang = maks => { const a = r(2, maks), b = r(1, a); return hitung(`${a} − ${b}`, a - b); };
+  const bagi = () => { const b = r(3, 9), q = r(Math.ceil(100 / b), Math.floor(999 / b)); return { b, q, D: b * q }; };
   const buat = {
-    1: () => { const a = r(1, 19); if (Math.random() < .5) { const b = r(1, 20 - a); return [`${a} + ${b} = …`, a + b]; } const b = r(1, a); return [`${a} − ${b} = …`, a - b]; },
-    2: () => pilih([() => { const a = r(20, 70), b = r(5, 100 - a); return [`${a} + ${b} = …`, a + b]; }, () => { const a = r(40, 100), b = r(5, a - 20); return [`${a} − ${b} = …`, a - b]; }, () => { const a = pilih([2, 3, 5]), b = r(1, 10); return [`${a} × ${b} = …`, a * b]; }])(),
-    3: () => { const a = r(2, 10), b = r(2, 10); return Math.random() < .5 ? [`${a} × ${b} = …`, a * b] : [`${a * b} : ${a} = …`, b]; },
-    4: () => { const a = r(11, 49), b = r(2, 9); return [`${a} × ${b} = …`, a * b]; },
-    5: () => pilih([() => { const a = r(11, 40), b = r(3, 9), c = r(5, 30); return [`${a} × ${b} + ${c} = …`, a * b + c]; }, () => { const a = r(1, 9) / 10, b = r(1, 9) / 10; return [`${angka(a)} + ${angka(b)} = …`, a + b]; }, () => { const p = pilih([2, 4, 5]), n = p * r(3, 12); return [`1/${p} dari ${n} = …`, n / p]; }])(),
-    6: () => pilih([() => { const h = r(4, 12) * 1000, n = r(3, 6), d = pilih([10, 20, 25]); return [`Di Koperasi, ${n} buku @Rp${angka(h)} mendapat diskon ${d}%. Berapa rupiah yang dibayar?`, n * h * (100 - d) / 100]; }, () => { const k = r(4, 6), s = r(24, 32), c = r(5, 20); return [`Stok MBG: ${k} kelas × ${s} ompreng, ditambah ${c} cadangan. Lalu ${s} ompreng sudah dibagikan. Sisanya?`, k * s + c - s]; }])()
+    1: () => pilih([tambah, kurang])(20),
+    2: () => pilih([tambah, kurang])(100),
+    3: () => { const a = r(2, 9), b = r(2, 10); return pilih([hitung(`${a} × ${b}`, a * b), hitung(`${a * b} : ${a}`, b), cerita(`Ada ${a} piring. Tiap piring berisi ${b} kue. Berapa kue semuanya?`, `${a} piring, tiap piring ${b} kue`, 'jumlah semua kue', a * b)]); },
+    4: () => { const a = r(11, 49), b = r(2, 9); return hitung(`${a} × ${b}`, a * b); },
+    5: () => { const { b, q, D } = bagi(); const s = Math.random() < .3 ? cerita(`${D} buku dibagikan sama banyak ke ${b} rak. Berapa buku tiap rak?`, `${D} buku, ${b} rak`, 'buku tiap rak', q) : hitung(`${D} : ${b}`, q); return { ...s, porog: [D, b] }; },
+    6: () => pilih([
+      () => { const a = r(11, 30), b = r(3, 9), c = r(10, 90), d = r(5, a); return hitung(`${a} × ${b} + ${c} − ${d}`, a * b + c - d); },
+      () => { const a = r(10, 40), b = r(10, 40), c = r(3, 9); return hitung(`(${a} + ${b}) × ${c}`, (a + b) * c); },
+      () => { const { b, q, D } = bagi(), c = r(10, 99); return hitung(`${c} + ${D} : ${b}`, c + q); },
+      () => { const k = r(4, 6), s = r(24, 32), c = r(5, 20); return cerita(`Ada ${k} kelas, tiap kelas ${s} siswa. Disiapkan ${c} porsi cadangan, lalu ${s} porsi sudah dibagikan. Berapa porsi tersisa?`, `${k} kelas × ${s} porsi, cadangan ${c}, sudah dibagikan ${s}`, 'sisa porsi', k * s + c - s); },
+      () => { const n = r(3, 8), h = r(2, 9) * 500, u = 50000; return cerita(`Sari membeli ${n} buku seharga Rp${h} per buku. Ia membayar Rp${u}. Berapa rupiah kembaliannya?`, `${n} buku @Rp${h}, uang Rp${u}`, 'uang kembalian', u - n * h); }
+    ])()
   }[kelas];
   const hasil = [], sudah = new Set();
   while (hasil.length < 5) {
-    const [t, j] = buat();
-    if (sudah.has(t)) continue; sudah.add(t);
-    const langkah = j % 1 ? .1 : j >= 1000 ? 1000 : 1, opsi = new Set([angka(j)]);
-    while (opsi.size < 3) { const x = j + pilih([-10, -2, -1, 1, 2, 10]) * langkah; if (x >= 0) opsi.add(angka(x)); }
-    hasil.push({ t, j: angka(j), opsi: [...opsi].sort(() => Math.random() - .5) });
+    const q = buat();
+    if (sudah.has(q.t)) continue; sudah.add(q.t);
+    const opsi = new Set([String(q.j)]); // dipakai Bel Istirahat
+    while (opsi.size < 3) { const x = q.j + pilih([-10, -2, -1, 1, 2, 10]); if (x >= 0) opsi.add(String(x)); }
+    hasil.push({ ...q, j: String(q.j), opsi: [...opsi].sort(() => Math.random() - .5) });
   }
   return hasil;
 };
