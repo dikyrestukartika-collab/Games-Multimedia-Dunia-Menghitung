@@ -641,7 +641,7 @@
       makan: () => { ubahEnergi(35); suara('correct'); W.pikir('Nyam, enak sekali! 🍚'); },
       bersih: () => { ubahEnergi(10); suara('correct'); W.pikir('Segar! Aku jadi semangat ✨'); },
       duduk: () => W.duduk(t),
-      papan: () => { kelasNo = kls; if (+kls === 4) bukaCounter('lapangan'); else kuisKelas(+kls); },
+      papan: () => { kelasNo = kls; bukaCounter('lapangan'); },
       baca: modeBaca,
       pinjam: () => { suara('correct'); W.pikir('Aku pinjam satu buku. Nanti kubaca! 📚'); },
       hitung: () => bukaCounter('perpustakaan'),
@@ -650,6 +650,16 @@
     })[t.id]?.();
   }
   function pasangRuang() {
+
+    window.CUACA = { hujan: false };
+    const jam = buat('div', 'g-jam'), duduk = tombol('🪑 Duduk di bangku', () => W.dudukLuar()); duduk.className = 'g-aksi3d'; duduk.hidden = true; document.body.append(jam, duduk);
+    let ganti = Date.now() + 120000;
+    setInterval(() => {
+      if (Date.now() > ganti) { CUACA.hujan = !CUACA.hujan; ganti = Date.now() + (CUACA.hujan ? 60000 : 180000); }
+      const d = new Date(), j = d.getHours(), ikon = CUACA.hujan ? '🌧️' : j < 6 || j >= 18 ? '🌙' : j >= 15 ? '🌇' : '☀️';
+      jam.textContent = `${ikon} ${d.toLocaleDateString('id-ID', { weekday: 'long' })} ${String(j).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      duduk.hidden = !document.body.classList.contains('g-tiga') || !W?.dekatBangku?.();
+    }, 500);
     const bar = buat('div', 'g-energi', '<i></i><b></b>'); bar.setAttribute('aria-label', 'Energi'); document.body.append(bar); ubahEnergi(0);
     let titik = null;
     const t = tombol('', () => lakukan(titik)); t.className = 'g-aksi3d'; t.hidden = true; document.body.append(t);
@@ -1112,6 +1122,9 @@
 
     // callbacks: { onStep1(i), onStep2(i), onStep3(isian), onNext(), onBack() }
     renderPlayScreen(zone, question, questionIndex, callbacks = {}) {
+    if (!$('#g-v51')) { const gaya = buat('style', '', `#gbg,.g-tunggu,.g-penghuni,.g-pemain,.g-partikel,.g-sorot,.g-ikon,[data-step="1"],[data-step="2"],[data-step="3"]>legend{display:none!important}
+      .g-antre{position:static!important;margin:18vh auto 12px;width:min(92%,440px);transform:none!important}.g-antre .g-balon{position:static!important;width:100%;max-width:none;transform:none}
+      .g-jam{position:fixed;right:8px;top:calc(56px + env(safe-area-inset-top,0px));z-index:30;padding:4px 10px;border:3px solid #4a2c16;border-radius:10px;background:repeating-linear-gradient(4deg,#c98a4b 0 7px,#bd7c3e 7px 9px);color:#2a1608;font:700 14px Fredoka,sans-serif;pointer-events:none}`); gaya.id = 'g-v51'; document.head.append(gaya); }
       berhenti(); scene.abort(); scene = new AbortController();
       soal = { zone, question }; cb = callbacks; galat = false;
       kunjung.add(zone.id); simpan('dm_kunjung', JSON.stringify([...kunjung])); if (kunjung.size >= 4) raih('jelajah');
@@ -1143,7 +1156,7 @@
         ['Diketahui dan ditanyakan', 'Kalimat matematika', 'Papan hitung bersusun'].map((judul, i) =>
           `<fieldset class="g-papan" data-step="${i + 1}"><legend class="g-chip">${i + 1}. ${judul}</legend><div class="g-opsi"></div><p class="g-pesan" role="status"></p></fieldset>`).join('') + '</div>';
       const lembar = $('.g-lembar', el);
-      const hitung = tombol(R.buka, () => { lembar.style.top = $('#hud').getBoundingClientRect().bottom + 'px'; lembar.hidden = false; lembar.scrollTop = 0; });
+      const hitung = tombol('Mulai Berhitung', () => { lembar.style.top = $('#hud').getBoundingClientRect().bottom + 'px'; lembar.hidden = false; lembar.scrollTop = 0; });
       hitung.className = 'g-buka';
       const keluar = tombol(W?.dalam ? 'Kembali' : 'Keluar ke Halaman', () => { const kembali = cb.onBack; muat('Halaman Sekolah', () => kembali ? kembali() : UI.showScreen('map')); });
       keluar.className = 'g-keluar';
@@ -1175,7 +1188,7 @@
       soal.sisa = sisa; soal.lanjut = R.lanjut;
       addEventListener('resize', () => { if (soal && !el.hidden) latar(soal.zone.bgKey); }, { signal: scene.signal });
       UI.showScreen('play');
-      [1, 2, 3].forEach(n => UI.setStepState(n, n === 1 ? 'active' : 'locked'));
+      [1, 2, 3].forEach(n => UI.setStepState(n, n === 3 ? 'active' : 'locked'));
     },
 
     // Mengembalikan elemen tabel; getIsian() -> { baris1, baris2, hasil }, indeks 0 = satuan

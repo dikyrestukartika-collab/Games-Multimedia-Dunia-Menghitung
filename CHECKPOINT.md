@@ -210,3 +210,13 @@ Partial diff, satu tahap per respons, perbarui CHECKPOINT.md di akhir tiap respo
 - Kelas 4 = counter (bersusun + soal cerita). Energi `dm_energi`: lari -4/dtk, duduk +3, jalan/diam +0,5; 0 hanya mematikan Lari.
 - Peta 2D cadangan masih memakai alur lama.
 - Berikutnya: v5.0c papan bersusun universal, v5.0d cuaca & jam nyata.
+
+## v5.1 — Perkalian Bersusun Murni, Tekstur Interior, Taman & Jam Real-Time
+(patch `index.html`, `ui.js`, `world3d.js`; `data.js` dan `interior3d.js` tidak berubah)
+- Alur: kartu soal → Mulai Berhitung → papan bersusun + numpad. Langkah 1–2 dilewati (`tahap = 3`); nilai cerita di rapor = nilai hitung. Kelas 1–6 memakai soal zona `lapangan`.
+- Hiasan counter 2D disembunyikan lewat CSS `#g-v51`.
+- Tekstur ubin/kayu/plester/batu + lis dinding (`hias`), NPC penjaga bergelembung.
+- Duduk di kursi/bangku, dek jembatan `bridgeDeckY = .3`, Taman di x=13, z=28.
+- Jam kayu + siklus waktu (`suasana`); cuaca `window.CUACA`: cerah 2–3 mnt, hujan 1 mnt.
+- Diuji: cek sintaks dan tampilan 2D kartu/papan. Belum diuji: seluruh bagian 3D, HP Android.
+- Belum: kuis Bel Istirahat masih pilihan ganda.

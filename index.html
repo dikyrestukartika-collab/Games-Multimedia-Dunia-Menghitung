@@ -82,7 +82,7 @@
     function rapor() {
       const persen = ([b, s]) => b + s ? b / (b + s) * 100 : 0;
       UI.renderReport({ coins: bintang() * 10, stars: bintang(), totalStars: semua.length * 3,
-        storyPct: persen(coba.cerita), mathPct: persen(coba.hitung) });
+        storyPct: persen(coba.hitung), mathPct: persen(coba.hitung) });
       hud();
       bunyi('win');
     }
@@ -94,7 +94,7 @@
 
     function main(z, i) {
       const q = z.questions[i];
-      let tahap = 1;
+      let tahap = 3; // v5.1: langsung papan hitung
       const nilai = (n, benar, pesanSalah) => {
         if (n !== tahap) return;
         coba[n < 3 ? 'cerita' : 'hitung'][benar ? 0 : 1]++;
