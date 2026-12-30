@@ -324,9 +324,44 @@
     });
     [[0, -4.46, 11, .08], [-5.46, 0, .08, 9], [5.46, 0, .08, 9]].forEach(([x, z, a, b]) => balok(a, .9, b, 0x8a5a2b, x, .45, z, r.scene).material = tekstur('kayu', 0x8a5a2b, 4, 1));
     const n = /^kelas/.test(key) ? ['guru_p', -2, -2.8, 'Ayo kerjakan soalnya!'] : { bk: ['guru_p', 0, -3.4, 'Mau cerita? Ibu dengarkan.'], mbg: ['ibuKantin', 1.2, -2.8, 'Pilih paket makanmu, ya.'], perpustakaan: ['pustakawan', 1.3, -2.6, 'Ssst, selamat membaca.'], kantin: ['ibuKantin', 0, -3.4, 'Lapar? Makan yang sehat!'], warung: ['guru', 0, -3.5, 'Selamat datang di Koperasi!'] }[key];
-    if (n) { const g = orang(n[0]); const naik = /kantin|warung/.test(key) ? .35 : 0; g.scale.setScalar(.86); g.position.set(n[1], naik, n[2]); r.scene.add(g); if (naik) balok(2.4, naik, .7, 0x6b3f1f, n[1], naik / 2, n[2], r.scene); const b = gelembung(0, 3.2, 0, g); b.scale.set(3 / g.scale.x, .47 / g.scale.x, 1); b.tulis(n[3]); r.dinding.push({ x: n[1], z: n[2], w: .35, d: .35, h: 2 }); }
+    if (n) { const g = orang(n[0]); const naik = /kantin|warung/.test(key) ? .35 : 0; g.scale.setScalar(.86); g.position.set(n[1], naik, n[2]); r.scene.add(g); if (naik) balok(2.4, naik, .7, 0x6b3f1f, n[1], naik / 2, n[2], r.scene); r.dinding.push(r.badanStaf = { x: n[1], z: n[2], w: .25, d: .25, h: 2 }); const b = gelembung(0, 3.2, 0, g); r.penjaga = g; r.ucapan = b; b.scale.set(3 / g.scale.x, .47 / g.scale.x, 1); b.tulis(n[3]); r.dinding.push({ x: n[1], z: n[2], w: .35, d: .35, h: 2 }); }
     r.kursi = kursi; r.key = key;
     if (key === 'bk') Object.assign(r.titik.find(q => q.id === 'bk'), { id: 'duduk', label: '🪑 Duduk untuk konsultasi', z: -.5 });
+  }
+  // warga di dalam ruangan: duduk di kursi, pembaca datang, penjaga berkeliling
+  function isiRuang(r, key) {
+    const jam = new Date().getHours(), malam = jam < 6 || jam >= 18, gerak = [];
+    const pilih = /^kelas/.test(key) ? [0, 2, 3, 5, 6] : /kantin|perpustakaan/.test(key) ? [1] : [];
+    const duduk = (g, k) => { g.position.set(k.position.x, tinggiDuduk(k.position.y + .04), k.position.z); g.rotation.y = Math.PI; g.kaki.forEach(x => { x.rotation.x = -Math.PI / 2; }); };
+    const ke = (g, t, langkah) => {
+      const dx = t[0] - g.position.x, dz = t[1] - g.position.z, j = Math.hypot(dx, dz);
+      if (j < .1) return true;
+      const l = Math.min(j, langkah); g.position.x += dx / j * l; g.position.z += dz / j * l; g.rotation.y = Math.atan2(dx, dz); return false;
+    };
+    r.kursi.forEach(k => r.dinding.push({ x: k.position.x, z: k.position.z + .05, w: .28, d: .3, h: 1 }));
+    if (!malam) pilih.map(i => r.kursi[i]).filter(Boolean).forEach((k, i) => {
+      const g = orang(i % 2 ? 'siswi' : 'siswa'); g.scale.copy(pemain.scale); r.scene.add(g);
+      if (key !== 'perpustakaan') return duduk(g, k);
+      const jalur = [[0, 2.6], [k.position.x, 1.8]]; let n = 0, fase = 0;
+      g.position.set(0, 0, 3.8);
+      gerak.push(dt => {
+        if (n > jalur.length) return;
+        if (n === jalur.length) { duduk(g, k); n++; return; }
+        if (ke(g, jalur[n], dt * 1.2)) n++; else ayun(g, fase += dt * 7, .6);
+      });
+    });
+    r.kursi = r.kursi.filter((k, i) => malam || !pilih.includes(i)); // sisanya untuk pemain
+    if (key === 'perpustakaan' && r.penjaga) {
+      const rute = [[4.4, -2.4], [4.4, 2], [0, 2.6], [-4.4, 2], [-4.4, -2.4], [1.3, -2.6]], kata = ['Kerja bagus!', 'Sudah membaca hari ini?', 'Tambahkan lagi ilmunya!'];
+      const g = r.penjaga; let n = 0, diam = 2, fase = 0, waktuKata = 0;
+      gerak.push(dt => {
+        if ((waktuKata -= dt) <= 0) { waktuKata = 6; r.ucapan.tulis(kata[Math.random() * kata.length | 0]); }
+        if (diam > 0) { diam -= dt; ayun(g, 0, 0); return; }
+        if (ke(g, rute[n], dt)) { n = (n + 1) % rute.length; diam = 2.5; } else ayun(g, fase += dt * 6, .6);
+        r.badanStaf.x = g.position.x; r.badanStaf.z = g.position.z;
+      });
+    }
+    r.langkah = dt => gerak.forEach(f => f(dt));
   }
   // ---- medan: semua di selatan z = -30 (sekolah & desa) tetap rata ----
   const halus = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), putar = [];
@@ -668,48 +703,65 @@
       }
     });
   }
-  // [tinggi, warna punggung, warna perut, corak]
-  const RUPA = { Lele: [.13, '#2e2b2a', '#b9a98c', 'polos'], Gabus: [.14, '#3d3a22', '#c8bd85', 'loreng'], Wader: [.14, '#8fa3ad', '#eef3f5', 'garis'],
-    Nila: [.24, '#56706a', '#d8d4bc', 'belang'], Mas: [.23, '#d9661a', '#ffd66b', 'sisik'], Toman: [.15, '#163a35', '#d5d9c4', 'loreng'] };
+  // r: tinggi badan; punggung, perut; warna sirip; tepi sirip
+  const RUPA = {
+    Lele: { r: .12, a: '#2b2735', b: '#a9a3ad', s: '#2b2735' }, Gabus: { r: .13, a: '#3f5656', b: '#d9dcd6', s: '#33484a' },
+    Wader: { r: .13, a: '#8b9096', b: '#e8e9e6', s: '#d8bb73' }, Nila: { r: .25, a: '#566f68', b: '#e3e0d2', s: '#4b5560', tepi: '#f0641e' },
+    Mas: { r: .23, a: '#f26a0a', b: '#ffc23d', s: '#ffc58a', tepi: '#ffe9c9' }, Toman: { r: .15, a: '#163a35', b: '#d5d9c4', s: '#163a35' } };
   function modelIkan(nama) {
-    const jenis = Object.keys(RUPA).find(k => String(nama).includes(k)) || 'Nila', [r, atas, bawah, corak] = RUPA[jenis];
+    const jenis = Object.keys(RUPA).find(x => String(nama).includes(x)) || 'Nila', { r, a, b, s: warnaSirip, tepi } = RUPA[jenis];
+    const toman = jenis === 'Toman', panjang = toman || jenis === 'Lele' || jenis === 'Gabus';
     const c = document.createElement('canvas'); c.width = c.height = 128; const k = c.getContext('2d');
-    const gr = k.createLinearGradient(0, 0, 128, 0); [[0, bawah], [.25, atas], [.5, bawah], [.75, atas], [1, bawah]].forEach(s => gr.addColorStop(...s));
-    k.fillStyle = gr; k.fillRect(0, 0, 128, 128);
-    k.strokeStyle = 'rgba(0,0,0,.25)';
-    if (jenis !== 'Lele') for (let y = 0; y < 128; y += 8) for (let x = (y / 8 % 2) * 5; x < 128; x += 10) { k.beginPath(); k.arc(x, y, 5, 0, Math.PI); k.stroke(); }
-    k.fillStyle = 'rgba(15,20,10,.5)';
-    if (corak === 'belang') for (let y = 24; y < 110; y += 18) k.fillRect(0, y, 128, 6);
-    if (corak === 'loreng') for (let i = 0; i < 40; i++) { k.beginPath(); k.ellipse(i * 53 % 128, i * 29 % 128, 7, 4, i, 0, 7); k.fill(); }
-    if (corak === 'garis') { k.fillRect(30, 0, 4, 128); k.fillRect(94, 0, 4, 128); }
-    const toman = jenis === 'Toman';
-    if (toman) {
-      k.fillStyle = '#0c221b'; k.fillRect(0, 0, 128, 128);
-      k.fillStyle = '#e4ead6'; k.fillRect(10, 0, 44, 128); // perut
-      k.fillStyle = '#35e58a';
-      for (let y = 6; y < 122; y += 9) [0, 64, 128, 96].forEach((x, i) => { k.beginPath(); k.ellipse(x + (y % 2 ? 5 : -5), y, i === 3 ? 6 : 8, i === 3 ? 2.5 : 5, y, 0, 7); k.fill(); });
+    const oval = (x, y, rx, ry, warna) => { k.fillStyle = warna; k.beginPath(); k.ellipse(x, y, rx, ry, 0, 0, 7); k.fill(); };
+    // kanvas: x=96 punggung, x=32 perut, x=0/64 sisi; y besar = arah kepala
+    k.fillStyle = toman ? '#0c221b' : a; k.fillRect(0, 0, 128, 128); k.fillStyle = b; k.fillRect(toman ? 10 : 12, 0, toman ? 44 : 40, 128);
+    if (toman) for (let y = 6; y < 122; y += 9) [0, 64, 128, 96].forEach((x, i) => oval(x + (y % 2 ? 5 : -5), y, i === 3 ? 6 : 8, i === 3 ? 2.5 : 5, '#35e58a'));
+    const sisik = { Wader: 14, Nila: 7, Mas: 10 }[jenis];
+    if (sisik) for (let y = 0, n = 0; y < 128; y += sisik * .7, n++) for (let x = n % 2 * sisik / 2; x < 128; x += sisik) {
+      k.strokeStyle = jenis === 'Mas' ? '#a93e00' : 'rgba(30,30,35,.55)'; k.beginPath(); k.arc(x, y, sisik / 2, 0, Math.PI); k.stroke();
+      oval(x, y + 1, sisik / 6, sisik / 6, jenis === 'Mas' ? '#ffe27a' : 'rgba(255,255,255,.55)');
     }
-    const g = new T.Group(), kulit = new T.MeshStandardMaterial({ map: new T.CanvasTexture(c), roughness: .45, metalness: .15 });
-    const titik = (toman ? [[.01, -.55], [r * .55, -.46], [r * .85, -.25], [r, 0], [r, .25], [r * .85, .42], [r * .55, .52], [.01, .57]] : [[.01, -.5], [r * .3, -.4], [r * .75, -.2], [r, .08], [r * .8, .32], [r * .45, .45], [.01, .5]]).map(([x, y]) => new T.Vector2(x, y));
-    const badan = new T.Mesh(new T.LatheGeometry(titik, 14).rotateZ(-Math.PI / 2), kulit); badan.scale.z = toman ? .75 : .5; g.add(badan);
-    if (toman) { // kepala agak pipih
+    if (jenis === 'Gabus') for (let i = 0; i < 44; i++) oval([0, 64, 128, 80][i % 4] + i * 7 % 13 - 6, i * 29 % 128, 4, 3, '#12191a');
+    if (jenis === 'Nila') [0, 64, 128].forEach(x => oval(x, 98, 11, 14, '#ee5a24')); // tutup insang
+    const g = new T.Group();
+    const kulit = new T.MeshStandardMaterial({ map: new T.CanvasTexture(c), roughness: jenis === 'Lele' ? .15 : .4, metalness: .05 });
+    const profil = panjang ? [[.01, -.55], [r * .55, -.46], [r * .85, -.25], [r, 0], [r, .25], [r * .85, .42], [r * .55, .52], [.01, .57]]
+      : [[.01, -.45], [r * .3, -.37], [r * .75, -.2], [r, .06], [r * .82, .3], [r * .45, .43], [.01, .5]];
+    const badan = new T.Mesh(new T.LatheGeometry(profil.map(([x, y]) => new T.Vector2(x, y)), 18).rotateZ(-Math.PI / 2), kulit);
+    badan.scale.z = panjang ? .75 : .48; g.add(badan);
+    if (panjang && jenis !== 'Gabus') { // kepala pipih
       const p = badan.geometry.attributes.position;
       for (let i = 0; i < p.count; i++) if (p.getX(i) > .25) p.setY(i, p.getY(i) * (1 - (p.getX(i) - .25) * 1.1));
       badan.geometry.computeVertexNormals();
     }
-    const sirip = new T.MeshStandardMaterial({ color: atas, side: T.DoubleSide });
-    const bidang = (p, z = 0) => { const s = new T.Shape(); p.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); const m = new T.Mesh(new T.ShapeGeometry(s), sirip); m.position.z = z; g.add(m); };
-    const kipas = Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (.6 + i * .1); return [-.5 + Math.cos(a) * .24, Math.sin(a) * .17]; });
-    bidang(toman ? [[-.5, .05], ...kipas, [-.5, -.05]] : [[-.44, 0], [-.72, .2], [-.62, 0], [-.72, -.2]]);
-    const panjang = jenis === 'Gabus' || jenis === 'Toman' || jenis === 'Lele' ? -.35 : -.18;
-    if (toman) [1, -1].forEach(s => { const depan = s > 0 ? .22 : -.02; bidang([[depan, s * r * .85], [depan - .06, s * (r + .08)], [-.2, s * (r + .09)], [-.42, s * (r + .04)], [-.47, s * r * .4]]); });
-    else bidang([[.14, r * .9], [-.05, r + .14], [panjang, r * .7]]);
-    [-1, 1].forEach(s => {
-      bidang([[.16, -r * .3], [-.04, -r - .08], [.02, -r * .2]], s * r * .55);
-      (toman ? [[.048, 0xff5a0a, .014], [.016, 0x140500, .055]] : [[.035, 0xffffff, 0], [.018, 0x111111, .025]]).forEach(([u, warna, maju]) => { const m = new T.Mesh(new T.SphereGeometry(u, 8, 6), new T.MeshBasicMaterial({ color: warna })); m.position.set(.36, r * .25, s * (r * .34 + maju)); g.add(m); });
-      if (jenis === 'Lele') [.03, -.05].forEach(y => { const m = new T.Mesh(new T.CylinderGeometry(.004, .008, .32, 4), sirip); m.position.set(.5, y, s * .12); m.rotation.set(s * .9, 0, 1.2); g.add(m); });
+    const bahan = w => new T.MeshStandardMaterial({ color: w, side: T.DoubleSide });
+    const bentuk = (p, warna, z) => { const sh = new T.Shape(); p.forEach(([x, y], i) => sh[i ? 'lineTo' : 'moveTo'](x, y)); const m = new T.Mesh(new T.ShapeGeometry(sh), bahan(warna)); m.position.z = z; g.add(m); };
+    const sirip = (p, z = 0) => { // lapisan belakang lebih besar menjadi garis tepi berwarna
+      if (tepi) { const [ox, oy] = p[0]; bentuk(p.map(([x, y]) => [ox + (x - ox) * 1.18, oy + (y - oy) * 1.18]), tepi, z - .003); bentuk(p.map(([x, y]) => [ox + (x - ox) * 1.18, oy + (y - oy) * 1.18]), tepi, z + .002); }
+      bentuk(p, warnaSirip, z - .001); bentuk(p, warnaSirip, z + .004);
+    };
+    const kipas = (x, lebar, tinggi) => [[x, .04], ...Array.from({ length: 9 }, (_, i) => { const t = Math.PI * (.6 + i * .1); return [x + Math.cos(t) * lebar, Math.sin(t) * tinggi]; }), [x, -.04]];
+    if (panjang) sirip(kipas(-.5, .23, .16));
+    else if (jenis === 'Mas') sirip([[-.4, .04], [-.66, .3], [-.92, .36], [-.8, .08], [-.84, -.12], [-.96, -.32], [-.64, -.27], [-.4, -.04]]);
+    else if (jenis === 'Nila') sirip(kipas(-.42, .27, .19));
+    else sirip([[-.4, 0], [-.7, .2], [-.58, 0], [-.7, -.2]]);
+    const punggung = { Lele: [[.12, r * .9], [.05, r + .07], [-.45, r + .03], [-.5, r * .3]], Toman: [[.22, r * .85], [.16, r + .08], [-.42, r + .05], [-.47, r * .4]],
+      Gabus: [[-.02, r * .9], [-.1, r + .07], [-.3, r + .04], [-.34, r * .7]], Wader: [[.04, r * .9], [-.14, r + .15], [-.2, r * .85]],
+      Nila: [[.2, r * .85], [.14, r + .12], [.04, r + .06], [-.04, r + .13], [-.12, r + .08], [-.34, r + .06], [-.36, r * .45]],
+      Mas: [[.14, r * .9], [-.04, r + .34], [-.2, r + .26], [-.32, r * .6]] }[jenis];
+    sirip(punggung);
+    sirip(panjang ? [[-.04, -r * .85], [-.1, -r - .07], [-.44, -r - .03], [-.48, -r * .3]] : [[-.16, -r * .85], [-.26, -r - .13], [-.34, -r * .7]]);
+    [-1, 1].forEach(z => {
+      sirip([[.18, -r * .35], [-.02, -r * .8 - .08], [.04, -r * .25]], z * (r * (panjang ? .75 : .48) + .01));
+      [[.042, toman ? 0xff5a0a : jenis === 'Mas' ? 0xffd21f : 0xffffff, 0], [.022, 0x111111, .03]].forEach(([u, w, maju]) => {
+        const m = new T.Mesh(new T.SphereGeometry(u, 10, 8), new T.MeshBasicMaterial({ color: w })); m.position.set(.36, r * .2, z * (r * (panjang ? .55 : .34) + maju)); g.add(m); });
+      const kumis = jenis === 'Lele' ? [[.34, .03], [.24, -.04], [.18, -.1], [.13, -.15]] : jenis === 'Gabus' ? [[.08, -.04]] : [];
+      kumis.forEach(([p, turun], i) => {
+        const kurva = new T.QuadraticBezierCurve3(new T.Vector3(.52, -.02, z * .03), new T.Vector3(.58 + p * .3, turun + .03, z * (.08 + i * .03)), new T.Vector3(.52 + p * (i < 2 ? .4 : -.3), turun - .04, z * (.12 + i * .05)));
+        g.add(new T.Mesh(new T.TubeGeometry(kurva, 10, .006, 4), bahan(jenis === 'Lele' ? '#4a4256' : '#33484a')));
+      });
     });
-    g.scale.setScalar(jenis === 'Wader' ? .7 : jenis === 'Toman' ? 1.3 : 1); return g;
+    g.scale.setScalar(jenis === 'Wader' ? .75 : toman ? 1.3 : 1); g.modelNama = jenis; return g;
   }
   function domba() {
     const acak = (a, b) => a + Math.random() * (b - a), dalamPagar = () => [acak(-10, 6), acak(89, 104)];
@@ -771,7 +823,13 @@
     const gel = gelembung(0, 3.3, 0, g), kata = ['Domba-domba sedang makan!', 'Jerami sudah siap.', 'Halo! Ini peternakan kami.'];
     gel.scale.set(3 / g.scale.x, .47 / g.scale.x, 1);
     let n = -1, langkahTani = 0;
-    hidup.push((dt, p) => { const i = Math.floor(waktu / 5) % 3; if (i !== n) gel.tulis(kata[n = i]); gel.visible = Math.hypot(p.x + 10, p.z - 84) < 9; // ikuti domba yang keluar pada jarak 2,5 m; selalu di luar pagar (z <= 85)
+    tani.push({ g, nama: 'Peternak' });
+    hidup.push(() => kawanan.forEach((k, i) => { // dua dari tiga domba tidur
+      const tidur = jamMalam() && i % 3 < 2;
+      if (tidur) { k.tidur = k.tidur || k.g.position.clone(); k.g.position.copy(k.tidur); } else k.tidur = null;
+      zzz(k.g, tidur);
+    }));
+    hidup.push((dt, p) => { if (!(g.visible = !jamMalam())) return; const i = Math.floor(waktu / 5) % 3; if (i !== n) gel.tulis(kata[n = i]); gel.visible = Math.hypot(p.x + 10, p.z - 84) < 9; // ikuti domba yang keluar pada jarak 2,5 m; selalu di luar pagar (z <= 85)
       const d = kawanan.find(k => k.keluar && k.g.position.z < 86), tx = d ? d.g.position.x : -10, tz = d ? d.g.position.z : 84;
       const dx = tx - g.position.x, dz = tz - g.position.z, j = Math.hypot(dx, dz), jalanTani = j > (d ? 2.5 : .2);
       if (jalanTani) { g.position.x += dx / j * dt * 1.1; g.position.z = Math.min(85, g.position.z + dz / j * dt * 1.1); langkahTani += dt * 7; }
@@ -953,6 +1011,13 @@
     hidup.push((dt, p) => daftar.forEach(d => {
       const g = d.g;
       if (!(g.visible = Math.hypot(p.x - g.position.x, p.z - g.position.z) < 40)) return;
+      if (jamMalam()) {
+        const ayam = d.jenis === 'bebek' && daftar.find(x => x.jenis === 'ayam');
+        const pergi = ayam && !menuju(d, [ayam.rumah[0] + daftar.indexOf(d) % 3 - 1, ayam.rumah[1] + 1.2], 1.2 * dt);
+        if (pergi) g.position.y += Math.abs(Math.sin(waktu * 9)) * .07;
+        zzz(g, !pergi); return;
+      }
+      zzz(g, false);
       if (d.jenis === 'kucing') {
         d.rute = d.rute || [[-10.8, 27.9], [0, 14], ...pintu.filter(q => /^kelas/.test(q.key)).flatMap(q => [[q.x, q.z], [0, 11]])];
         d.diam -= dt;
@@ -988,7 +1053,22 @@
     }));
   }
   // warga sibuk: patroli dua titik, lalu bekerja/menoleh
+  const tani = [];
+  const jamMalam = () => { const h = new Date().getHours(); return h < 6 || h >= 18; };
+  function zzz(g, tidur) {
+    if (tidur && !g.zzz) {
+      const c = document.createElement('canvas'); c.width = 96; c.height = 48; const k = c.getContext('2d');
+      k.font = 'bold 40px sans-serif'; k.lineWidth = 7; k.strokeStyle = '#1b2a5e'; k.strokeText('zzz', 12, 36); k.fillStyle = '#fff'; k.fillText('zzz', 12, 36);
+      g.zzz = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true })); g.zzz.position.y = 1.6 / g.scale.x; g.zzz.scale.set(1.2 / g.scale.x, .6 / g.scale.x, 1); g.add(g.zzz);
+    }
+    if (g.zzz) g.zzz.visible = tidur;
+  }
   function wargaSibuk() {
+    let dekatTani = null;
+    hidup.push((dt, p) => {
+      const t = tani.find(x => x.g.visible && Math.hypot(p.x - x.g.position.x, p.z - x.g.position.z) < 2.8)?.nama || null;
+      if (t !== dekatTani) api.onBantu?.(dekatTani = t);
+    });
     const jalanAman = (g, tx, tz, l) => { // belok bila terhalang bangunan
       const a = Math.atan2(tx - g.position.x, tz - g.position.z);
       for (const s of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4]) {
@@ -1004,7 +1084,15 @@
       dinding.push({ x, z, w: 1.5, d: 1.3, h: 4 }); return [x, z + 2];
     };
     [['kebersihan', [-2, -43], [10, -43], 'Merawat sawah', 0xe2c14f], ['kebersihan', [-20, 92], [-13, 92], 'Memberi pakan', 0x8a5a2b],
-      ['guru', [6, 14], [12, 14], 'Ayo masuk kelas!'], ['kepsek', [-6, 34], [6, 34], 'Patroli aman! 👮', 0x1f3a68]].forEach(([k, a, b, teks, topi]) => {
+      ['guru', [6, 14], [12, 14], 'Ayo masuk kelas!'], ['kepsek', [-6, 34], [6, 34], 'Patroli aman! 👮', 0x1f3a68],
+      ['siswa', [-8, 6], [8, 6], 'Kejar aku! 🏃', 0, [-22, 8], 2.6, 0, [8, 18], [-8, 18]],
+      ['siswi', [8, 18], [-8, 18], 'Tunggu! 😆', 0, [-20, 22], 2.5, 0, [-8, 6], [8, 6]],
+      ['siswa', [8, 6], [8, 18], 'Aku yang jaga!', 0, [22, 28], 2.4, 0, [-8, 18], [-8, 6]],
+      ['siswi', [2, 26], [4, -41], 'Pak Tani, panen apa?', 0, [-24, 40], 1.2, 8],
+      ['siswa', [-4, 78], [-16, 89], 'Dombanya berapa, Pak?', 0, [24, 44], 1.2, 8],
+      ['siswi', [14, 70], [27, 82], 'Airnya jernih sekali.', 0, [20, 62], 1, 10],
+      ['kepsek', [-4, 40], [4, 62], 'Jalan santai dulu.', 0, [-20, 60], .8, 5]
+    ].forEach(([k, a, b, teks, topi, rum, laju = 1, jeda = 3, ...lain]) => {
       const g = orang(k); g.position.set(a[0], getTerrainHeight(...a), a[1]);
       if (g.sapu) g.sapu.visible = false;
       const tangan = g.tangan[1];
@@ -1013,9 +1101,11 @@
         mesh(new T.ConeGeometry(.75, .35, 10), 0xd9b56a, 0, 2.62, 0, g);
       } else if (teks === 'Memberi pakan') alatPeternak(g);
       else if (topi) balok(.66, .24, .66, topi, 0, 2.52, 0, g);
-      const pulang = rumah(...{ 'Merawat sawah': [-12, -40], 'Memberi pakan': [-30, 96], 'Ayo masuk kelas!': [18, 20] }[teks] || [-18, 38]);
+      const pulang = rumah(...rum || { 'Merawat sawah': [-12, -40], 'Memberi pakan': [-30, 96], 'Ayo masuk kelas!': [18, 20] }[teks] || [-18, 38]);
+      if (teks === 'Merawat sawah' || teks === 'Memberi pakan') tani.push({ g, nama: teks === 'Merawat sawah' ? 'Petani' : 'Peternak' });
       const gel = gelembung(0, 3.3, 0, g); gel.tulis(teks); gel.scale.set(3 / g.scale.x, .47 / g.scale.x, 1);
-      let tuju = b, diam = 0, langkah = 0, lama = 0;
+      let tuju = b, urut = 1, diam = 0, langkah = 0, lama = 0;
+      const titik = [a, b, ...lain];
       hidup.push((dt, p) => {
         const j0 = new Date().getHours(), malam = j0 < 6 || j0 >= 18;
         const t = malam ? pulang : tuju, j = Math.hypot(t[0] - g.position.x, t[1] - g.position.z);
@@ -1024,8 +1114,8 @@
         const jarak = Math.hypot(p.x - g.position.x, p.z - g.position.z);
         g.visible = jarak < 45; gel.visible = jarak < 8;
         if (!malam && diam > 0) { diam -= dt; lama = 0; g.rotation.y += Math.cos(waktu * 1.5) * dt; ayun(g, waktu * 5, .3); return; }
-        if (!malam && (j < .6 || lama > 25)) { tuju = tuju === a ? b : a; diam = 3 + Math.random() * 3; lama = 0; return; }
-        jalanAman(g, t[0], t[1], dt * (malam ? 1.8 : 1)); ayun(g, langkah += dt * 6, .7);
+        if (!malam && (j < .6 || lama > 25)) { tuju = titik[urut = (urut + 1) % titik.length]; diam = jeda && jeda + Math.random() * 3; lama = 0; return; }
+        jalanAman(g, t[0], t[1], dt * (malam ? 1.8 : laju)); ayun(g, langkah += dt * 6 * Math.max(1, laju * .8), .7);
       });
     });
   }
@@ -1123,8 +1213,9 @@
       duduk = false; yaw -= ax * 1.4 * dt;
       const s = Math.sin(yaw), c = Math.cos(yaw), dx = s * -ay - c * ax, dz = c * -ay + s * ax;
       const bisa = (x, z) => Math.abs(x) < dalam.w - .35 && Math.abs(z) < dalam.d - .35 && !dalam.dinding.some(b => Math.abs(x - b.x) < b.w + .25 && Math.abs(z - b.z) < b.d + .25);
-      if (bisa(p.x + dx * laju * dt, p.z)) p.x += dx * laju * dt;
-      if (bisa(p.x, p.z + dz * laju * dt)) p.z += dz * laju * dt;
+      const terjepit = !bisa(p.x, p.z);
+      if (terjepit || bisa(p.x + dx * laju * dt, p.z)) p.x += dx * laju * dt;
+      if (terjepit || bisa(p.x, p.z + dz * laju * dt)) p.z += dz * laju * dt;
       pemain.rotation.y = belok(pemain.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-12 * dt)); jalan += dt * laju * 2.6;
     }
     p.y = duduk ? dudukY : 0; vy = 0;
@@ -1138,6 +1229,7 @@
     cam.position.lerp(tuju, k); lihat.lerp(new T.Vector3(p.x + Math.sin(yaw) * 2.2, 1.35, p.z + Math.cos(yaw) * 2.2), k); cam.lookAt(lihat);
     const t = dalam.titik.find(q => Math.hypot(p.x - q.x, p.z - q.z) < (q.r || 1.3)) || null;
     if (t !== titikKini) { titikKini = t; api.onAksi?.(t); }
+    dalam.langkah?.(dt);
     R.render(dalam.scene, cam);
   }
 
@@ -1372,7 +1464,7 @@
       if (dalam || !window.INTERIOR3D) return false;
       const r = window.INTERIOR3D({ T, balok, mesh, faset, papan3d: (g, t, w, x, y, z) => papan(t, w, x, y, z, 0, g) }, k);
       r.asal = { p: pemain.position.clone(), yaw }; r.titik?.forEach(q => { if (q.id === 'layani') q.label = '🛍️ Tanya / Belanja'; }); dalam = r; duduk = false; titikKini = null;
-      hias(r, k);
+      hias(r, k); isiRuang(r, k);
       r.scene.add(pemain); pemain.position.set(0, 0, r.d - 2.5); pemain.rotation.y = yaw = Math.PI;
       clearDuplicateCharacters(); cam.position.set(0, 3.6, r.d - .3); lihat.set(0, 1.1, 0); return true;
     },

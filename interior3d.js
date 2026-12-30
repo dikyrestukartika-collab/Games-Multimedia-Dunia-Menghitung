@@ -45,7 +45,7 @@ window.INTERIOR3D = function (c, key) {
       for (let r = 0; r < 3; r++) for (let i = 0; i < 10; i++) kotak(.18, .5 + (i * 7 % 4) * .07, .1, [0xc0392b, 0x2e86c1, 0xf1c40f, 0x27ae60, 0x8e44ad][(i + r) % 5], x - 1.15 + i * .25, .55 + r * .85, -3.76);
     });
     meja(-2, 0, 2.4, 1.2); kursi(-2, 1); meja(2.5, 0, 2.4, 1.2); kursi(2.5, 1);
-    aksi(-2, 1.6, 'baca', '📖 Baca'); aksi(0, -2.9, 'pinjam', '📚 Pinjam Buku'); aksi(2.5, 1.6, 'hitung', '🧮 Bantu Hitung');
+    aksi(-2, 1.6, 'baca', '📖 Baca'); aksi(0, -2.9, 'pinjam', '📚 Pinjam Buku'); aksi(2.5, 1.6, 'baca', '📖 Baca');
   } else if (key === 'mbg') {
     [-2.6, 2.6].forEach(x => { meja(x, -.6, 1.2, 4, 0xcfd8dc); [-2, -1, 0, 1].forEach(z => nampan(x, .85, z)); });
     benda(0, -4, 4, .7, 1.6, 0x90a4ae); for (let i = -1; i <= 1; i++) [.6, 1.15, 1.72].forEach(y => nampan(i * 1.2, y, -3.75));
@@ -53,7 +53,7 @@ window.INTERIOR3D = function (c, key) {
   } else if (key === 'kantin' || key === 'warung') {
     benda(0, -2.6, 6, .9, 1.05, 0x8a5530); benda(0, -4.2, 6, .5, 2.2, 0x6b3f1f);
     for (let i = 0; i < 12; i++) kotak(.35, .4, .3, [0xf29c38, 0x6fbf44, 0xe53935, 0x64b5f6, 0xf1c40f][i % 5], -2.75 + i * .5, 2.45, -4.2);
-    aksi(-1.8, -1.4, 'layani', '🧮 Layani Pembeli');
+    aksi(-1.8, -1.4, 'layani', '🛍️ Tanya / Belanja');
     if (key === 'kantin') { [-3, 3].forEach(x => { meja(x, 1, 1.4, 1.4); kursi(x, 2); }); aksi(1.8, -1.4, 'beli', '🍛 Beli Makanan'); }
     else { benda(4.4, 1, .9, 2, 1.6, 0x2e8b73); aksi(3.3, 1, 'toko', '🎒 Toko Aksesori'); }
   } else {
