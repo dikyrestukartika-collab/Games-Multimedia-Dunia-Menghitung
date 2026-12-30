@@ -999,6 +999,21 @@
   }
   function berhenti() { cancelAnimationFrame(raf); raf = 0; tujuan = null; waktuLompat = -1; lepasInput(); }
   function lompat() { if (W && raf) { W.lompat(); suara('click'); } else if (raf && waktuLompat < 0) { waktuLompat = 0; suara('click'); } }
+  // dipakai hanya bila multitouch.js tidak termuat
+  function kontrolCadangan(peta) {
+    const pasang = (x, h) => {
+      if (!x) return;
+      let id = null, j;
+      x.style.touchAction = 'none';
+      x.onpointerdown = e => { if (id !== null) return; id = e.pointerId; j = { x: e.clientX, y: e.clientY }; x.setPointerCapture?.(id); h.turun?.(e); };
+      x.onpointermove = e => { if (e.pointerId !== id) return; h.gerak?.(e, j); j = { x: e.clientX, y: e.clientY }; };
+      x.onpointerup = x.onpointercancel = e => { if (e.pointerId !== id) return; id = null; h.naik?.(e); };
+    };
+    pasang($('.g-stik'), peta.analog);
+    pasang($('[data-mt="lari"]'), peta.lari);
+    pasang($('[data-mt="lompat"]'), peta.lompat);
+    pasang($('#g3d'), peta.kamera);
+  }
   function pasangKontrol(el) {
     const alas = $('.g-stik', el), knop = $('i', alas);
     const geser = e => {
@@ -1012,13 +1027,13 @@
     lari.type = loncat.type = 'button';
     const atur = ya => { if (ya && energi < 20) kabar('Energi minimal 20 untuk lari. Makan dulu, yuk!'); lariTahan = ya; lari.classList.toggle('aktif', ya); };
     lari.dataset.mt = 'lari'; loncat.dataset.mt = 'lompat';
-    window.MT.atur({
+    $('.g-tombol', el).append(lari, loncat);
+    (window.MT?.atur || kontrolCadangan)({
       analog: { turun: geser, gerak: geser, naik: () => { stik.x = stik.y = 0; knop.style.transform = ''; } },
       lari: { turun: () => atur(true), naik: () => atur(false) },
       lompat: { turun: lompat },
       kamera: { gerak: (e, j) => W?.putar(e.clientX - j.x, e.clientY - j.y) }
     });
-    $('.g-tombol', el).append(lari, loncat);
     [lari, loncat, alas].forEach(x => { x.oncontextmenu = e => e.preventDefault(); });
     addEventListener('blur', lepasInput, { signal: scene.signal });
     document.addEventListener('visibilitychange', lepasInput, { signal: scene.signal });
@@ -1215,7 +1230,7 @@
       if (id === 'menu') {
         const el = layar(id);
         el.innerHTML = '<div class="g-lobi"><h1>Dunia Menghitung</h1><div></div></div>';
-        const mulai = () => {
+        const mulai = () => { try {
           layarPenuh();
           ke('onStart', 'map')();
           if (!dunia) return;
@@ -1225,7 +1240,7 @@
           else { sinema = SET.efek === 'mati' ? 1 : 0; document.body.classList.add('g-diam'); }
           const s = buat('div', 'g-sambut'); s.textContent = `Selamat Datang, ${namaSiswa}!`;
           document.body.append(s); nanti(() => s.remove(), 2300);
-        };
+        } catch (e) { console.error(e); alert('Gagal mulai: ' + e.message); } };
                 $('.g-lobi div', el).append(tombol('🏆 Prestasi', bukaPrestasi), tombol('Mulai bermain', mulai), tombol('Cara bermain', ke('onGuide', 'guide')));
       }
       if (id === 'guide') {
