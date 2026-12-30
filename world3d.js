@@ -21,7 +21,11 @@
   let pitch = .3, yaw = 0, waktu = 0, vy = 0, dekat = null, set = { grafik: '720p', ultra: 'mati' };
   const lihat = new T.Vector3();
 
-  const bahan = c => mat[c] || (mat[c] = new T.MeshToonMaterial({ color: c }));
+  const KAYU = [0xa9713d, 0x8d5a34, 0xc98a4b, 0x6b3f1f, 0x8a5530, 0x8a5a2b, 0x4a2c16, 0x5a3418];
+  const std = (o, r = .92, m = 0) => new T.MeshStandardMaterial({ ...o, roughness: r, metalness: m });
+  const bahan = c => mat[c] || (mat[c] = c === 0x4a9fd8 // kolam & danau
+    ? std({ color: c, emissive: 0x0d2c42 }, .15, .25)
+    : std({ color: c }, KAYU.includes(c) ? .8 : .92));
   function mesh(g, c, x, y, z, induk = scene) {
     const m = new T.Mesh(g, bahan(c));
     m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; induk.add(m); return m;
@@ -54,7 +58,7 @@
       for (let y = 0; y < 128; y += 32) { k.fillRect(0, y, 128, 2); for (let x = y % 64 ? 32 : 0; x < 128; x += 64) k.fillRect(x, y, 2, 32); }
     }
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4;
-    return mat[kunciT] = new T.MeshToonMaterial({ map: t });
+    return mat[kunciT] = std({ map: t }, jenis === 'kayu' ? .8 : jenis === 'ubin' ? .6 : .92);
   }
 
   const gerbang = [];
@@ -101,8 +105,11 @@
   }
 
   function pohon(x, z) {
-    mesh(new T.CylinderGeometry(.18, .28, 1.4, 6), 0x5a3418, x, .7, z);
-    [0x7da32c, 0x86ab30, 0x8fb534, 0x96bd38, 0x9ec43b].forEach((c, i) => mesh(faset(new T.ConeGeometry(1.45 - i * .24, 1.05, 7)), c, x, 1.55 + i * .52, z).rotation.y = i * .45);
+    const v = variasi(x, z), g = new T.Group();
+    g.position.set(x, 0, z); g.scale.setScalar(.88 + v * .26); g.rotation.y = v * 6.28; scene.add(g);
+    mesh(new T.CylinderGeometry(.18, .28, 1.4, 6), 0x5a3418, 0, .7, 0, g);
+    const daun = [[0x7da32c, 0x86ab30, 0x8fb534, 0x96bd38, 0x9ec43b], [0x6f9a30, 0x799f34, 0x82a838, 0x8ab03c, 0x93b840], [0x8aa82a, 0x93b02e, 0x9cba32, 0xa5c236, 0xaeca3a]][Math.floor(v * 3)];
+    daun.forEach((c, i) => mesh(faset(new T.ConeGeometry(1.45 - i * .24, 1.05, 7)), c, 0, 1.55 + i * .52, 0, g).rotation.y = i * .45);
     dinding.push({ x, z, w: .5, d: .5, h: 4 });
   }
 
@@ -178,6 +185,19 @@
     a.position.set(Math.cos(s) * r, acak(20, 44), Math.sin(s) * r);
     a.umur = 0; a.hidup = acak(18, 35); a.laju = acak(.6, 2.2);
   }
+  // [jam, zenith, horizon]
+  const LANGIT = [[0, 0x0f1640, 0x3b3a6a], [5, 0x0f1640, 0x3b3a6a], [6.5, 0x7fb8e6, 0xfbe8b8], [11, 0x4f9fe6, 0xcfeaf2],
+    [15, 0x5b9fd8, 0xe9ecd8], [16.75, 0x6d78b8, 0xf8c98c], [18.75, 0x0f1640, 0x3b3a6a], [24, 0x0f1640, 0x3b3a6a]];
+  const zen = new T.Color(), hor = new T.Color(), tmp = new T.Color();
+  const variasi = (x, z) => Math.abs(Math.sin(x * 12.9 + z * 78.2) * 437.5) % 1;
+  function warnaLangit(hujan) {
+    const d = new Date(), h = d.getHours() + d.getMinutes() / 60; let i = 1;
+    while (h > LANGIT[i][0]) i++;
+    const a = LANGIT[i - 1], b = LANGIT[i], t = (h - a[0]) / (b[0] - a[0]);
+    zen.set(a[1]).lerp(tmp.set(b[1]), t); hor.set(a[2]).lerp(tmp.set(b[2]), t);
+    if (hujan) { const k = h < 6 || h >= 18 ? .45 : 1; zen.set(0x5f6f80).multiplyScalar(k); hor.set(0x8796a3).multiplyScalar(k); }
+    scene.background.copy(hor); scene.fog.color.copy(hor);
+  }
   function langit() {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const k = c.getContext('2d'), gr = k.createRadialGradient(64, 64, 8, 64, 64, 64);
@@ -185,6 +205,14 @@
     const halo = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), fog: false, depthWrite: false })); halo.scale.set(36, 36, 1);
     surya.add(halo, new T.Mesh(faset(new T.IcosahedronGeometry(6, 1)), new T.MeshBasicMaterial({ color: 0xffe680, fog: false })));
     scene.add(surya);
+    const kubah = new T.Mesh(new T.SphereGeometry(50, 16, 10), new T.ShaderMaterial({
+      uniforms: { z: { value: zen }, h: { value: hor } }, side: T.BackSide, depthWrite: false, depthTest: false,
+      vertexShader: 'varying float y; void main(){ y = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+      fragmentShader: 'uniform vec3 z, h; varying float y; void main(){ gl_FragColor = vec4(mix(h, z, pow(clamp(y,0.,1.), .6)), 1.); }'
+    }));
+    kubah.renderOrder = -10; kubah.frustumCulled = false;
+    kubah.onBeforeRender = (r, s, c) => { kubah.position.copy(c.position); kubah.updateMatrixWorld(); };
+    scene.add(kubah);
     const bola = faset(new T.IcosahedronGeometry(1, 0));
     for (let i = 0; i < 8; i++) {
       const a = new T.Group(); a.bahan = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false });
@@ -219,7 +247,7 @@
 
   const angin = { value: 0 }, taman = [], batu = [], percik = [];
   function sebar(geo, warna, jumlah) {
-    const m = mat['angin' + warna] = new T.MeshToonMaterial({ color: warna });
+    const m = mat['angin' + warna] = std({ color: warna });
     m.onBeforeCompile = sh => {
       sh.uniforms.uT = angin;
       sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
@@ -242,6 +270,7 @@
       [[0, 0, .55], [.7, .2, .38], [-.7, .5, .22], [1.3, .5, .22]].forEach(([dx, dz, rad]) => batu.push({ x: x + dx, z: z + dz, rad }));
       mesh(faset(new T.CylinderGeometry(.35, .55, 1.1, 6)), warna, x, .55, z);
       mesh(faset(new T.CylinderGeometry(.22, .38, .7, 6)), warna, x + .7, .35, z + .2);
+      scene.children.slice(-2).forEach((m, j) => { const k = .9 + variasi(x, j) * .25; m.scale.setScalar(k); m.position.y *= k; m.rotation.y = i + j * 2; });
       [-.7, 1.3].forEach(dx => mesh(faset(new T.DodecahedronGeometry(.22)), 0xcfd6dc, x + dx, .15, z + .5));
     });
     for (let i = 0; i < 20; i++) {
@@ -282,7 +311,10 @@
     [8, 13, 18].forEach(x => { balok(.14, 2.2, .14, 0x4a2c16, x, 1.1, 29.4); const l = new T.Mesh(new T.IcosahedronGeometry(.25, 0), lampuTaman); l.position.set(x, 2.4, 29.4); scene.add(l); });
     const acakan = (n, f) => { const a = []; for (let i = 0; i < n; i++) a.push(...f()); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); return g; };
     bintang = new T.Points(acakan(250, () => [Math.random() * 200 - 100, 30 + Math.random() * 60, Math.random() * 200 - 100]), new T.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false }));
-    rintik = new T.LineSegments(acakan(350, () => { const x = Math.random() * 30 - 15, y = Math.random() * 12, z = Math.random() * 30 - 15; return [x, y, z, x + .15, y + .6, z]; }), new T.LineBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: .6 }));
+    const tetes = document.createElement('canvas'); tetes.width = tetes.height = 16;
+    const kt = tetes.getContext('2d'); kt.fillStyle = '#cfe8ff'; kt.fillRect(7, 0, 2, 16);
+    rintik = new T.Points(acakan(140, () => [Math.random() * 20 - 10, Math.random() * 12, Math.random() * 20 - 10]),
+      new T.PointsMaterial({ map: new T.CanvasTexture(tetes), size: .5, transparent: true, depthWrite: false }));
     genangan = new T.Group(); const air = new T.MeshBasicMaterial({ color: 0x9cc4e4, transparent: true, opacity: .4 });
     [[2, 14], [-4, 8], [6, 3], [-1, 20], [11, 28], [-9, -2]].forEach(([x, z], i) => { const m = new T.Mesh(new T.CircleGeometry(.5 + i % 3 * .25, 12), air); m.rotation.x = -Math.PI / 2; m.position.set(x, .09, z); genangan.add(m); });
     scene.add(bintang, rintik, genangan);
@@ -293,10 +325,10 @@
     const j = new Date().getHours(), hujan = !!window.CUACA?.hujan, malam = j < 6 || j >= 18;
     // [langit, sinar matahari, terang hemi, warna matahari, kabut]
     const [langitW, sinar, terang, warna, kabutW] = malam ? [0x283066, .16, .38, 0xb4bcff, 0x3b3a6a] : j >= 15 ? [0xf9b366, .58, .54, 0xffaa3d, 0xf8c98c] : j >= 11 ? [0x93d3f5, .64, .64, 0xfff1cf, 0xe9ecd8] : [0xc3e3ee, .55, .6, 0xffdb8a, 0xfbe8b8];
-    scene.background.set(langitW); if (hujan) scene.background.multiplyScalar(.6); scene.fog.color.set(kabutW); if (hujan) scene.fog.color.set(0x8796a3); scene.fog.density = hujan ? .017 : j < 11 && !malam ? .013 : .011;
-    matahari.intensity = sinar * (hujan ? .4 : 1); matahari.color.set(warna); hemi.intensity = terang * (hujan ? .8 : 1);
+    warnaLangit(hujan); scene.fog.density = hujan ? .017 : j < 11 && !malam ? .013 : .011;
+    matahari.intensity = sinar * (hujan ? .4 : 1); matahari.color.set(warna); hemi.intensity = 1.2 * terang * (hujan ? .8 : 1);
     hemi.groundColor.set(malam ? 0x5a4a55 : 0x8f8a4a); lampuTaman.color.set(malam ? 0xffd45a : 0x777766); lampuTaman.fog = !malam; serangga(malam, hujan); bintang.visible = malam && !hujan; rintik.visible = genangan.visible = hujan;
-    rintik.geometry.setDrawRange(0, hemat() ? 260 : 700);
+    rintik.geometry.setDrawRange(0, hemat() ? 90 : 140);
     percik.forEach((m, i) => {
       m.visible = hujan && !(hemat() && i % 3); if (!m.visible) return;
       if ((m.umur += dt * 1.6) >= 1) { m.umur %= 1; m.position.set(pemain.position.x + Math.random() * 14 - 7, .11, pemain.position.z + Math.random() * 14 - 7); m.position.y += getTerrainHeight(m.position.x, m.position.z); }
@@ -308,6 +340,34 @@
     if (!pemain) return;
     pemain.userData.pemain = true;
     [scene, dalam?.scene].forEach(s => s && s.children.filter(o => o.userData.pemain && o !== pemain).forEach(o => s.remove(o)));
+  }
+  function dekor(r, key) {
+    const s = r.scene, d = new Date(), malam = d.getHours() < 6 || d.getHours() >= 18;
+    const b = (w, h, p, c, x, y, z) => { const m = balok(w, h, p, c, x, y, z, s); m.castShadow = false; return m; };
+    // lis atas wainscoting
+    b(11, .08, .06, 0x6b3f1f, 0, .93, -4.39); [-5.39, 5.39].forEach(x => b(.06, .08, 9, 0x6b3f1f, x, .93, 0));
+    // jam dinding
+    mesh(new T.CylinderGeometry(.34, .34, .06, 16).rotateX(Math.PI / 2), 0xfff6e5, 4.3, 2.8, -4.38, s);
+    [[.2, d.getHours() % 12 / 12], [.28, d.getMinutes() / 60]].forEach(([pj, f]) => { const a = f * Math.PI * 2; b(.035, pj, .02, 0x222222, 4.3 + Math.sin(a) * pj / 2, 2.8 + Math.cos(a) * pj / 2, -4.33).rotation.z = -a; });
+    // pot tanaman di sudut
+    [-5, 5].forEach(x => { mesh(new T.CylinderGeometry(.22, .16, .35, 8), 0xb5653b, x, .18, -4, s); mesh(faset(new T.IcosahedronGeometry(.32, 0)), 0x4c9a35, x, .62, -4, s); });
+    // poster
+    const teks = /^kelas/.test(key) ? ['2 × 5 = 10', '½ + ½ = 1'] : key === 'perpustakaan' ? ['Ayo Membaca', 'Jaga Buku'] : /kantin|mbg/.test(key) ? ['Makan Sehat', 'Cuci Tangan'] : ['Rajin Belajar', 'Jaga Bersih'];
+    teks.forEach((t, i) => {
+      const id = 'poster' + t;
+      if (!mat[id]) { const c = document.createElement('canvas'); c.width = 128; c.height = 96; const k = c.getContext('2d');
+        k.fillStyle = i ? '#d9efff' : '#fff0c2'; k.fillRect(0, 0, 128, 96); k.fillStyle = '#4a2c16'; k.font = 'bold 18px sans-serif'; k.textAlign = 'center'; k.fillText(t, 64, 54, 116);
+        mat[id] = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c) }); }
+      const m = new T.Mesh(new T.PlaneGeometry(1.2, .9), mat[id]); m.position.set(-5.4, 2, i ? 1.4 : -1.4); m.rotation.y = Math.PI / 2; s.add(m);
+    });
+    // rak dinding berisi buku
+    if (/perpustakaan|rumah|^kelas/.test(key)) [1.5, 2.15].forEach(y => { b(.3, .06, 2.4, 0x8a5a2b, 5.28, y, -1); for (let i = 0; i < 12; i++) b(.2, .32 + i % 3 * .05, .14, [0xc62828, 0x1e5aa8, 0x2e8b73, 0xf2a128][(i + (y > 2 ? 1 : 0)) % 4], 5.28, y + .2, -2.05 + i * .19); });
+    // lampu gantung
+    b(.03, .5, .03, 0x333333, 0, 3.4, -1.5);
+    mesh(new T.ConeGeometry(.35, .25, 8, 1, true), 0xd9542f, 0, 3.1, -1.5, s);
+    const bohlam = mat['bohlam' + malam] || (mat['bohlam' + malam] = new T.MeshBasicMaterial({ color: malam ? 0xffe08a : 0xb8b2a0 }));
+    const l = new T.Mesh(new T.IcosahedronGeometry(.11, 0), bohlam); l.position.set(0, 2.98, -1.5); s.add(l);
+    if (malam) { const c = new T.PointLight(0xffc878, .55, 9); c.position.set(0, 2.8, -1.5); s.add(c); }
   }
   function hias(r, key) {
     if (key === 'warung') {
@@ -326,6 +386,7 @@
     const n = /^kelas/.test(key) ? ['guru_p', -2, -2.8, 'Ayo kerjakan soalnya!'] : { bk: ['guru_p', 0, -3.4, 'Mau cerita? Ibu dengarkan.'], mbg: ['ibuKantin', 1.2, -2.8, 'Pilih paket makanmu, ya.'], perpustakaan: ['pustakawan', 1.3, -2.6, 'Ssst, selamat membaca.'], kantin: ['ibuKantin', 0, -3.4, 'Lapar? Makan yang sehat!'], warung: ['guru', 0, -3.5, 'Selamat datang di Koperasi!'] }[key];
     if (n) { const g = orang(n[0]); const naik = /kantin|warung/.test(key) ? .35 : 0; g.scale.setScalar(.86); g.position.set(n[1], naik, n[2]); r.scene.add(g); if (naik) balok(2.4, naik, .7, 0x6b3f1f, n[1], naik / 2, n[2], r.scene); r.dinding.push(r.badanStaf = { x: n[1], z: n[2], w: .25, d: .25, h: 2 }); const b = gelembung(0, 3.2, 0, g); r.penjaga = g; r.ucapan = b; b.scale.set(3 / g.scale.x, .47 / g.scale.x, 1); b.tulis(n[3]); r.dinding.push({ x: n[1], z: n[2], w: .35, d: .35, h: 2 }); }
     r.kursi = kursi; r.key = key;
+    dekor(r, key);
     if (key === 'bk') Object.assign(r.titik.find(q => q.id === 'bk'), { id: 'duduk', label: '🪑 Duduk untuk konsultasi', z: -.5 });
   }
   // warga di dalam ruangan: duduk di kursi, pembaca datang, penjaga berkeliling
@@ -519,7 +580,7 @@
     k.fillStyle = '#4a9fd8'; k.fillRect(0, 0, 64, 64); k.fillStyle = 'rgba(255,255,255,.4)';
     for (let i = 0; i < 9; i++) k.fillRect(i * 23 % 56, i * 37 % 58, 8, 2);
     aliran = new T.CanvasTexture(c); aliran.wrapS = aliran.wrapT = T.RepeatWrapping;
-    scene.add(new T.Mesh(g, new T.MeshToonMaterial({ map: aliran, side: T.DoubleSide })));
+    scene.add(new T.Mesh(g, std({ map: aliran, side: T.DoubleSide, emissive: 0x0d2c42 }, .15, .25)));
     [[20.3, -70.5, 1.3], [23.8, -70.3, 1.1], [22, -71.8, 1.7], [19.8, -67.5, .6], [23, -66.5, .5]].forEach(([x, z, r]) => mesh(faset(new T.DodecahedronGeometry(r)), 0x9aa5b1, x, getTerrainHeight(x, z) + r * .5, z));
   }
   function areaBaru() {
@@ -676,6 +737,9 @@
     const gTali = new T.BufferGeometry(); gTali.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3));
     const tali = new T.Line(gTali, new T.LineBasicMaterial({ color: 0xffffff })); tali.frustumCulled = false; g.add(tali);
     const riak = new T.Mesh(new T.RingGeometry(.3, .37, 18).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); g.add(riak);
+    const cipG = new T.BufferGeometry(); cipG.setAttribute('position', new T.BufferAttribute(new Float32Array(72), 3));
+    const cip = new T.Points(cipG, new T.PointsMaterial({ color: 0xe4f4ff, size: .09, transparent: true, depthWrite: false }));
+    cip.frustumCulled = false; g.add(cip);
     const ujung = new T.Vector3(), tuju = new T.Vector3(); let hasil = null;
     hidup.push(dt => {
       g.visible = !!mancing;
@@ -694,6 +758,13 @@
       else { const u = (t - .35) / .65; bulat.position.lerpVectors(ujung, tuju, u).y += Math.sin(u * Math.PI) * 1.4; }
       const a = gTali.attributes.position; a.setXYZ(0, ujung.x, ujung.y, ujung.z); a.setXYZ(1, bulat.position.x, bulat.position.y + .1, bulat.position.z); a.needsUpdate = true;
       const r = (waktu * (gigit ? 2.2 : .6)) % 1; riak.visible = t >= 1; riak.position.set(tuju.x, mancing.pelampung[1] - .02, tuju.z); riak.scale.setScalar(.5 + r * (gigit ? 3 : 1.6)); riak.material.opacity = .8 * (1 - r);
+      cip.visible = t >= 1 && (gigit || (ikanT >= 0 && ikanT < 1));
+      if (cip.visible) {
+        const p = cipG.attributes.position; cipG.setDrawRange(0, hemat() ? 12 : 24);
+        for (let i = 0; i < 24; i++) { const f = (waktu * 1.8 + i / 24) % 1, q = i * 2.4, j = .15 + f * .5;
+          p.setXYZ(i, tuju.x + Math.cos(q) * j, mancing.pelampung[1] + Math.sin(f * Math.PI) * (.25 + i % 3 * .15), tuju.z + Math.sin(q) * j); }
+        p.needsUpdate = true;
+      }
       if (ikanT === 0) { if (hasil) scene.remove(hasil); hasil = modelIkan(ikanWarna); scene.add(hasil); }
       if (ikanT >= 0) {
         ikanT += dt * (ikanT > .5 && ikanT < 1 ? .35 : 1); const u = Math.min(1, ikanT); // slow-motion
@@ -840,19 +911,19 @@
   }
   function vegetasi() {
     const goyang = (geo, warna, daftar) => { // tajuk bergoyang dengan uniform angin
-      const m = new T.MeshToonMaterial({ color: warna });
+      const m = std({ color: warna });
       m.onBeforeCompile = sh => { sh.uniforms.uT = angin; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.x += sin(uT * 1.3 + instanceMatrix[3].x + instanceMatrix[3].z) * (position.y + 1.5) * .05;'); };
       const im = new T.InstancedMesh(geo, m, daftar.length), o = new T.Object3D();
-      daftar.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; scene.add(im);
+      daftar.forEach(([x, y, z], i) => { const v = variasi(x, z), k = .85 + v * .3; o.position.set(x, y * k, z); o.scale.setScalar(k); o.rotation.y = v * 6; o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, tmp.setRGB(.88 + v * .2, .94 + v * .1, .9)); }); im.frustumCulled = false; scene.add(im);
     };
     const pinus = [[-14, 50], [10, 44], [-22, 66], [8, 72], [-15, 102], [-56, 70]], bulat = [[-6, 51], [-20, 56], [18, 70], [-15, 94], [11, 96], [-44, 67], [12, 36]];
     const batang = pinus.concat(bulat);
-    instan(new T.CylinderGeometry(.22, .34, 2, 6), 0x6b3f1f, batang.map(([x, z]) => [x, 1, z]));
+    instan(new T.CylinderGeometry(.22, .34, 2, 6), 0x6b3f1f, batang.map(([x, z]) => { const k = .85 + variasi(x, z) * .3; return [x, k, z, 0, k]; }));
     [[2, 1.5], [2.9, 1.15], [3.7, .8]].forEach(([y, r]) => goyang(new T.ConeGeometry(r, 1.5, 7), 0x2f7d3a, pinus.map(([x, z]) => [x, y, z])));
     goyang(faset(new T.IcosahedronGeometry(1.6, 0)), 0x5aad3c, bulat.map(([x, z]) => [x, 3, z]));
     batang.forEach(([x, z]) => dinding.push({ x, z, w: .35, d: .35, h: 4 }));
     instan(new T.CylinderGeometry(.35, .55, .5, 7), 0x8a5a2b, [[-11, 46], [10, 55], [-18, 98], [13, 104], [-40, 57]].map(([x, z]) => [x, .25, z]));
-    instan(new T.IcosahedronGeometry(.55, 0), 0x4c9a35, [[-1, 37], [10, 50], [-10, 57], [-26, 58], [-14, 90], [-14, 105], [10, 88], [6, 84], [-35, 66], [16, 76]].map(([x, z], i) => [x, .35, z, i]));
+    instan(new T.IcosahedronGeometry(.55, 0), 0x4c9a35, [[-1, 37], [10, 50], [-10, 57], [-26, 58], [-14, 90], [-14, 105], [10, 88], [6, 84], [-35, 66], [16, 76]].map(([x, z], i) => [x, .35, z, i, .75 + variasi(x, z) * .6]));
     [0xff6f91, 0xffd93d, 0xffffff].forEach((c, k) => {
       const d = [];
       [[0, 40], [9, 60], [-10, 66], [-14, 98], [-6, 82], [15, 92], [-45, 58]].forEach(([x, z]) => { for (let i = 0; i < 7; i++) d.push([x + Math.random() * 3 - 1.5 + k * .4, .18, z + Math.random() * 3 - 1.5]); });
