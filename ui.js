@@ -876,7 +876,9 @@
     papan.append(kirim, tombol('Tutup', () => m.remove()));
     hitung();
   }
+  let memasak = false;
   function makanDiRumah() {
+    if (memasak) return kabar('🍳 Masih memasak, tunggu sebentar.');
     const makanBiasa = () => { ubahEnergi(35); suara('correct'); W.pikir('Nyam, enak sekali! 🍚'); };
     const stok = {};
     tas.filter(x => /^\S+ Ikan /.test(x.nama)).forEach(x => { (stok[x.nama] ||= { ada: 0, energi: x.matang ? x.isi : x.isi + 20 }).ada++; });
@@ -884,9 +886,22 @@
     const m = modal('<h2>Dapur</h2><p><small>Pilih ikan yang mau dimakan.</small></p>'), papan = $('.g-papan', m);
     Object.entries(stok).forEach(([nama, s]) => {
       const b = tombol(`${ikonIkan(nama)}<br><small>Stok ${s.ada} · ⚡+${s.energi}</small>`, () => {
-        const i = tas.findIndex(x => x.nama === nama); if (i < 0) return;
-        tas.splice(i, 1); simpan('dm_tas', JSON.stringify(tas)); m.remove();
-        ubahEnergi(s.energi); suara('correct'); W.pikir('Ikan matang, lezat sekali! 🍳');
+        if (memasak || !tas.some(x => x.nama === nama)) return;
+        memasak = true;
+        const ikan = nama.replace(/^\S+ /, ''), lama = 4000, mulai = Date.now();
+        papan.innerHTML = '<h2>🍳 Dapur</h2><p role="status"></p><div style="height:18px;border:3px solid #4a2c16;border-radius:10px;background:#fff6e5;overflow:hidden"><i style="display:block;height:100%;width:0;background:#f28c28"></i></div>';
+        const teks = $('p', papan), isi = $('i', papan);
+        const jalan = () => {
+          const lewat = Date.now() - mulai;
+          teks.textContent = `Sedang memasak ${ikan}... ${Math.max(1, Math.ceil((lama - lewat) / 1000))}s`;
+          isi.style.width = Math.min(100, lewat / lama * 100) + '%';
+          if (lewat < lama) return;
+          clearInterval(jam); memasak = false; m.remove();
+          const i = tas.findIndex(x => x.nama === nama); if (i < 0) return;
+          tas.splice(i, 1); simpan('dm_tas', JSON.stringify(tas));
+          ubahEnergi(s.energi); suara('correct'); kabar(`Matang! Energi +${s.energi}`);
+        };
+        const jam = setInterval(jalan, 100); jalan();
       });
       b.style.cssText = 'display:block;width:100%;margin:6px 0'; papan.append(b);
     });
@@ -999,6 +1014,12 @@
     if (energi < 20 && !sudahIngat) { sudahIngat = true; kabar('Lelah! Ayo makan di Kantin atau pulang istirahat di Rumah'); }
     if (energi > 30) sudahIngat = false;
   }
+  document.head.append(buat('style', '', `
+    .g-modal:not(.g-soal):not(.g-cp) .g-papan{box-sizing:border-box;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto}
+    .g-modal,.g-modal .g-papan,.g-soal-isi,.g-cp-isi,.g-lembar,.g-ruang,.g-balon{overflow-y:auto;-webkit-overflow-scrolling:touch}
+    :is(.g-modal,.g-papan,.g-soal-isi,.g-cp-isi,.g-lembar,.g-ruang,.g-balon)::-webkit-scrollbar{width:7px}
+    :is(.g-modal,.g-papan,.g-soal-isi,.g-cp-isi,.g-lembar,.g-ruang,.g-balon)::-webkit-scrollbar-track{background:#f8e6c4;border-radius:8px;margin:14px 0}
+    :is(.g-modal,.g-papan,.g-soal-isi,.g-cp-isi,.g-lembar,.g-ruang,.g-balon)::-webkit-scrollbar-thumb{background:#a5693a;border-radius:8px}`));
   function kabar(teks) { const t = buat('div', 'g-kabar', teks); document.body.append(t); setTimeout(() => t.remove(), 3000); }
   function bukaCounter(kunciZona) {
     if (kunciZona === 'lapangan' && W) return kuisKelas(+kelasNo);
