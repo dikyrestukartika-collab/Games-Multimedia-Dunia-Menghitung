@@ -878,9 +878,19 @@
   }
   function makanDiRumah() {
     const makanBiasa = () => { ubahEnergi(35); suara('correct'); W.pikir('Nyam, enak sekali! 🍚'); };
-    if (adaIkan() < 0) return makanBiasa();
-    const m = modal('<h2>Dapur</h2>'), ke = f => () => { m.remove(); f(); };
-    $('.g-papan', m).append(tombol('🍳 Masak Ikan (⚡+60)', ke(() => { if (!ambilIkan()) return; ubahEnergi(60); suara('correct'); W.pikir('Ikan matang, lezat sekali! 🍳'); })), tombol('🍚 Makan biasa (⚡+35)', ke(makanBiasa)), tombol('Tutup', () => m.remove()));
+    const stok = {};
+    tas.filter(x => /^\S+ Ikan /.test(x.nama)).forEach(x => { (stok[x.nama] ||= { ada: 0, energi: x.matang ? x.isi : x.isi + 20 }).ada++; });
+    if (!Object.keys(stok).length) return makanBiasa();
+    const m = modal('<h2>Dapur</h2><p><small>Pilih ikan yang mau dimakan.</small></p>'), papan = $('.g-papan', m);
+    Object.entries(stok).forEach(([nama, s]) => {
+      const b = tombol(`${ikonIkan(nama)}<br><small>Stok ${s.ada} · ⚡+${s.energi}</small>`, () => {
+        const i = tas.findIndex(x => x.nama === nama); if (i < 0) return;
+        tas.splice(i, 1); simpan('dm_tas', JSON.stringify(tas)); m.remove();
+        ubahEnergi(s.energi); suara('correct'); W.pikir('Ikan matang, lezat sekali! 🍳');
+      });
+      b.style.cssText = 'display:block;width:100%;margin:6px 0'; papan.append(b);
+    });
+    papan.append(tombol('🍚 Makan biasa (⚡+35)', () => { m.remove(); makanBiasa(); }), tombol('Tutup', () => m.remove()));
   }
   const NAMA_HEWAN = { kucing: 'Kucing', ayam: 'Ayam', anak: 'Anak Ayam', domba: 'Domba', bebek: 'Bebek', kelinci: 'Kelinci' };
   function elus(jenis) {
@@ -1094,6 +1104,14 @@
     let dekatJenis = null;
     const bElus = tombol('❤️ Elus / Beri Makan', () => dekatJenis && elus(dekatJenis)); bElus.className = 'g-aksi3d'; bElus.style.cssText = 'bottom:172px;z-index:6'; bElus.hidden = true; document.body.append(bElus);
     W.onHewan = jenis => { dekatJenis = jenis; bElus.hidden = !jenis; bElus.disabled = jenis === 'tidur'; bElus.textContent = jenis === 'tidur' ? '😴 Sedang tidur (zzz)' : '❤️ Elus / Beri Makan'; };
+    let koinSiram = 0;
+    const bSelang = tombol('💦 Siram Tanaman', () => {
+      const tunggu = W.siram?.();
+      if (tunggu) return kabar(`Selang masih mengisi air… ${tunggu} dtk`);
+      suara('correct'); if (koinSiram < 20) { koinSiram += 2; tambahKoin(2); } kabar('💦 Tanaman disiram!');
+    });
+    bSelang.className = 'g-aksi3d'; bSelang.style.cssText = 'bottom:224px;z-index:6'; bSelang.hidden = true; document.body.append(bSelang);
+    W.onSelang = ada => { bSelang.hidden = !ada; };
     let warga = null;
     const bBantu = tombol('🧮 Bantu Hitung', () => warga && bantuWarga(warga)); bBantu.className = 'g-aksi3d g-bantu'; bBantu.hidden = true; document.body.append(bBantu);
     W.onBantu = n => { warga = n; bBantu.hidden = !n; };
