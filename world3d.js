@@ -1788,12 +1788,10 @@
     const p = pemain.position;
     let ax = input.x, ay = input.y; const n = Math.hypot(ax, ay); if (n > 1) { ax /= n; ay /= n; }
     const gerak = n > .08, laju = input.lari ? 4.4 : 2.4;
-    const wRuang = dalam.w || 6, dRuang = dalam.d || 6;
-    const listDinding = dalam.dinding || [];
     if (gerak) {
       duduk = false; yaw -= ax * 1.4 * dt;
       const s = Math.sin(yaw), c = Math.cos(yaw), dx = s * -ay - c * ax, dz = c * -ay + s * ax;
-      const bisa = (x, z) => Math.abs(x) < wRuang - .35 && Math.abs(z) < dRuang - .35 && !listDinding.some(b => Math.abs(x - b.x) < b.w + .25 && Math.abs(z - b.z) < b.d + .25);
+      const bisa = (x, z) => Math.abs(x) < dalam.w - .35 && Math.abs(z) < dalam.d - .35 && !dalam.dinding.some(b => Math.abs(x - b.x) < b.w + .25 && Math.abs(z - b.z) < b.d + .25);
       const terjepit = !bisa(p.x, p.z);
       if (terjepit || bisa(p.x + dx * laju * dt, p.z)) p.x += dx * laju * dt;
       if (terjepit || bisa(p.x, p.z + dz * laju * dt)) p.z += dz * laju * dt;
@@ -1805,10 +1803,10 @@
     if (api.pegang) pemain.tangan.forEach(t => t.rotation.set(-1.1, 0, 0));
     kedip(pemain, dt, suaraku.visible);
     const batas = (v, b) => Math.max(-b + .2, Math.min(b - .2, v));
-    const tuju = new T.Vector3(batas(p.x - Math.sin(yaw) * 4, wRuang), 2.5 + Math.sin(pitch) * 1.6, batas(p.z - Math.cos(yaw) * 4, dRuang));
+    const tuju = new T.Vector3(batas(p.x - Math.sin(yaw) * 4, dalam.w), 2.5 + Math.sin(pitch) * 1.6, batas(p.z - Math.cos(yaw) * 4, dalam.d));
     const k = 1 - Math.exp(-7 * dt);
     cam.position.lerp(tuju, k); lihat.lerp(new T.Vector3(p.x + Math.sin(yaw) * 2.2, 1.35, p.z + Math.cos(yaw) * 2.2), k); cam.lookAt(lihat);
-    const t = (dalam.titik || []).find(q => Math.hypot(p.x - q.x, p.z - q.z) < (q.r || 1.3)) || null;
+    const t = dalam.titik.find(q => Math.hypot(p.x - q.x, p.z - q.z) < (q.r || 1.3)) || null;
     if (t !== titikKini) { titikKini = t; api.onAksi?.(t); }
     dalam.langkah?.(dt);
     R.render(dalam.scene, cam);

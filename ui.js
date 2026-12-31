@@ -1437,7 +1437,6 @@
   }
   function pasangKontrol(el) {
     const alas = $('.g-stik', el), knop = $('i', alas);
-    if (alas) { alas.style.touchAction = 'none'; alas.style.userSelect = 'none'; }
     const geser = e => {
       const k = alas.getBoundingClientRect(), R = 40;
       let x = e.clientX - k.left - k.width / 2, y = e.clientY - k.top - k.height / 2;
