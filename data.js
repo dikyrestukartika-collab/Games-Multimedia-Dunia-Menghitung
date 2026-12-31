@@ -188,14 +188,12 @@ window.GAME_EXTRA.soalWarga = function (siapa) {
       ['jerami', 'ikat', 'gerobak', 'Musim kemarau hampir tiba, jadi Bu Peternak mengumpulkan jerami untuk persediaan makan ternaknya.']]
   }[siapa] || [['kelereng', 'butir', 'kantong', 'Sore ini anak-anak desa berkumpul di pos ronda untuk menghitung koleksi kelereng mereka.']];
   const [benda, satuan, wadah, latar] = daftar[r(0, daftar.length - 1)];
-  const kali = Math.random() < .5, b = kali ? r(11, 29) : r(3, 9), a = kali ? r(12, 49) : b * r(12, 99);
+  const a = r(12, 49), b = r(11, 29);
   return {
-    a, b, op: kali ? '×' : ':',
-    t: kali ? `${latar} Di sana sudah berjajar ${b} ${wadah}, dan setiap ${wadah} berisi ${a} ${satuan} ${benda}. Berapa ${satuan} ${benda} semuanya?`
-      : `${latar} Ada ${a} ${satuan} ${benda} yang harus dibagi rata ke ${b} ${wadah} supaya mudah dibawa. Berapa ${satuan} ${benda} di tiap ${wadah}?`,
-    dik: kali ? [`Banyak ${wadah}: ${b} ${wadah}`, `Isi tiap ${wadah}: ${a} ${satuan} ${benda}`]
-      : [`Jumlah ${benda}: ${a} ${satuan}`, `Banyak ${wadah}: ${b} ${wadah}`],
-    dit: kali ? `Jumlah semua ${benda} (${satuan})` : `Isi tiap ${wadah} (${satuan} ${benda})`
+    kali: [a, b],
+    t: `${latar} Di sana sudah berjajar ${b} ${wadah}, dan setiap ${wadah} berisi ${a} ${satuan} ${benda}. Berapa ${satuan} ${benda} semuanya?`,
+    dik: [`Banyak ${wadah}: ${b} ${wadah}`, `Isi tiap ${wadah}: ${a} ${satuan} ${benda}`],
+    dit: `Jumlah semua ${benda} (${satuan})`
   };
 };
 
