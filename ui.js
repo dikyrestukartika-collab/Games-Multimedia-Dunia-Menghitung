@@ -1213,7 +1213,7 @@
   }
   function pasangRuang() {
 
-    window.CUACA = { hujan: false, kadar: 0 };
+    window.CUACA = { hujan: false };
     document.head.append(buat('style', '', `body.g-tiga{touch-action:none;-webkit-user-select:none;user-select:none}
       .g-jam{position:fixed!important;left:6px!important;right:auto!important;top:calc(60px + env(safe-area-inset-top,0px))!important;z-index:3!important;padding:4px 10px;border:3px solid #4a2c16;border-radius:10px;background:#c98a4b;color:#2a1608;font:700 14px Fredoka,sans-serif;pointer-events:none}
       .g-menu{gap:8px!important;top:60px!important}.g-layar .g-menu button{min-height:44px}
@@ -1226,7 +1226,6 @@
       jam.hidden = !document.body.classList.contains('g-tiga') || document.body.classList.contains('g-panel');
       if (!CUACA.hujan && !diingatkan && ganti - Date.now() < 15000) { diingatkan = true; kabar('🌦️ Sebentar lagi hujan. Yuk, cari tempat berteduh!'); }
       if (Date.now() > ganti) { diingatkan = false; CUACA.hujan = !CUACA.hujan; ganti = Date.now() + (CUACA.hujan ? 60000 : 180000); }
-      CUACA.kadar = Math.max(0, Math.min(1, CUACA.kadar + (CUACA.hujan ? .12 : -.08)));
       const d = new Date(), j = d.getHours(), ikon = CUACA.hujan ? '🌧️' : j < 6 || j >= 18 ? '🌙' : j >= 15 ? '🌇' : '☀️';
       jam.textContent = `${ikon} ${d.toLocaleDateString('id-ID', { weekday: 'long' })} ${String(j).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       duduk.hidden = !document.body.classList.contains('g-tiga') || !W?.dekatBangku?.();
@@ -1438,6 +1437,7 @@
   }
   function pasangKontrol(el) {
     const alas = $('.g-stik', el), knop = $('i', alas);
+    if (alas) { alas.style.touchAction = 'none'; alas.style.userSelect = 'none'; }
     const geser = e => {
       const k = alas.getBoundingClientRect(), R = 40;
       let x = e.clientX - k.left - k.width / 2, y = e.clientY - k.top - k.height / 2;
@@ -1727,7 +1727,7 @@
       dunia.masuk = tombol('', () => {
         const z = dunia.dekat;
         if (!z || sedangMuat) return;
-        if (W && window.INTERIOR3D && W.masuk(dunia.pintu)) { document.body.classList.remove('g-diam'); document.body.classList.add('g-dalam'); lepasInput(); if (z.bgKey === 'warung') kunjungKoperasi(); return; }
+        if (W && window.INTERIOR3D && W.masuk(dunia.pintu)) { document.body.classList.add('g-dalam'); if (z.bgKey === 'warung') kunjungKoperasi(); return; }
         if (z.bgKey === 'bk') return ruangBK();
         if (z.bgKey === 'mbg') return ruangMBG();
         if (z.bgKey === 'lapangan' && W && +kelasNo !== 4) return kuisKelas(+kelasNo);
