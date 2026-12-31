@@ -389,7 +389,7 @@
         k.fillStyle = i ? '#d9efff' : '#fff0c2'; k.fillRect(0, 0, 128, 96); k.fillStyle = '#4a2c16'; k.font = 'bold 18px sans-serif'; k.textAlign = 'center'; k.fillText(t, 64, 54, 116);
         mat[id] = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c) }); }
       const m = new T.Mesh(new T.PlaneGeometry(1.2, .9), mat[id]); m.rotation.y = Math.PI / 2; const p = g(); p.add(m);
-      taruh(s, isi, p, geser([-5.37, 2, i ? 1.4 : -1.4], [0, .8, -.8, 1.8]));
+      taruh(s, isi, p, geser([-5.37, 2, i ? 3.1 : 1.5], [0, .2, -.2]));
     });
     if (/perpustakaan|rumah|^kelas/.test(key)) {
       const rak = g();
@@ -1192,7 +1192,7 @@
   function wargaSibuk() {
     let dekatTani = null;
     hidup.push((dt, p) => {
-      const t = tani.find(x => x.g.visible && Math.hypot(p.x - x.g.position.x, p.z - x.g.position.z) < 2.8)?.nama || null;
+      const t = mancing ? null : tani.find(x => x.g.visible && Math.hypot(p.x - x.g.position.x, p.z - x.g.position.z) < 2.8)?.nama || null;
       if (t !== dekatTani) api.onBantu?.(dekatTani = t);
     });
     const jalanAman = (g, tx, tz, l) => { // belok bila terhalang bangunan
@@ -1204,12 +1204,10 @@
       }
     };
     let nomor = 0;
-    const rumah = (x, z) => { // geser sampai lahan kosong
-      const sah = (a, b) => !tabrak(a, b, 0, 2.2) && !diJalan(a, b, 2.4);
-      cari: for (let r = 0; r <= 18 && !sah(x, z); r += 1.5) for (let n = 0; n < 8; n++) {
-        const a = x + Math.cos(n * .785) * r, b = z + Math.sin(n * .785) * r;
-        if (sah(a, b)) { x = a; z = b; break cari; }
-      }
+    // kavling rumput kosong, urut sesuai daftar warga di bawah
+    const KAVLING = [[-16, -40], [-15, 98], [28, 14], [-30, 31], [28, -8], [-38, 31], [28, 4], [-30, 41], [-38, 41], [20, 50], [-46, 31]];
+    const rumah = () => {
+      const [x, z] = KAVLING[nomor];
       rumahWarga(x, getTerrainHeight(x, z), z, nomor++, 3, 2.6, 1); return [x, z + 2];
     };
     [['kebersihan', [-3, -43.4], [2, -36.4], 'Merawat sawah', 0xe2c14f, 0, 1, 4, [12, -36.4], [7, -49.4]], ['kebersihan', [-20, 92], [-13, 92], 'Memberi pakan', 0x8a5a2b],
@@ -1230,13 +1228,14 @@
         mesh(new T.ConeGeometry(.75, .35, 10), 0xd9b56a, 0, 2.62, 0, g);
       } else if (teks === 'Memberi pakan') alatPeternak(g);
       else if (topi) balok(.66, .24, .66, topi, 0, 2.52, 0, g);
-      const pulang = rumah(...rum || { 'Merawat sawah': [-12, -40], 'Memberi pakan': [-30, 96], 'Ayo masuk kelas!': [18, 20] }[teks] || [-18, 38]);
+      const pulang = rumah();
       if (teks === 'Merawat sawah' || teks === 'Memberi pakan') tani.push({ g, nama: teks === 'Merawat sawah' ? 'Petani' : 'Peternak' });
       const gel = gelembung(0, 3.3, 0, g); gel.tulis(teks); gel.scale.set(3 / g.scale.x, .47 / g.scale.x, 1);
       let cipr = null;
       if (teks === 'Merawat sawah') {
         const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(72), 3));
         cipr = new T.Points(geo, new T.PointsMaterial({ color: 0x9fd8ff, size: .11 })); cipr.frustumCulled = false; cipr.visible = false; g.add(cipr);
+        return rutinPetani(g, gel, cipr, tangan, pulang);
       }
       let tuju = b, urut = 1, diam = 0, langkah = 0, lama = 0;
       const titik = [a, b, ...lain];
@@ -1262,6 +1261,81 @@
         if (cekMacet(g, dt) && g.macetN >= 2 && !malam) { tuju = titik[urut = (urut + 1) % titik.length]; lama = 0; }
         jalanAman(g, t[0], t[1], dt * (malam ? 1.8 : laju)); ayun(g, langkah += dt * 6 * Math.max(1, laju * .8), .7);
       });
+    });
+  }
+  // Petani: keliling sawah -> mancing di sungai; menonton bila pemain mancing; malam masuk rumah
+  function rutinPetani(g, gel, cipr, tangan, pulang) {
+    const joran = new T.Group(); joran.visible = false; g.add(joran);
+    balok(.07, .07, 1.98, 0xf29c1f, 0, 1.55, 1.18, joran).rotation.x = -.588;
+    balok(.025, 2.17, .025, 0xffffff, 0, 1.11, 2.45, joran).rotation.x = -.427;
+    balok(.16, .16, .16, 0xe53935, 0, .12, 2.9, joran);
+    const RUTE = [[-3, -43.4, 'lihat'], [2, -37, 'siram'], [12, -37.5, 'lihat'], [12, -50, 'siram'], [17, -54.6],
+      [19.4, -54.6, 'mancing'], [17, -54.6], [7, -56, 'lihat'], [-3, -53, 'siram']];
+    // urutan sama dengan PANCING: [titik menonton, titik muncul bila terlalu jauh]
+    const NONTON = [[[18.7, -50.5], [15, -52]], [[27.9, 80.9], [24, 81.3]]];
+    // lewat celah pagar selatan sawah, lalu ke pintu rumah
+    const PULANG = [[5, -38], [5, -34.6], [pulang[0], -34.6], pulang];
+    let n = 1, diam = 0, fase = 0, nonton = null, k = 0, awal1 = true;
+    const taruh = (x, z) => g.position.set(x, lantaiDi(x, z), z);
+    const jalanKe = (x, z, v, dt) => {
+      const dx = x - g.position.x, dz = z - g.position.z, j = Math.hypot(dx, dz);
+      if (j < .15) return true;
+      const l = Math.min(j, v * dt);
+      taruh(g.position.x + dx / j * l, g.position.z + dz / j * l);
+      g.rotation.y = Math.atan2(dx, dz); ayun(g, fase += dt * 6, .7); return false;
+    };
+    hidup.push((dt, p) => {
+      gel.visible = Math.hypot(p.x - g.position.x, p.z - g.position.z) < 8;
+      cipr.visible = joran.visible = false;
+      const malam = jamMalam(), baruMulai = awal1; awal1 = false;
+      if (malam) {
+        nonton = null; diam = 0;
+        if (k < PULANG.length && (baruMulai || g.position.z > 0)) { k = PULANG.length; taruh(...pulang); }
+        if (k < PULANG.length) {
+          g.visible = true; gel.tulis('Pulang dulu, sudah malam.');
+          if (jalanKe(...PULANG[k], 1.8, dt)) k++;
+        } else g.visible = false; // di dalam rumah
+        return;
+      }
+      g.visible = true;
+      if (k > 0) { // pagi: keluar rumah menuju sawah
+        gel.tulis('Selamat pagi!');
+        if (jalanKe(...PULANG[k - 1], 1.8, dt) && !--k) n = 1;
+        return;
+      }
+      if (mancing) {
+        const [titik, awal] = NONTON[PANCING.indexOf(mancing)];
+        if (nonton !== mancing) { nonton = mancing; if (Math.hypot(titik[0] - g.position.x, titik[1] - g.position.z) > 25) taruh(...awal); }
+        gel.tulis('Wah, ayo tarik ikannya!');
+        if (jalanKe(titik[0], titik[1], 2.6, dt)) {
+          ayun(g, 0, 0);
+          g.rotation.y = Math.atan2(mancing.pelampung[0] - g.position.x, mancing.pelampung[2] - g.position.z);
+        }
+        return;
+      }
+      if (nonton) { nonton = null; diam = 0; }
+      if (g.position.z > 0) { // tertinggal di danau: kembali ke sawah saat pemain sudah jauh
+        ayun(g, 0, 0); gel.tulis('Merawat sawah');
+        if (Math.hypot(p.x - g.position.x, p.z - g.position.z) > 30) { taruh(RUTE[0][0], RUTE[0][1]); n = 1; }
+        return;
+      }
+      const [x, z, aksi] = RUTE[n];
+      if (diam <= 0) {
+        gel.tulis('Merawat sawah');
+        if (jalanKe(x, z, 1.2, dt)) { if (aksi) diam = aksi === 'mancing' ? 14 : 5; else n = (n + 1) % RUTE.length; }
+        return;
+      }
+      if ((diam -= dt) <= 0) n = (n + 1) % RUTE.length;
+      ayun(g, 0, 0);
+      if (aksi === 'mancing') {
+        gel.tulis('Mancing dulu, ah.'); joran.visible = true; g.rotation.y = Math.PI / 2;
+        g.tangan.forEach(t => { t.rotation.x = -.9; });
+      } else if (aksi === 'siram' && new Date().getHours() < 15) {
+        g.rotation.y = Math.PI; tangan.rotation.x = -1.1 + Math.sin(waktu * 3) * .12; cipr.visible = true;
+        const q = cipr.geometry.attributes.position;
+        for (let i = 0; i < 24; i++) { const f = (waktu * 1.6 + i / 24) % 1; q.setXYZ(i, .4 + Math.sin(i * 2.4) * .25 * f, 1.3 * (1 - f * f), .8 + f * .7); }
+        q.needsUpdate = true;
+      } else g.rotation.y += Math.cos(waktu * 1.2) * dt * 1.5; // melihat sekeliling
     });
   }
   function alatPeternak(g) { // apron + ember susu
