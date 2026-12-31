@@ -490,13 +490,17 @@
     g.computeVertexNormals(); const m = mesh(g, warna, 0, 0, 0); m.castShadow = false; return m;
   }
   const KEBUN = [[-3, -47], [7, -53], [12, -40], [2, -40]]; // petak sawah yang jadi kebun
+  const petakBasah = [];
   function pertanian() {
     const tanpaBayang = m => { m.castShadow = false; return m; };
     const tinggi = (x, z, a = 0) => getTerrainHeight(x, z) + a, tiang = [], palang = [], isi = [[], [], [], []], daun = [[], [], [], []];
     KEBUN.forEach(([x, z], k) => {
-      tambalan(x, z, 5, 6, 0xa9855a, .06); tambalan(x, z, 4.2, 5, 0x6e4426, .1);
+      tambalan(x, z, 5, 6, 0xa9855a, .06);
+      const tanah = tambalan(x, z, 4.2, 5, 0x6e4426, .1); tanah.material = tanah.material.clone();
+      const alur = bahan(0x4f2f1a).clone();
+      petakBasah.push({ x, z, kelembapan: 0, lapis: [[tanah.material, 0x6e4426, 0x351f0e], [alur, 0x4f2f1a, 0x1f1108]].map(([m, a, b]) => ({ m, kering: new T.Color(a), basah: new T.Color(b), kasar: m.roughness })) });
       for (let r = 0; r < 4; r++) {
-        tambalan(x, z - 1.8 + r * 1.2, 4, .4, 0x4f2f1a, .13);
+        tambalan(x, z - 1.8 + r * 1.2, 4, .4, 0x4f2f1a, .13).material = alur;
         for (let n = 0; n < 5; n++) { const a = x - 1.6 + n * .8, b = z - 1.8 + r * 1.2, v = .85 + variasi(a, b) * .3;
           isi[k].push([a, tinggi(a, b, [.3, .22, .3, .25][k]), b, v * 6, v]); daun[k].push([a, tinggi(a, b, [.2, .4, .2, .5][k]), b, v * 6, v]); }
       }
@@ -657,7 +661,7 @@
     // jembatan & bangku tepi air
     balok(6, .16, 2.8, 0xa9713d, 22, -1.58, -52);
     [-1.45, 1.45].forEach(a => { balok(6, .1, .1, 0x6b3f1f, 22, -.75, -52 + a); [-2.8, 0, 2.8].forEach(b => balok(.14, .85, .14, 0x6b3f1f, 22 + b, -1.15, -52 + a)); });
-    [[17.5, -49], [17.5, -56]].forEach(([x, z]) => {
+    [[15.4, -49], [15.4, -53.2]].forEach(([x, z]) => {
       balok(1.8, .1, .6, 0xa9713d, x, y + .45, z); balok(1.8, .5, .1, 0xa9713d, x, y + .8, z - .35); [-.75, .75].forEach(a => balok(.12, .45, .5, 0x6b3f1f, x + a, y + .22, z));
       bangku.push({ x, z: z + .05 });
     });
@@ -1422,11 +1426,11 @@
     const selang = new T.Mesh(new T.BufferGeometry(), bahan(0x2e9e4f)); selang.frustumCulled = false; selang.visible = false; scene.add(selang);
     const nosel = mesh(new T.CylinderGeometry(.05, .09, .35, 6).rotateX(Math.PI / 2), 0xf2b632, 0, 0, 0); nosel.visible = false;
     const tombol = document.createElement('button'); tombol.textContent = 'Lepas Selang';
-    tombol.style.cssText = 'display:none;position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:30;padding:12px 20px;font:bold 16px sans-serif;background:#fff6e5;color:#2a1608;border:3px solid #4a2c16;border-radius:12px';
+    tombol.style.cssText = 'display:none;position:fixed;right:8px;z-index:30;padding:7px 10px;min-height:40px;font:bold 13px sans-serif;background:#fff6e5;color:#2a1608;border:3px solid #4a2c16;border-radius:12px';
     el.appendChild(tombol);
     const ujung = new T.Vector3(), lama = new T.Vector3();
-    let pegang = false, ada = false;
-    const atur = v => { pegang = v; selang.visible = nosel.visible = v; api.selangDiam.visible = !v; tombol.style.display = v ? 'block' : 'none'; lama.set(0, -99, 0); if (!v) semprot.visible = false; };
+    let pegang = false, ada = false, ingat = 0;
+    const atur = v => { pegang = v; selang.visible = nosel.visible = v; api.selangDiam.visible = !v; tombol.style.display = v ? 'block' : 'none'; lama.set(0, -99, 0); if (v) { const r = document.querySelector('.g-menu')?.getBoundingClientRect(); tombol.style.top = (r?.height ? r.bottom + 8 : 110) + 'px'; } if (!v) semprot.visible = false; };
     api.lepasSelang = () => { if (pegang) atur(false); };
     tombol.onclick = api.lepasSelang;
     api.siram = () => { // 0 = berhasil
@@ -1438,6 +1442,15 @@
       if (pegang && (mode !== 'main' || mancing || Math.hypot(p.x - KERAN[0], p.z - KERAN[1]) > PANJANG)) atur(false);
       const dekat = !pegang && mode === 'main' && !mancing && DIAM.some(([a, b], i) => Math.hypot(p.x - a, p.z - b) < (i ? 1.8 : 2.6));
       if (dekat !== ada) api.onSelang?.(ada = dekat);
+      const sx = p.x + Math.sin(pemain.rotation.y) * 2.4, sz = p.z + Math.cos(pemain.rotation.y) * 2.4;
+      ingat -= dt;
+      petakBasah.forEach(k => {
+        const kena = pegang && Math.abs(sx - k.x) < 2.6 && Math.abs(sz - k.z) < 3.1;
+        k.kelembapan = Math.max(0, Math.min(100, k.kelembapan + dt * (kena ? 14 : window.CUACA?.hujan ? 3 : -1)));
+        const f = k.kelembapan / 100;
+        k.lapis.forEach(l => { l.m.color.copy(l.kering).lerp(l.basah, f); l.m.roughness = l.kasar - f * .35; });
+        if (kena && k.kelembapan >= 80 && ingat <= 0) { ingat = 6; api.onBasah?.(); }
+      });
       if (!pegang) return;
       const tangan = pemain.tangan[1]; tangan.rotation.set(-1.1, 0, 0);
       pemain.updateMatrixWorld(true); tangan.localToWorld(ujung.set(0, -.8, 0));

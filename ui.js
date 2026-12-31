@@ -1078,7 +1078,7 @@
       .g-tombol{gap:18px!important;right:16px!important;bottom:18px!important}.g-layar .g-tombol button{width:80px!important;height:80px!important}
       body.g-tiga .g-bangku:not([hidden]){display:block}.g-stan .g-avatar{display:none!important}`));
     W.onDuduk = () => ruangBK();
-    const jam = buat('div', 'g-jam'), duduk = tombol('🪑 Duduk di bangku', () => W.dudukLuar()); duduk.className = 'g-aksi3d g-bangku'; duduk.hidden = true; document.body.append(jam, duduk);
+    const jam = buat('div', 'g-jam'), duduk = tombol('🪑 Istirahat / Duduk', () => { W.dudukLuar(); kabar('😌 Istirahat: energi pulih. Gerak untuk berdiri.'); }); duduk.className = 'g-aksi3d g-bangku'; duduk.hidden = true; document.body.append(jam, duduk);
     let ganti = Date.now() + 120000, diingatkan = false;
     setInterval(() => {
       jam.hidden = !document.body.classList.contains('g-tiga') || document.body.classList.contains('g-panel');
@@ -1112,6 +1112,7 @@
     });
     bSelang.className = 'g-aksi3d'; bSelang.style.cssText = 'bottom:224px;z-index:6'; bSelang.hidden = true; document.body.append(bSelang);
     W.onSelang = ada => { bSelang.hidden = !ada; };
+    W.onBasah = () => kabar('💧 Tanah sudah cukup basah! Lepas selang agar tanaman tidak kebanjiran.');
     let warga = null;
     const bBantu = tombol('🧮 Bantu Hitung', () => warga && bantuWarga(warga)); bBantu.className = 'g-aksi3d g-bantu'; bBantu.hidden = true; document.body.append(bBantu);
     W.onBantu = n => { warga = n; bBantu.hidden = !n; };
