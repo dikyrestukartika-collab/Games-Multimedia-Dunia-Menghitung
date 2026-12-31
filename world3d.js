@@ -124,39 +124,76 @@
     [0xa8a29a, 0x8f887e, 0xbdb4a6].forEach((w, i) => instan(faset(new T.DodecahedronGeometry(.28, 0).scale(1, .65, 1)), w, daftar[i]));
   }
   const kotakDi = (x, y, z) => (w, h, d, c, a, b, e, jenis) => { const m = balok(w, h, d, c, x + a, y + b, z + e); m.castShadow = h > 1; if (jenis) m.material = tekstur(jenis, c, 2, 1); return m; };
-  const jendela = (x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(.55, .55, .06), jendelaMalam); m.position.set(x, y, z); scene.add(m); };
-  const atapLimas = (x, y, z, w, d, warna) => { const m = mesh(faset(new T.ConeGeometry(w * .82, 1.5, 4).rotateY(Math.PI / 4)), warna, x, y, z); m.scale.z = d / w; m.material = tekstur('genteng', warna, 6, 2); };
-  function rumahPetani(x, y, z) {
+  const jendela = (x, y, z, r = .28) => { // jendela lengkung berbingkai
+    const kaca = (g, yy) => { const m = new T.Mesh(g, jendelaMalam); m.position.set(x, yy, z); scene.add(m); };
+    kaca(new T.PlaneGeometry(r * 2, r * 1.8), y); kaca(new T.CircleGeometry(r, 8, 0, Math.PI), y + r * .9);
+    mesh(new T.TorusGeometry(r + .05, .07, 4, 8, Math.PI), 0x8b8880, x, y + r * .9, z + .02);
+    balok(.05, r * 2.6, .04, 0x6b3f1f, x, y + r * .25, z + .02); balok(r * 2.3, .1, .14, 0x8a5a2b, x, y - r * .95, z + .04);
+  };
+  // atap bergenteng dari profil [x, y] kiri ke kanan; muka segitiganya diisi dinding
+  function atap(x, y, z, d, titik, genteng, isi) {
+    const bentuk = new T.Shape(); titik.forEach(([a, b], i) => bentuk[i ? 'lineTo' : 'moveTo'](a, b));
+    mesh(new T.ExtrudeGeometry(bentuk, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), isi, x, y, z);
+    const bahanAtap = tekstur('genteng', genteng, 5, 2);
+    titik.slice(1).forEach(([a2, b2], i) => {
+      const [a1, b1] = titik[i], p = Math.hypot(a2 - a1, b2 - b1) + .16, sudut = Math.atan2(b2 - b1, a2 - a1);
+      const tx = x + (a1 + a2) / 2, ty = y + (b1 + b2) / 2 + .09;
+      const m = balok(p, .16, d + .45, genteng, tx, ty, z); m.rotation.z = sudut; m.material = bahanAtap;
+      balok(p, .14, .1, 0x6b4226, tx, ty, z + d / 2 + .26).rotation.z = sudut;
+    });
+  }
+  // batu sudut berselang-seling (satu draw call per rumah)
+  const batuSudut = (x, y, z, w, d) => {
+    const daftar = [];
+    [-1, 1].forEach(s => [-1, 1].forEach(t => { for (let i = 0; i < 6; i++) daftar.push([x + s * (w / 2 - (i % 2) * .06), y + .6 + i * .32, z + t * d / 2, 0, i % 2 ? .8 : 1]); }));
+    instan(new T.BoxGeometry(.42, .27, .24), 0x8b8880, daftar);
+  };
+  function rumahPetani(x, y, z) { // cottage batu
     const k = kotakDi(x, y, z);
-    k(3.2, 2.4, 2.8, 0xfff1d0, 0, 1.2, 0, 'plester'); k(3.35, .45, 2.95, 0xa59d90, 0, .22, 0, 'bata');
-    [-1.6, 1.6].forEach(a => [-1.4, 1.4].forEach(e => k(.28, 2.4, .28, 0xa59d90, a, 1.2, e, 'bata')));
-    atapLimas(x, y + 3.15, z, 3.4, 3, 0xb97a2b); k(.4, 1.1, .4, 0x8a5a45, .9, 3.4, -.5, 'bata');
-    k(.75, 1.5, .08, 0x6b3f1f, 0, .75, 1.43);
-    [-1, 1].forEach(s => { jendela(x + s, y + 1.45, z + 1.43); k(.7, .08, .14, 0x6b3f1f, s, 1.12, 1.46); mesh(faset(new T.IcosahedronGeometry(.36, 0)), 0x4c9a35, x + s * 1.35, y + .25, z + 1.75); });
+    k(3.1, 2.3, 2.8, 0xd9d3c4, 0, 1.15, 0, 'plester'); k(3.3, .6, 3, 0x8b8880, 0, .3, 0, 'bata'); k(3.4, .1, 3.1, 0xd8c3a0, 0, .62, 0);
+    batuSudut(x, y, z, 3.1, 2.8);
+    atap(x, y + 2.3, z, 2.8, [[-1.9, 0], [0, 1.6], [1.9, 0]], 0xb9803f, 0xd9d3c4);
+    k(.6, 1.6, .6, 0x8b8880, .75, 3.2, .2, 'bata'); k(.5, .4, .5, 0x6b4226, .75, 4.2, .2);
+    mesh(faset(new T.ConeGeometry(.55, .4, 4).rotateY(Math.PI / 4)), 0xb9803f, x + .75, y + 4.6, z + .2);
+    k(.72, 1.35, .08, 0x7a4526, 0, .95, 1.44, 'kayu'); mesh(new T.TorusGeometry(.44, .12, 4, 8, Math.PI), 0x8b8880, x, y + 1.62, z + 1.46);
+    [0, 1].forEach(i => k(1.1 - i * .2, .14, .35, 0x9a968c, 0, .08 + i * .14, 1.85 - i * .2));
+    [-1, 1].forEach(s => { jendela(x + s, y + 1.35, z + 1.46); mesh(faset(new T.IcosahedronGeometry(.3, 0)), 0x4c9a35, x + s * 1.3, y + .22, z + 1.8); });
+    jendela(x, y + 2.75, z + 1.44, .22);
     dinding.push({ x, z, w: 1.7, d: 1.5, h: y + 5 });
   }
-  function rumahPeternak(x, y, z) {
+  function rumahPeternak(x, y, z) { // lumbung merah beratap patah
     const k = kotakDi(x, y, z);
-    k(3.4, 2.4, 2.8, 0xb8352a, 0, 1.2, 0, 'kayu');
-    [-1, 1].forEach(s => { k(2.15, .16, 3.1, 0x3d3a42, s * .92, 2.95, 0).rotation.z = -s * .55; });
-    k(2.4, .55, 2.75, 0xb8352a, 0, 2.6, 0, 'kayu'); k(1.3, .45, 2.76, 0xb8352a, 0, 3.05, 0);
-    k(1.3, 1.6, .08, 0x6b3f1f, 0, .8, 1.43, 'kayu'); k(1.4, .1, .1, 0xffffff, 0, 1.62, 1.45);
-    [-1, 1].forEach(s => { k(1.95, .1, .06, 0xffffff, 0, .8, 1.49).rotation.z = s * .88; k(.1, 1.6, .1, 0xffffff, s * .68, .8, 1.45); });
-    k(.55, .4, .08, 0xffffff, 0, 2.6, 1.42); jendela(x, y + 2.6, z + 1.45);
+    k(3.4, 2.1, 2.8, 0xb8352a, 0, 1.05, 0, 'kayu'); k(3.5, .35, 2.9, 0x8b8880, 0, .17, 0, 'bata');
+    atap(x, y + 2.1, z, 2.8, [[-1.85, 0], [-1.3, 1], [0, 1.55], [1.3, 1], [1.85, 0]], 0x4a4650, 0xb8352a);
+    [-1, 1].forEach(s => { k(.14, 2.1, .1, 0xfff6e5, s * 1.68, 1.05, 1.43); });
+    k(1.5, 1.6, .08, 0x9c2b22, 0, .8, 1.43, 'kayu'); k(1.66, .1, .1, 0xfff6e5, 0, 1.64, 1.46); k(.08, 1.6, .1, 0xfff6e5, 0, .8, 1.48);
+    [-1, 1].forEach(s => { k(.08, 1.6, .1, 0xfff6e5, s * .76, .8, 1.47); [-1, 1].forEach(t => { k(1.72, .07, .06, 0xfff6e5, s * .38, .8, 1.49).rotation.z = t * 1.13; }); });
+    k(.8, .7, .08, 0xfff6e5, 0, 2.5, 1.43); k(.64, .55, .08, 0x3a241a, 0, 2.5, 1.46); k(.5, .25, .14, 0xe2bd4f, 0, 2.36, 1.48);
+    k(.6, .55, .6, 0xb8352a, 0, 3.9, 0, 'kayu'); mesh(faset(new T.ConeGeometry(.55, .45, 4).rotateY(Math.PI / 4)), 0x4a4650, x, y + 4.4, z);
     [[2.2, .3, .6], [2.25, .3, -.2], [2.2, .8, .2]].forEach(([a, b, e]) => mesh(new T.CylinderGeometry(.33, .33, .75, 8).rotateX(Math.PI / 2), 0xe2bd4f, x + a, y + b, z + e));
     dinding.push({ x, z, w: 1.75, d: 1.45, h: y + 5 }, { x: x + 2.22, z: z + .2, w: .35, d: .75, h: y + 1.1 });
   }
-  // kios roti + pondok tukang kayu beserta penghuninya
+  // toko roti + bengkel tukang kayu beserta penghuninya
   function desaCozy() {
-    const kios = kotakDi(-9, 0, 42), pondok = kotakDi(-20, 0, 43);
-    kios(3, 1.6, 1.8, 0xf6e0b8, 0, .8, -.3, 'plester'); kios(3.2, .12, .7, 0x9a6234, 0, 1.05, .8, 'kayu');
-    for (let i = 0; i < 8; i++) kios(.42, .12, 2.6, i % 2 ? 0xffffff : 0xd9432f, -1.47 + i * .42, 2.55, 0).rotation.x = .2;
-    [-1.55, 1.55].forEach(a => kios(.12, 2.3, .12, 0x6b3f1f, a, 1.15, 1));
-    [-.8, 0, .8].forEach(a => mesh(new T.SphereGeometry(.22, 8, 5).scale(1.4, .8, 1), 0xc98a3d, -9 + a, 1.28, 42.8));
-    pondok(3, 2.2, 2.4, 0xb07a45, 0, 1.1, 0, 'kayu'); atapLimas(-20, 2.95, 43, 3.2, 2.6, 0x3f62a8);
-    pondok(.75, 1.5, .08, 0x5a3418, -.6, .75, 1.23); jendela(-19.3, 1.35, 44.23);
-    [[1.95, .2, .2], [1.95, .2, .7], [1.95, .55, .45]].forEach(([a, b, e]) => mesh(new T.CylinderGeometry(.2, .2, 1.1, 7).rotateZ(Math.PI / 2), 0x8a5a2b, -20 + a, b, 43 + e));
-    dinding.push({ x: -9, z: 42, w: 1.65, d: 1.25, h: 3 }, { x: -20, z: 43, w: 1.55, d: 1.25, h: 5 }, { x: -18.05, z: 43.45, w: .55, d: .45, h: .8 });
+    const toko = kotakDi(-9, 0, 42), bengkel = kotakDi(-20, 0, 43);
+    // toko roti bata
+    toko(3, 2.3, 2, 0xb5533c, 0, 1.15, -.2, 'bata'); toko(3.15, .3, 2.15, 0xd8c3a0, 0, .15, -.2);
+    atap(-9, 2.3, 41.8, 2, [[-1.75, 0], [0, 1.3], [1.75, 0]], 0xa9432f, 0xb5533c);
+    toko(.45, 1.3, .45, 0xb5533c, -.9, 3.3, -.5, 'bata'); toko(.58, .14, .58, 0xd8c3a0, -.9, 4, -.5);
+    toko(1.5, .8, .08, 0x3a241a, .45, 1.3, .84); toko(1.7, .12, .4, 0x9a6234, .45, .9, .98, 'kayu');
+    for (let i = 0; i < 7; i++) toko(.32, .1, .9, i % 2 ? 0xfff6e5 : 0xd9432f, -.5 + i * .32, 2, 1.2).rotation.x = .35;
+    toko(.65, 1.5, .08, 0x7a4526, -.95, .75, .84, 'kayu'); jendela(-9, 2.8, 42.84, .24);
+    [[.05, 1.1], [.45, 1.1], [.85, 1.1], [0, 2.4]].forEach(([a, b]) => mesh(new T.SphereGeometry(.18, 8, 5).scale(1.5, .8, 1), 0xd99a3d, -9 + a, b, 43.05));
+    // bengkel kayu: rangka balok, atap biru, pintu ganda, perkakas
+    bengkel(3, 2.2, 2.4, 0xe8d3a8, 0, 1.1, 0, 'plester'); bengkel(3.12, .35, 2.52, 0x8b8880, 0, .17, 0, 'bata');
+    atap(-20, 2.2, 43, 2.4, [[-1.8, 0], [0, 1.45], [1.8, 0]], 0x3f62a8, 0xe8d3a8);
+    [-1.45, 0, 1.45].forEach(a => bengkel(.16, 2.2, .1, 0x7a4a2c, a, 1.1, 1.22)); bengkel(3.1, .16, .12, 0x7a4a2c, 0, 2.2, 1.23);
+    [-.98, -.48].forEach(a => { bengkel(.46, 1.6, .08, 0x8a5a2b, a, .8, 1.24, 'kayu'); bengkel(.4, .07, .06, 0x3d3a42, a, 1.2, 1.29); });
+    bengkel(1.1, .9, .06, 0xb07a45, .73, 1.35, 1.24, 'kayu');
+    bengkel(.6, .18, .05, 0xc9cdd3, .65, 1.6, 1.3).rotation.z = -.3; bengkel(.08, .55, .06, 0x6b3f1f, .45, 1.2, 1.3); bengkel(.28, .12, .09, 0x3d3a42, .45, 1.48, 1.31);
+    [0, 1, 2].forEach(i => bengkel(1.1 - i * .15, .18, .4, 0xd9a05a, .8, .1 + i * .19, 1.6, 'kayu'));
+    jendela(-20, 2.75, 44.24, .24);
+    dinding.push({ x: -9, z: 42, w: 1.65, d: 1.25, h: 4 }, { x: -20, z: 43, w: 1.55, d: 1.25, h: 5 }, { x: -19.2, z: 44.6, w: .6, d: .25, h: .7 });
     [{ a: [-11, 44.7], b: [-7, 44.7], tunda: 0, roti: true, kata: ['Roti hangat, baru matang! 🍞', '3 roti + 2 roti jadi berapa?'] },
      { a: [-22, 45.8], b: [-17, 45.8], tunda: 3.5, kata: ['Ukur dua kali, potong sekali. 🪚', '4 kaki meja × 3 meja = ?'] }
     ].forEach(({ a, b, tunda, roti, kata }) => {
