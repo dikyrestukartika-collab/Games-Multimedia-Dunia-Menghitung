@@ -96,9 +96,10 @@
     try {
       if (!boleh() || !siap()) return;
       const t = ctx.currentTime;
-      if (hujan && !hujanG) { hujanG = ctx.createGain(); hujanG.gain.value = 0; hujanG.connect(ctx.destination); const s = sumber('lowpass', 1800, hujanG); s.loop = true; s.start(); }
-      if (hujanG) { hujanG.gain.cancelScheduledValues(t); hujanG.gain.setTargetAtTime(hujan ? .045 * (window.SFX_VOL ?? 1) : 0, t, .2); hujanG.gain.setTargetAtTime(0, t + .9, .2); }
-      if (hujan || t < berikut) return;
+      const kadar = Math.max(0, Math.min(1, window.CUACA?.kadar ?? (hujan ? 1 : 0)));
+      if ((hujan || kadar > .01) && !hujanG) { hujanG = ctx.createGain(); hujanG.gain.value = 0; hujanG.connect(ctx.destination); const s = sumber('lowpass', 1800, hujanG); s.loop = true; s.start(); }
+      if (hujanG) { hujanG.gain.cancelScheduledValues(t); hujanG.gain.setTargetAtTime(kadar * .045 * (window.SFX_VOL ?? 1), t, .2); hujanG.gain.setTargetAtTime(0, t + .9, .2); }
+      if (hujan || kadar > .1 || t < berikut) return;
       if (malam) { [0, .07, .14, .21].forEach(m => nada(4300, 4200, m, .045, .015)); berikut = t + .8 + Math.random() * .7; }
       else { const f = 2200 + Math.random() * 900; [0, .13, .26].forEach(m => nada(f, f * 1.45, m, .09, .03)); berikut = t + 3 + Math.random() * 6; }
     } catch (e) { /* ambience opsional */ }
