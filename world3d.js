@@ -194,25 +194,61 @@
     [0, 1, 2].forEach(i => bengkel(1.1 - i * .15, .18, .4, 0xd9a05a, .8, .1 + i * .19, 1.6, 'kayu'));
     jendela(-20, 2.75, 44.24, .24);
     dinding.push({ x: -9, z: 42, w: 1.65, d: 1.25, h: 4 }, { x: -20, z: 43, w: 1.55, d: 1.25, h: 5 }, { x: -19.2, z: 44.6, w: .6, d: .25, h: .7 });
-    [{ a: [-11, 44.7], b: [-7, 44.7], tunda: 0, roti: true, kata: ['Roti hangat, baru matang! 🍞', '3 roti + 2 roti jadi berapa?'] },
-     { a: [-22, 45.8], b: [-17, 45.8], tunda: 3.5, kata: ['Ukur dua kali, potong sekali. 🪚', '4 kaki meja × 3 meja = ?'] }
-    ].forEach(({ a, b, tunda, roti, kata }) => {
+    // penghuni: jaga toko -> jalan ke peternakan -> ngobrol -> pulang; dipanggil saat ada pembeli
+    if (window.ROTI_ATLAS) new T.TextureLoader().load(window.ROTI_ATLAS, atlas => [0, 3, 7, 9].forEach((n, i) => { // roti pajangan
+      const t = atlas.clone(); t.repeat.set(1 / 3, 1 / 4); t.offset.set(n % 3 / 3, 1 - ((n / 3 | 0) + 1) / 4); t.needsUpdate = true;
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: t })); sp.scale.set(.55, .55, 1); sp.position.set(-9.75 + i * .5, 1.38, 42.85); scene.add(sp);
+    }));
+    const penjual = {}; let adaToko = null;
+    api.layani = (id, selesai) => { const n = penjual[id]; if (!n || n.pesanan || jamMalam()) return false; n.pesanan = selesai; return true; };
+    [{ id: 'roti', a: [-11, 44.7], b: [-7, 44.7], mulai: 25, roti: true, kata: ['Roti hangat, baru matang! 🍞', '3 roti + 2 roti jadi berapa?'],
+       rute: [[-8.5, 48], [-8.5, 58], [-6, 66], [-6, 86], [-12, 90.5]], obrol: ['Daging apa yang tersedia?', 'Daging ayam.', 'Wah, enak untuk bahan rotiku!'] },
+     { id: 'kayu', a: [-22, 45.8], b: [-17, 45.8], mulai: 75, kata: ['Ukur dua kali, potong sekali. 🪚', '4 kaki meja × 3 meja = ?'],
+       rute: [[-22, 52], [-22, 62], [-26, 70], [-26, 88], [-21, 90.5]], obrol: ['Kandangnya perlu diperbaiki?', 'Pagarnya agak goyang.', 'Siap, saya bawakan kayu!'] }
+    ].forEach(d => {
       const g = orang('kebersihan'); if (g.sapu) g.sapu.visible = false;
-      if (roti) { balok(.6, .8, .06, 0xffffff, 0, 1.05, .33, g); mesh(new T.CylinderGeometry(.34, .27, .42, 8), 0xffffff, 0, 2.66, 0, g); }
+      if (d.roti) { balok(.6, .8, .06, 0xffffff, 0, 1.05, .33, g); mesh(new T.CylinderGeometry(.34, .27, .42, 8), 0xffffff, 0, 2.66, 0, g); }
       else { [-.22, .22].forEach(s => balok(.22, .72, .07, 0x8a5a2b, s, 1.18, .33, g)); balok(.66, .2, .66, 0x3f62a8, 0, 2.52, 0, g); }
       const gel = gelembung(0, 3.4, 0, g); gel.scale.set(3.4 / g.scale.x, .53 / g.scale.x, 1);
-      g.position.set(a[0], 0, a[1]);
-      let tuju = b, diam = tunda, fase = tunda;
+      g.position.set(d.a[0], 0, d.a[1]);
+      const n = penjual[d.id] = { g, pesanan: null };
+      const loket = [(d.a[0] + d.b[0]) / 2, d.a[1]], jalur = [loket, ...d.rute];
+      let status = 'jaga', i = 0, tunggu = d.mulai, tuju = d.b, fase = d.mulai, lama = 0;
+      const jalan = ([x, z], dt, laju) => {
+        const dx = x - g.position.x, dz = z - g.position.z, j = Math.hypot(dx, dz);
+        if (j < .2) { ayun(g, 0, 0); return true; }
+        const l = Math.min(j, dt * laju); g.position.x += dx / j * l; g.position.z += dz / j * l;
+        g.position.y = getTerrainHeight(g.position.x, g.position.z); g.rotation.y = Math.atan2(dx, dz); ayun(g, fase += dt * 6 * laju, .6); return false;
+      };
+      const hadap = q => { g.rotation.y = Math.atan2(q.x - g.position.x, q.z - g.position.z); ayun(g, 0, 0); };
       hidup.push((dt, p) => {
-        const jarak = Math.hypot(p.x - g.position.x, p.z - g.position.z);
-        g.visible = !jamMalam() && jarak < 45; if (!g.visible) return;
-        gel.visible = jarak < 6; if (gel.visible) gel.tulis(kata[Math.floor((waktu + tunda) / 4) % kata.length]);
-        if (jarak < 2.5) { ayun(g, 0, 0); g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z); return; }
-        if ((diam -= dt) > 0) { ayun(g, 0, 0); return; }
-        const dx = tuju[0] - g.position.x, dz = tuju[1] - g.position.z, j = Math.hypot(dx, dz);
-        if (j < .15) { tuju = tuju === b ? a : b; diam = 3 + tunda * .5; return; }
-        const l = Math.min(j, dt); g.position.x += dx / j * l; g.position.z += dz / j * l;
-        g.rotation.y = Math.atan2(dx, dz); ayun(g, fase += dt * 6, .6);
+        const dekat = Math.hypot(p.x - g.position.x, p.z - g.position.z), diToko = Math.hypot(p.x - loket[0], p.z - loket[1]);
+        const bisa = !jamMalam() && Math.min(dekat, diToko) < 4;
+        if (bisa && adaToko !== d.id) api.onToko?.(adaToko = d.id); else if (!bisa && adaToko === d.id) api.onToko?.(adaToko = null);
+        if (jamMalam()) { g.visible = false; n.pesanan = null; status = 'jaga'; i = 0; g.position.set(loket[0], 0, loket[1]); return; }
+        g.visible = dekat < 45; gel.visible = dekat < 9;
+        const pak = tani.find(t => t.nama === 'Peternak')?.g, gelPak = pak?.children.find(c => c.tulis);
+        if (n.pesanan) { // lari ke loket lewat jalur yang sama
+          if (status !== 'layani') { if (status === 'obrol') gelPak?.tulis('Memberi pakan'); if (status === 'jaga') i = 0; status = 'layani'; }
+          gel.tulis('Sebentar, saya datang!');
+          if (jalan(jalur[i], dt, 6)) { if (i > 0) i--; else { const f = n.pesanan; n.pesanan = null; status = 'jaga'; tunggu = 40; tuju = d.b; gel.tulis('Ini pesananmu. Terima kasih!'); lama = 4; f(); } }
+          return;
+        }
+        if (status === 'jaga') {
+          if ((lama -= dt) <= 0) gel.tulis(d.kata[Math.floor(waktu / 4) % d.kata.length]);
+          if ((tunggu -= dt) <= 0 && diToko > 6) { status = 'pergi'; i = 1; return; }
+          if (dekat < 3) return hadap(p);
+          if (jalan(tuju, dt, 1)) tuju = tuju === d.b ? d.a : d.b;
+        } else if (status === 'pergi') {
+          gel.tulis('Lihat-lihat peternakan dulu.');
+          if (jalan(jalur[i], dt, 1.8)) { if (i < jalur.length - 1) i++; else { status = 'obrol'; lama = 0; } }
+        } else if (status === 'obrol') {
+          const k = Math.floor((lama += dt) / 3.5);
+          if (pak) hadap(pak.position);
+          gel.visible = gel.visible && k !== 1;
+          if (k === 1) gelPak?.tulis(d.obrol[1]); else gel.tulis(d.obrol[k === 0 ? 0 : 2]);
+          if (k >= 3) { status = 'pulang'; gelPak?.tulis('Memberi pakan'); }
+        } else if (jalan(jalur[i], dt, 1.8)) { if (i > 0) i--; else { status = 'jaga'; tunggu = 60; lama = 0; } }
       });
     });
   }
@@ -454,8 +490,10 @@
     if (window.CUACA) window.CUACA.kadar = kadar; // dipakai volume suara hujan
     const cerah = j < 11 && !malam ? .013 : .011;
     warnaLangit(kadar); scene.fog.density = cerah + (.017 - cerah) * kadar;
-    matahari.intensity = sinar * (1 - .6 * kadar); matahari.color.set(warna); hemi.intensity = 1.2 * terang * (1 - .2 * kadar);
-    hemi.groundColor.set(malam ? 0x5a4a55 : 0x8f8a4a); lampuTaman.color.set(malam ? 0xffd45a : 0x777766); lampuTaman.fog = !malam; jendelaMalam.color.set(malam ? 0xffc95c : 0x9fd8ff); serangga(malam, kadar > .3); bintang.visible = malam && kadar < .3; rintik.visible = genangan.visible = kadar > 0;
+    const halus = suasana.siap ? Math.min(1, dt / 4) : 1; suasana.siap = true; // ganti waktu memudar beberapa detik
+    matahari.intensity += (sinar * (1 - .6 * kadar) - matahari.intensity) * halus; matahari.color.lerp(tmp.set(warna), halus);
+    hemi.intensity += (1.2 * terang * (1 - .2 * kadar) - hemi.intensity) * halus;
+    hemi.groundColor.lerp(tmp.set(malam ? 0x5a4a55 : 0x8f8a4a), halus); lampuTaman.color.set(malam ? 0xffd45a : 0x777766); lampuTaman.fog = !malam; jendelaMalam.color.set(malam ? 0xffc95c : 0x9fd8ff); serangga(malam, kadar > .3); bintang.visible = malam && kadar < .3; rintik.visible = genangan.visible = kadar > 0;
     rintik.geometry.setDrawRange(0, Math.ceil((hemat() ? 90 : 140) * kadar));
     rintik.material.opacity = kadar; if (genangan.children[0]) genangan.children[0].material.opacity = .4 * kadar;
     if (percik[0]) percik[0].material.opacity = .5 * kadar;
