@@ -1056,6 +1056,9 @@
   const lencana = r => `<br><small style="color:${WARNA_RARITY[r]};font-weight:800">★ ${r}</small>`;
   const ikonBarang = x => x.roti === undefined ? ikonIkan(x.nama)
     : `${ikonRoti(x.roti)}<br>${x.nama}`;
+  const adaKayu = n => tas.some(x => x.kayu && x.nama.includes(n));
+  const hargaJual = x => Math.round((KAYU.find(k => k.nama === x.nama)?.harga || 10) * .6);
+  let jedaGasing = 0;
   function pakaiKayu(x) {
     if (x.nama.includes('Kursi')) return kabar('🪑 Aktif selama di Tas: energi pulih lebih cepat di rumah dan saat duduk.');
     if (x.nama.includes('Perahu')) return kabar('⛵ Aktif selama di Tas: ikan lebih cepat menggigit dan ikan langka lebih sering.');
