@@ -53,6 +53,7 @@
     k.strokeStyle = 'rgba(70,35,10,.3)'; k.lineWidth = 2;
     if (jenis === 'ubin') for (let i = 0; i <= 128; i += 64) { k.strokeRect(i, -2, 0, 132); k.strokeRect(-2, i, 132, 0); }
     if (jenis === 'kayu') for (let y = 4; y < 128; y += 16) { k.beginPath(); k.moveTo(0, y); k.bezierCurveTo(40, y + 5, 80, y - 5, 128, y); k.stroke(); }
+    if (jenis === 'baja') for (let y = 0; y < 128; y += 3) { k.fillStyle = y % 2 ? 'rgba(255,255,255,.25)' : 'rgba(40,50,60,.14)'; k.fillRect(0, y, 128, 1); }
     if (jenis === 'bata') {
       k.fillStyle = 'rgba(90,60,40,.22)';
       for (let y = 0; y < 128; y += 32) { k.fillRect(0, y, 128, 2); for (let x = y % 64 ? 32 : 0; x < 128; x += 64) k.fillRect(x, y, 2, 32); }
@@ -183,7 +184,13 @@
     toko(1.5, .8, .08, 0x3a241a, .45, 1.3, .84); toko(1.7, .12, .4, 0x9a6234, .45, .9, .98, 'kayu');
     for (let i = 0; i < 7; i++) toko(.32, .1, .9, i % 2 ? 0xfff6e5 : 0xd9432f, -.5 + i * .32, 2, 1.2).rotation.x = .35;
     toko(.65, 1.5, .08, 0x7a4526, -.95, .75, .84, 'kayu'); jendela(-9, 2.8, 42.84, .24);
-    [[.05, 1.1], [.45, 1.1], [.85, 1.1], [0, 2.4]].forEach(([a, b]) => mesh(new T.SphereGeometry(.18, 8, 5).scale(1.5, .8, 1), 0xd99a3d, -9 + a, b, 43.05));
+    // roti low-poly, alas tepat di permukaan meja (y .96)
+    const kulit = tekstur('plester', 0xd8923a, 1, 1), matang = tekstur('plester', 0xb96f24, 1, 1);
+    const roti = (g, x, y, m = kulit, ry = 0) => { const r = mesh(faset(g), 0xd8923a, x, y, 42.98); r.material = m; r.rotation.y = ry; r.castShadow = false; };
+    roti(new T.IcosahedronGeometry(.15, 1).scale(1.1, .7, 1), -9.12, 1.065);
+    roti(new T.TorusGeometry(.1, .055, 5, 7, Math.PI).rotateX(-Math.PI / 2), -8.74, 1.015, matang);
+    roti(new T.BoxGeometry(.26, .14, .2), -8.36, 1.03); [-.065, .065].forEach(a => roti(new T.IcosahedronGeometry(.085, 0), -8.36 + a, 1.11, matang));
+    [-.1, 0, .1].forEach((a, i) => roti(new T.IcosahedronGeometry(.085, 0).scale(1, .8, 1), -7.98 + a, 1.028, i % 2 ? matang : kulit));
     // bengkel kayu: rangka balok, atap biru, pintu ganda, perkakas
     bengkel(3, 2.2, 2.4, 0xe8d3a8, 0, 1.1, 0, 'plester'); bengkel(3.12, .35, 2.52, 0x8b8880, 0, .17, 0, 'bata');
     atap(-20, 2.2, 43, 2.4, [[-1.8, 0], [0, 1.45], [1.8, 0]], 0x3f62a8, 0xe8d3a8);
@@ -195,15 +202,11 @@
     jendela(-20, 2.75, 44.24, .24);
     dinding.push({ x: -9, z: 42, w: 1.65, d: 1.25, h: 4 }, { x: -20, z: 43, w: 1.55, d: 1.25, h: 5 }, { x: -19.2, z: 44.6, w: .6, d: .25, h: .7 });
     // penghuni: jaga toko -> jalan ke peternakan -> ngobrol -> pulang; dipanggil saat ada pembeli
-    if (window.ROTI_ATLAS) new T.TextureLoader().load(window.ROTI_ATLAS, atlas => [0, 3, 7, 9].forEach((n, i) => { // roti pajangan
-      const t = atlas.clone(); t.repeat.set(1 / 3, 1 / 4); t.offset.set(n % 3 / 3, 1 - ((n / 3 | 0) + 1) / 4); t.needsUpdate = true;
-      const sp = new T.Sprite(new T.SpriteMaterial({ map: t })); sp.scale.set(.55, .55, 1); sp.position.set(-9.75 + i * .5, 1.38, 42.85); scene.add(sp);
-    }));
     const penjual = {}; let adaToko = null;
     api.layani = (id, selesai) => { const n = penjual[id]; if (!n || n.pesanan || jamMalam()) return false; n.pesanan = selesai; return true; };
-    [{ id: 'roti', a: [-11, 44.7], b: [-7, 44.7], mulai: 25, roti: true, kata: ['Roti hangat, baru matang! 🍞', '3 roti + 2 roti jadi berapa?'],
+    [{ id: 'roti', a: [-11, 44.7], b: [-7, 44.7], mulai: 25, roti: true, kata: ['Roti hangat baru keluar oven!', 'Sisa 3 roti + 2 roti, hayo berapa?', 'Enak dimakan pagi hari nih.', 'Beli roti biar energimu penuh!', 'Wanginya sampai ke jalan ya?', '4 loyang × 6 roti = berapa?'],
        rute: [[-8.5, 48], [-8.5, 58], [-6, 66], [-6, 86], [-12, 90.5]], obrol: ['Daging apa yang tersedia?', 'Daging ayam.', 'Wah, enak untuk bahan rotiku!'] },
-     { id: 'kayu', a: [-22, 45.8], b: [-17, 45.8], mulai: 75, kata: ['Ukur dua kali, potong sekali. 🪚', '4 kaki meja × 3 meja = ?'],
+     { id: 'kayu', a: [-22, 45.8], b: [-17, 45.8], mulai: 75, kata: ['Perlu kursi mini buat rumahmu?', 'Gasing kayu bikin makin seru!', 'Kayu jati pilihan, kuat dan awet.', 'Perahu kayu cocok buat mancing!', 'Hati-hati serpihan kayu ya!', '4 kaki × 3 meja = berapa?'],
        rute: [[-22, 52], [-22, 62], [-26, 70], [-26, 88], [-21, 90.5]], obrol: ['Kandangnya perlu diperbaiki?', 'Pagarnya agak goyang.', 'Siap, saya bawakan kayu!'] }
     ].forEach(d => {
       const g = orang('kebersihan'); if (g.sapu) g.sapu.visible = false;
@@ -213,7 +216,7 @@
       g.position.set(d.a[0], 0, d.a[1]);
       const n = penjual[d.id] = { g, pesanan: null };
       const loket = [(d.a[0] + d.b[0]) / 2, d.a[1]], jalur = [loket, ...d.rute];
-      let status = 'jaga', i = 0, tunggu = d.mulai, tuju = d.b, fase = d.mulai, lama = 0;
+      let ucap = 0, ganti = 0, status = 'jaga', i = 0, tunggu = d.mulai, tuju = d.b, fase = d.mulai, lama = 0;
       const jalan = ([x, z], dt, laju) => {
         const dx = x - g.position.x, dz = z - g.position.z, j = Math.hypot(dx, dz);
         if (j < .2) { ayun(g, 0, 0); return true; }
@@ -235,7 +238,8 @@
           return;
         }
         if (status === 'jaga') {
-          if ((lama -= dt) <= 0) gel.tulis(d.kata[Math.floor(waktu / 4) % d.kata.length]);
+          if ((ganti -= dt) <= 0) { ucap = (ucap + 1 + Math.floor(Math.random() * (d.kata.length - 1))) % d.kata.length; ganti = 4 + Math.random() * 2; }
+          if ((lama -= dt) <= 0) gel.tulis(d.kata[ucap]);
           if ((tunggu -= dt) <= 0 && diToko > 6) { status = 'pergi'; i = 1; return; }
           if (dekat < 3) return hadap(p);
           if (jalan(tuju, dt, 1)) tuju = tuju === d.b ? d.a : d.b;
@@ -551,6 +555,45 @@
     const l = new T.Mesh(new T.IcosahedronGeometry(.11, 0), bohlam); l.position.set(0, 2.98, -1.5); s.add(l);
     if (malam) { const c = new T.PointLight(0xffc878, .55, 9); c.position.set(0, 2.8, -1.5); s.add(c); }
   }
+  // kompor, lemari, dan makanan; taruh() memilih tempat yang tidak menimpa benda / jendela
+  function perabotRumah(r) {
+    const s = r.scene; s.updateMatrixWorld(true);
+    const benda = [];
+    s.traverse(o => { if (!o.isMesh) return; const kb = new T.Box3().setFromObject(o), u = kb.getSize(new T.Vector3()); if (u.x < 6 && u.z < 6 && kb.max.y > .2) benda.push({ o, kb, u }); });
+    const isi = benda.map(b => b.kb);
+    const kayu = (w, h, d, x, y, z, g, c = 0x9a6234) => { balok(w, h, d, c, x, y, z, g).material = tekstur('kayu', c, 1, 1); };
+    const pasang = (g, titik, posisi) => { // posisi: [x, z, putar]; muka perabot ke +z lokal
+      for (const [x, z, ry] of posisi) {
+        g.rotation.y = ry; taruh(s, isi, g, [[x, 0, z]]);
+        if (g.parent) { r.titik.push({ ...titik, x: x + Math.sin(ry) * .9, z: z + Math.cos(ry) * .9, r: 1.1 }); return; }
+      }
+    };
+    const K = Math.PI / 2, kompor = new T.Group();
+    balok(1.3, .9, .7, 0xf2eee4, 0, .45, 0, kompor).material = tekstur('ubin', 0xf2eee4, 2, 2);
+    balok(1.36, .08, .76, 0xb8c0c6, 0, .94, 0, kompor).material = tekstur('baja', 0xb8c0c6, 1, 1);
+    [-.33, .33].forEach(x => mesh(new T.TorusGeometry(.17, .035, 4, 10).rotateX(K), 0x2b2b30, x, 1, 0, kompor));
+    mesh(new T.CylinderGeometry(.2, .18, .26, 10), 0x8a9199, -.33, 1.14, 0, kompor).material = tekstur('baja', 0x8a9199, 1, 1);
+    mesh(new T.CylinderGeometry(.23, .17, .08, 10), 0x33333a, .33, 1.06, 0, kompor); balok(.34, .05, .07, 0x3a241a, .68, 1.07, 0, kompor);
+    [-.3, 0, .3].forEach(x => balok(.09, .09, .05, 0x33333a, x, .76, .37, kompor));
+    pasang(kompor, { id: 'masak', label: '🍳 Masak Ikan' }, [[-4.9, -1, K], [-4.9, -2.6, K], [-4.9, 1, K], [-3.6, -3.95, 0], [4.9, -2.6, -K]]);
+    const lemari = new T.Group();
+    kayu(1.4, 2.1, .6, 0, 1.05, 0, lemari, 0x8a5530); kayu(1.5, .12, .68, 0, 2.16, 0, lemari, 0x5a3418);
+    [-.34, .34].forEach(x => { kayu(.6, 1.8, .05, x, 1.05, .32, lemari, 0x6b3f1f); kayu(.44, 1.6, .05, x, 1.05, .345, lemari, 0xa9713d); balok(.05, .24, .06, 0xf2c14e, x - Math.sign(x) * .22, 1.05, .39, lemari); });
+    pasang(lemari, { id: 'lemari', label: '🗄️ Ganti Tas / Outfit' }, [[4.95, 2.4, -K], [4.95, .8, -K], [4.95, -2.4, -K], [-4.95, 2.8, K], [3.4, -3.95, 0]]);
+    // meja makan: ganti kotak polos di atasnya dengan piring + lauk
+    const t = r.titik.find(q => q.id === 'makan'); if (!t) return;
+    const jarak = b => Math.hypot(b.o.getWorldPosition(new T.Vector3()).x - t.x, b.o.getWorldPosition(new T.Vector3()).z - t.z);
+    const meja = benda.filter(b => b.u.x >= .8 && b.u.z >= .6 && b.u.y <= .25 && b.kb.max.y > .5 && b.kb.max.y < 1.3 && jarak(b) < 2.5).sort((a, b) => jarak(a) - jarak(b))[0];
+    if (!meja) return;
+    const atas = meja.kb.max.y, c = meja.kb.getCenter(new T.Vector3());
+    benda.forEach(b => { const p = b.kb.getCenter(new T.Vector3()); if (b !== meja && b.kb.min.y >= atas - .05 && b.u.y < .5 && p.x > meja.kb.min.x && p.x < meja.kb.max.x && p.z > meja.kb.min.z && p.z < meja.kb.max.z) b.o.visible = false; });
+    [-.25, .25].forEach((f, i) => {
+      const x = c.x + f * meja.u.x, z = c.z;
+      mesh(new T.CylinderGeometry(.24, .18, .05, 10), 0xfdfbf5, x, atas + .025, z, s);
+      if (i) { mesh(faset(new T.IcosahedronGeometry(.11, 0).scale(1.6, .5, .8)), 0xd9822b, x, atas + .09, z, s); mesh(faset(new T.IcosahedronGeometry(.05, 0)), 0x4c9a35, x + .1, atas + .09, z + .09, s); }
+      else { mesh(faset(new T.IcosahedronGeometry(.13, 1).scale(1, .6, 1)), 0xfff8e1, x, atas + .1, z, s); mesh(faset(new T.IcosahedronGeometry(.06, 0)), 0xc0392b, x + .12, atas + .08, z + .05, s); }
+    });
+  }
   function hias(r, key) {
     if (key === 'warung') {
       r.titik = r.titik.filter(q => q.id !== 'layani' && q.id !== 'toko');
@@ -565,8 +608,17 @@
       else if (kayu.includes(c)) o.material = tekstur('kayu', c, 1, 1);
     });
     [[0, -4.46, 11, .08], [-5.46, 0, .08, 9], [5.46, 0, .08, 9]].forEach(([x, z, a, b]) => balok(a, .9, b, 0x8a5a2b, x, .45, z, r.scene).material = tekstur('kayu', 0x8a5a2b, 4, 1));
+    // tekstur sisa permukaan polos (meja, rak, papan) di semua ruangan
+    const hsl = {};
+    r.scene.traverse(o => {
+      const q = o.geometry?.parameters, m = o.material;
+      if (!q?.width || !m?.color || m.map || m.transparent || m.isMeshBasicMaterial || Math.max(q.width, q.height, q.depth) < .5) return;
+      m.color.getHSL(hsl);
+      o.material = tekstur(hsl.h > .03 && hsl.h < .12 && hsl.l < .6 ? 'kayu' : 'plester', m.color.getHex(), 1, 1);
+    });
     const n = /^kelas/.test(key) ? ['guru_p', -2, -2.8, 'Ayo kerjakan soalnya!'] : { bk: ['guru_p', 0, -3.4, 'Mau cerita? Ibu dengarkan.'], mbg: ['ibuKantin', 1.2, -2.8, 'Pilih paket makanmu, ya.'], perpustakaan: ['pustakawan', 1.3, -2.6, 'Ssst, selamat membaca.'], kantin: ['ibuKantin', 0, -3.4, 'Lapar? Makan yang sehat!'], warung: ['guru', 0, -3.5, 'Selamat datang di Koperasi!'] }[key];
     if (n) { const g = orang(n[0]); const naik = /kantin|warung/.test(key) ? .35 : 0; g.scale.setScalar(.86); g.position.set(n[1], naik, n[2]); r.scene.add(g); if (naik) balok(2.4, naik, .7, 0x6b3f1f, n[1], naik / 2, n[2], r.scene); r.dinding.push(r.badanStaf = { x: n[1], z: n[2], w: .25, d: .25, h: 2 }); const b = gelembung(0, 3.2, 0, g); r.penjaga = g; r.ucapan = b; b.scale.set(3 / g.scale.x, .47 / g.scale.x, 1); b.tulis(n[3]); r.dinding.push({ x: n[1], z: n[2], w: .35, d: .35, h: 2 }); }
+    if (key === 'rumah') perabotRumah(r);
     r.kursi = kursi; r.key = key;
     dekor(r, key);
     if (key === 'bk') Object.assign(r.titik.find(q => q.id === 'bk'), { id: 'duduk', label: '🪑 Duduk untuk konsultasi', z: -.5 });
@@ -1760,8 +1812,18 @@
     R.render(dalam.scene, cam);
   }
 
+  let jatuh = 0, bingkai = 0, sejak = 0;
   function langkah(kini) {
     raf = requestAnimationFrame(langkah);
+    const atur = window.GAME_SETTINGS || {}, sela = 1000 / (atur.fps === '30' ? 30 : 60);
+    if (kini < jatuh - 2) return;
+    jatuh = Math.max(jatuh + sela, kini);
+    bingkai++;
+    if (kini - sejak >= 500) {
+      const e = document.getElementById('g-fps');
+      if (e) { e.style.display = atur.fpsInd === 'on' ? 'block' : 'none'; e.textContent = Math.round(bingkai * 1000 / (kini - sejak)) + ' FPS'; }
+      bingkai = 0; sejak = kini;
+    }
     const dt = Math.min(.034, (kini - lalu) / 1000 || 0); lalu = kini; waktu += dt;
     if (dalam) { api.lepasSelang?.(); return langkahDalam(dt); }
     const p = pemain.position;
