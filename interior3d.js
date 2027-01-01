@@ -2,19 +2,19 @@
 window.INTERIOR3D = function (c, key) {
   'use strict';
   const { T, balok, mesh, faset, papan3d } = c;
-  const scene = new T.Scene(), g = new T.Group(), dinding = [], titik = [];
+  const scene = new T.Scene(), g = new T.Group(), dinding = [], titik = [], alas = [];
   scene.background = new T.Color(0x2b1a10); scene.add(g);
   scene.add(new T.HemisphereLight(0xffffff, 0x8a6a4a, .85));
   const lampu = new T.DirectionalLight(0xfff0d0, .35); lampu.position.set(3, 8, 5); scene.add(lampu);
   const W = 11, D = 9, kelas = /^kelas(\d)$/.exec(key)?.[1];
   const kotak = (w, h, d, warna, x, y, z) => balok(w, h, d, warna, x, y, z, g);
-  const benda = (x, z, w, d, h, warna) => { kotak(w, h, d, warna, x, h / 2, z); dinding.push({ x, z, w: w / 2, d: d / 2, h }); };
+  const benda = (x, z, w, d, h, warna) => { kotak(w, h, d, warna, x, h / 2, z); dinding.push({ x, z, w: w / 2, d: d / 2, h }); alas.push([x, z, w, d]); };
   const meja = (x, z, w = 1.6, d = .9, warna = 0xa9713d) => {
     kotak(w, .1, d, warna, x, .75, z);
     [-1, 1].forEach(a => [-1, 1].forEach(b => kotak(.1, .75, .1, 0x6b3f1f, x + a * (w / 2 - .1), .37, z + b * (d / 2 - .1))));
     dinding.push({ x, z, w: w / 2, d: d / 2, h: 1 });
   };
-  const kursi = (x, z) => { kotak(.55, .08, .55, 0xc98a4b, x, .45, z); kotak(.55, .6, .08, 0xc98a4b, x, .75, z + .28); kotak(.1, .45, .1, 0x6b3f1f, x, .22, z); };
+  const kursi = (x, z) => { alas.push([x, z + .05, .6, .6]); kotak(.55, .08, .55, 0xc98a4b, x, .45, z); kotak(.55, .6, .08, 0xc98a4b, x, .75, z + .28); kotak(.1, .45, .1, 0x6b3f1f, x, .22, z); };
   const aksi = (x, z, id, label) => titik.push({ x, z, id, label });
   const jendela = (x, z, ry) => { const j = kotak(1.5, 1.2, .08, 0x9fd8ff, x, 1.9, z); j.rotation.y = ry; kotak(.08, 1.2, .1, 0x8a5a2b, x, 1.9, z).rotation.y = ry; };
   const nampan = (x, y, z) => { kotak(.7, .06, .45, 0xcfd8dc, x, y, z); [0xffffff, 0xf29c38, 0x6fbf44, 0xe53935, 0x64b5f6].forEach((w, i) => kotak(.12, .09, .14, w, x - .26 + i * .13, y + .06, z + (i % 2 ? .08 : -.08))); };
@@ -63,5 +63,16 @@ window.INTERIOR3D = function (c, key) {
     aksi(0, 0, 'bk', '💬 Bercerita dengan Guru BK');
   }
   function bolaTanaman(x, z) { benda(x, z, .6, .6, .5, 0xc9855a); mesh(faset(new T.IcosahedronGeometry(.55, 0)), 0x3fa53f, x, .95, z, g); }
+  // bayangan kontak lembut: satu InstancedMesh (1 draw call)
+  let bm = window.INTERIOR3D.bayang;
+  if (!bm) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const k = cv.getContext('2d'); k.shadowColor = 'rgba(0,0,0,.5)'; k.shadowBlur = 14; k.shadowOffsetX = 64; k.fillRect(-52, 12, 40, 40);
+    bm = window.INTERIOR3D.bayang = new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthWrite: false });
+  }
+  // geometri sengaja di y=-100 (instance menaikkannya lagi) agar taruh() di world3d.js tidak menganggapnya benda
+  const im = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, -100, 0), bm, alas.length), o = new T.Object3D();
+  alas.forEach(([x, z, w, d], i) => { o.position.set(x, 100.012, z); o.scale.set(w * 1.25 + .2, 1, d * 1.25 + .2); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+  im.frustumCulled = false; scene.add(im);
   return { scene, dinding, titik, w: W / 2, d: D / 2 };
 };

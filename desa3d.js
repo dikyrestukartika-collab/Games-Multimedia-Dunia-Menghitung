@@ -1,7 +1,7 @@
 /* desa3d.js — desa di luar gerbang: rumah, sawah, kota kecil (dipanggil world3d.js) */
 window.DESA3D = function (c) {
   'use strict';
-  const { T, scene, mesh, balok, faset, tekstur, dinding } = c;
+  const { T, scene, mesh, balok, faset, tekstur, dinding, angin, pengaturan } = c;
   const grup = () => { const g = new T.Group(); scene.add(g); return g; };
   const padat = (x, z, w, d, h = 4) => dinding.push({ x, z, w: w / 2, d: d / 2, h });
   const bola = (r, warna, x, y, z, g) => mesh(faset(new T.IcosahedronGeometry(r, 0)), warna, x, y, z, g);
@@ -43,10 +43,10 @@ window.DESA3D = function (c) {
   const rumah = grup(), R = new T.Group(); R.position.set(-14, 0, 31); R.rotation.y = Math.PI; rumah.add(R);
   const profil = new T.Shape();
   [[-3, 0], [3, 0], [3, 3], [0, 5.2], [-3, 3]].forEach(([x, y], i) => profil[i ? 'lineTo' : 'moveTo'](x, y));
-  mesh(new T.ExtrudeGeometry(profil, { depth: 5, bevelEnabled: false }), 0xf2c35b, 0, 0, -2.5, R);
+  mesh(new T.ExtrudeGeometry(profil, { depth: 5, bevelEnabled: false }), 0xf2c35b, 0, 0, -2.5, R).material = tekstur('plester', 0xf2c35b, .5, .5);
   balok(6.12, .8, 5.12, 0x9aa0a8, 0, .4, 0, R);
   for (let i = 0; i < 14; i++) bola(.2, i % 2 ? 0xc3c8ce : 0x848a92, (i % 7) * .95 - 2.85, .22 + (i > 6 ? .38 : 0), 2.57, R).scale.z = .25;
-  [-1, 1].forEach(s => { balok(4.2, .24, 5.8, 0xd9403a, s * 1.6, 4.2, .05, R).material = tekstur('bata', 0xd9403a, 3, 4); R.children[R.children.length - 1].rotation.z = -s * .633; });
+  [-1, 1].forEach(s => { balok(4.2, .24, 5.8, 0xd9403a, s * 1.6, 4.2, .05, R).material = tekstur('genteng', 0xd9403a, 3, 4); R.children[R.children.length - 1].rotation.z = -s * .633; });
   balok(.75, 1.9, .75, 0xf2c35b, 1.5, 4.9, -.6, R); balok(1, .22, 1, 0x8d8478, 1.5, 5.95, -.6, R);
   const lengkung = (x, y, lebar, tinggi, warna, z) => {
     balok(lebar, tinggi, .08, warna, x, y, z, R);
@@ -70,19 +70,20 @@ window.DESA3D = function (c) {
   [[-18, 27], [-10, 27.5], [-21, 33.5], [-7, 30]].forEach(([x, z]) => { bola(.55, 0x3fa53f, x, .35, z, rumah); bola(.4, 0x49b348, x + .6, .28, z, rumah); });
 
   // ---- sawah: petak bertingkat dengan pematang yang bisa dilalui ----
-  const sawah = grup();
+  const sawah = grup(), padi = { 0xf0cf5a: [[], []], 0x8ccb45: [[], []] };
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     const x = -58 + i * 8.5, z = -16 + j * 8.5, kuning = (i + j) % 3 === 0, t = .08 + (3 - i) * .05;
     balok(7.4, t, 7.4, kuning ? 0xd9b84a : 0x6fae3c, x, t / 2, z, sawah);
+    let n = 0;
     for (let a = -3; a <= 3; a += 1.2) for (let b = -3; b <= 3; b += 1.2)
-      mesh(new T.ConeGeometry(.13, .5, 4), kuning ? 0xf0cf5a : 0x8ccb45, x + a, t + .25, z + b, sawah);
+      padi[kuning ? 0xf0cf5a : 0x8ccb45][n++ % 2].push([x + a, t, z + b]);
   }
 
   // ---- kota kecil ----
   const kota = grup();
   [[42, 14, 0, 0xffd58a, 0x2e8b73], [50, 14, 0, 0xc8ecb0, 0xd9542f], [58, 14, 0, 0xbcd8f5, 0x7b5ea7], [44, 31, Math.PI, 0xffc9c0, 0x3f62a8], [56, 31, Math.PI, 0xfff1d0, 0x2e8b57]].forEach(([x, z, hadap, warna, atap]) => {
     const t = new T.Group(); t.position.set(x, 0, z); t.rotation.y = hadap; kota.add(t);
-    balok(6, 3.4, 4.4, warna, 0, 1.7, 0, t); balok(6.4, .4, 4.8, atap, 0, 3.6, 0, t);
+    balok(6, 3.4, 4.4, warna, 0, 1.7, 0, t).material = tekstur('plester', warna, 3, 2); balok(6.4, .4, 4.8, atap, 0, 3.6, 0, t);
     for (let i = 0; i < 8; i++) balok(.7, .1, 1, i % 2 ? 0xffffff : atap, -2.45 + i * .7, 2.55, 2.6, t).rotation.x = .35;
     balok(1.1, 2.1, .08, 0x6b3f1f, 1.7, 1.05, 2.23, t); balok(3, 1.3, .08, 0x9fd8ff, -.8, 1.35, 2.23, t);
     padat(x, z, 6, 4.4);
@@ -94,11 +95,29 @@ window.DESA3D = function (c) {
   const bagian = [[rumah, -14, 31], [sawah, -45, -3], [kota, 50, 22]];
   [jalan, ...bagian.map(b => b[0])].forEach(gabung);
 
+  // padi instanced + goyang angin (dipasang SETELAH gabung)
+  const rumpun = Object.entries(padi).map(([warna, [ganjil, genap]]) => {
+    const daftar = ganjil.concat(genap), w = new T.Color(+warna), o = new T.Object3D();
+    const geo = new T.ConeGeometry(.13, .5, 4).translate(0, .25, 0);
+    geo.boundingSphere = new T.Sphere(new T.Vector3(-45.25, .4, -3.25), 24);
+    const m = new T.MeshStandardMaterial({ color: w, emissive: w.clone().multiplyScalar(.12), roughness: .85 });
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uT = angin;
+      sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n transformed.x += sin(uT * 2.0 + instanceMatrix[3].x * .7 + instanceMatrix[3].z * .5) * position.y * .25;');
+    };
+    const im = new T.InstancedMesh(geo, m, daftar.length);
+    daftar.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    sawah.add(im); return im;
+  });
+
   // asap cerobong (tidak digabung)
   const asap = [0, 1, 2, 3, 4].map(() => bola(.17, 0xc9cdd3, 0, 0, 0, rumah));
   asap.forEach(a => { a.castShadow = false; });
 
   return (waktu, p, jauh) => {
+    const s = pengaturan(), hemat = s.ultra !== 'nyala' && (s.grafik === '360p' || s.grafik === '480p');
+    rumpun.forEach(im => { im.count = hemat ? im.instanceMatrix.count >> 1 : im.instanceMatrix.count; });
     asap.forEach((a, i) => { const f = (waktu * .25 + i / 5) % 1; a.position.set(-15.5 + Math.sin(f * 6) * .2 + f * .8, 6.2 + f * 2.2, 31.6); a.scale.setScalar(.6 + f); a.visible = f < .92; });
     bagian.forEach(([g, x, z]) => { g.visible = Math.hypot(p.x - x, p.z - z) < jauh; });
   };

@@ -18,7 +18,7 @@
   };
   const mat = {}, dinding = [], pintu = [], npc = [], input = { x: 0, y: 0, lari: false };
   let el, R, scene, cam, matahari, pemain, mode = 'main', jalan = 0, raf = 0, lalu = 0;
-  let pitch = .3, yaw = 0, waktu = 0, vy = 0, dekat = null, set = { grafik: '720p', ultra: 'mati' };
+  let visualFx = null, diLantai = 0, pitch = .3, yaw = 0, waktu = 0, vy = 0, dekat = null, set = { grafik: '720p', ultra: 'mati' };
   const lihat = new T.Vector3();
 
   const KAYU = [0xa9713d, 0x8d5a34, 0xc98a4b, 0x6b3f1f, 0x8a5530, 0x8a5a2b, 0x4a2c16, 0x5a3418];
@@ -61,7 +61,8 @@
     if (jenis === 'genteng') { k.strokeStyle = 'rgba(40,15,5,.45)'; k.lineWidth = 3;
       for (let y = 0; y < 128; y += 16) for (let x = y % 32 ? -8 : 0; x < 128; x += 16) { k.beginPath(); k.arc(x + 8, y + 6, 8, 0, Math.PI); k.stroke(); } }
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4;
-    return mat[kunciT] = std({ map: t }, jenis === 'kayu' ? .8 : jenis === 'ubin' ? .6 : .92);
+    const [kasar, logam] = { kayu: [.72, 0], ubin: [.38, .04], plester: [.95, 0], genteng: [.62, .06], bata: [.9, 0], baja: [.32, .35] }[jenis] || [.92, 0];
+    const bhn = mat[kunciT] = std({ map: t }, kasar, logam); bhn.userData.jenis = jenis; return bhn;
   }
 
   const gerbang = [];
@@ -497,7 +498,7 @@
     const halus = suasana.siap ? Math.min(1, dt / 4) : 1; suasana.siap = true; // ganti waktu memudar beberapa detik
     matahari.intensity += (sinar * (1 - .6 * kadar) - matahari.intensity) * halus; matahari.color.lerp(tmp.set(warna), halus);
     hemi.intensity += (1.2 * terang * (1 - .2 * kadar) - hemi.intensity) * halus;
-    hemi.groundColor.lerp(tmp.set(malam ? 0x5a4a55 : 0x8f8a4a), halus); lampuTaman.color.set(malam ? 0xffd45a : 0x777766); lampuTaman.fog = !malam; jendelaMalam.color.set(malam ? 0xffc95c : 0x9fd8ff); serangga(malam, kadar > .3); bintang.visible = malam && kadar < .3; rintik.visible = genangan.visible = kadar > 0;
+    hemi.groundColor.lerp(tmp.set(malam ? 0x5a4a55 : 0x8f8a4a), halus); lampuTaman.color.set(malam ? 0xffd45a : 0x777766); lampuTaman.fog = !malam; jendelaMalam.color.set(malam ? 0xffc95c : 0x9fd8ff); serangga(malam, kadar > .3); bintang.visible = malam && kadar < .3; genangan.visible = kadar > 0; rintik.visible = kadar > 0 && !visualFx; // hujan GPU ada di visual3d.js
     rintik.geometry.setDrawRange(0, Math.ceil((hemat() ? 90 : 140) * kadar));
     rintik.material.opacity = kadar; if (genangan.children[0]) genangan.children[0].material.opacity = .4 * kadar;
     if (percik[0]) percik[0].material.opacity = .5 * kadar;
@@ -1809,7 +1810,7 @@
     const t = dalam.titik.find(q => Math.hypot(p.x - q.x, p.z - q.z) < (q.r || 1.3)) || null;
     if (t !== titikKini) { titikKini = t; api.onAksi?.(t); }
     dalam.langkah?.(dt);
-    R.render(dalam.scene, cam);
+    if (visualFx) visualFx.render(dalam.scene, cam, set, waktu); else R.render(dalam.scene, cam);
   }
 
   let jatuh = 0, bingkai = 0, sejak = 0;
@@ -1824,7 +1825,7 @@
       if (e) { e.style.display = atur.fpsInd === 'on' ? 'block' : 'none'; e.textContent = Math.round(bingkai * 1000 / (kini - sejak)) + ' FPS'; }
       bingkai = 0; sejak = kini;
     }
-    const dt = Math.min(.034, (kini - lalu) / 1000 || 0); lalu = kini; waktu += dt;
+    const asli = Math.min(.034, (kini - lalu) / 1000 || 0), dt = visualFx ? visualFx.dt(asli) : asli; lalu = kini; waktu += dt;
     if (dalam) { api.lepasSelang?.(); return langkahDalam(dt); }
     const p = pemain.position;
     let ax = 0, ay = 0;
@@ -1846,6 +1847,8 @@
     if (vy <= 0 && p.y - lantai < .3) p.y = lantai; vy -= 22 * dt; p.y = Math.max(lantai, p.y + vy * dt); if (p.y === lantai) vy = 0; if (duduk) p.y = dudukY;
     const tk = mode === 'main' ? PANCING.find(q => Math.abs(p.x - q.x) < q.w && Math.abs(p.z - q.z) < q.d) || null : null;
     if (tk !== spot) { spot = tk; api.onPancing?.(!!spot); }
+    if (p.y - lantai < .05) diLantai = waktu; // coyote time
+    visualFx?.gerak(pemain, dt);
     hidup.forEach(f => f(dt, p));
     suasana(dt); putar.forEach(([g, s, v]) => { g.rotation[s] += v * dt; });
     kedip(pemain, dt, suaraku.visible); npc.forEach(g => kedip(g, dt, g.gel.visible));
@@ -2009,7 +2012,7 @@
     // pose memegang ompreng dikunci paling akhir, sesudah semua ayunan
     if (api.pegang) pemain.tangan.forEach(t => { t.rotation.set(-1.1, 0, 0); });
     if (duduk) pemain.kaki.forEach(k => { k.rotation.x = -Math.PI / 2; });
-    R.render(scene, cam);
+    if (visualFx) visualFx.render(scene, cam, set, waktu); else R.render(scene, cam);
   }
 
   const api = window.WORLD3D = {
@@ -2022,12 +2025,13 @@
       R.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
       el.appendChild(R.domElement);
       scene = new T.Scene(); cam = new T.PerspectiveCamera(62, 1, .1, 320);
-      bangun(); pintu.push({ key: 'rumah', nama: 'RUMAH', x: -12.6, z: 27.6 }); desa = window.DESA3D?.({ T, scene, mesh, balok, faset, tekstur, dinding }); langit(); taburSampah();
+      bangun(); pintu.push({ key: 'rumah', nama: 'RUMAH', x: -12.6, z: 27.6 }); desa = window.DESA3D?.({ T, scene, mesh, balok, faset, tekstur, dinding, angin, pengaturan: () => set }); langit(); taburSampah();
       avatarKini = opsi.avatar || 'siswa'; pemain = orang(avatarKini); pemain.position.set(0, 0, 11.5); pemain.rotation.y = yaw = Math.PI;
       suaraku = gelembung(0, 3.2, 0, pemain); suaraku.scale.set(3 / pemain.scale.x, .47 / pemain.scale.x, 1); clearDuplicateCharacters(); cam.position.set(0, 3, 17); lihat.set(0, 1.5, 11.5);
       addEventListener('resize', ukuran);
       if (opsi.sekolah) api.setSekolah(opsi.sekolah);
       api.setSettings(opsi.settings || window.GAME_SETTINGS || {});
+      try { visualFx = window.VISUAL3D?.({ T, R, scene, cam, dinding, pintu, tinggi: lantaiDi, bebas: (x, z) => !diJalan(x, z, .4) && !tabrak(x, z, 0, .4) }) || null; } catch (e) { console.warn('visual3d gagal', e); }
       api.resume(); return api;
     },
     setSettings(s) {
@@ -2124,7 +2128,7 @@
       pintu.forEach(q => { if (!q.tanda) { q.tanda = gelembung(q.x, 3.35, q.z); q.tanda.scale.set(1.5, .3, 1); } q.tanda.tulis(status[q.key.startsWith('kelas') ? 'lapangan' : q.key] || ''); });
     },
     setInput(x, y, lari) { input.x = x; input.y = y; input.lari = !!lari; },
-    lompat() { if (mode === 'main' && pemain && Math.abs(pemain.position.y - lantaiDi(pemain.position.x, pemain.position.z)) < .05) vy = 5.5; },
+    lompat() { if (mode === 'main' && pemain && waktu - diLantai < .15 && vy <= .1) { vy = 5.5; diLantai = -1; } },
     setMode(m) { mode = m; dekat = teman = undefined; api.t = 0; api.setInput(0, 0); },
     pause() { cancelAnimationFrame(raf); raf = 0; api.setInput(0, 0); },
     resume() { if (R && !raf) { lalu = performance.now(); ukuran(); raf = requestAnimationFrame(langkah); } }
