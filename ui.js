@@ -1512,6 +1512,7 @@
     (window.THREE ? Promise.resolve() : skrip('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'))
       .then(() => window.DESA3D || skrip('desa3d.js').catch(() => console.warn('desa3d.js tidak ditemukan')))
       .then(() => window.INTERIOR3D || skrip('interior3d.js').catch(() => console.warn('interior3d.js tidak ditemukan')))
+      .then(() => window.KOTA3D || skrip('kota3d.js').catch(() => console.warn('kota3d.js tidak ditemukan')))
       .then(() => window.WORLD3D || skrip('world3d.js')).then(() => {
         const wadah = buat('div', ''); wadah.id = 'g3d'; $('#gbg').after(wadah);
         W = window.WORLD3D.init(wadah, { avatar: avatarPemain, settings: SET, sekolah });

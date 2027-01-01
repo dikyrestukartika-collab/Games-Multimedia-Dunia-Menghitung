@@ -405,7 +405,7 @@
     };
     s.tulis(''); return s;
   }
-  let desa = null, jedaAjak = 0, umurAjak = 0;
+  let kota = null, desa = null, jedaAjak = 0, umurAjak = 0;
   let teman = null, obrol = null, ke = 0, bicara = null, suaraku = null, kotak = null, nampan = null;
   const DIALOG = [['Sudah makan?', 'Sudah, kue lapis enak!', 'Wah, aku mau juga!'], ['Kamu suka berhitung?', 'Suka, apalagi perkalian!', 'Hebat, ayo berlatih!'], ['Mau ke mana?', 'Mau ke Koperasi.', 'Semangat berhitung!']];
   const OBROLAN = [['Hai, kamu tadi makan apa?', 'Aku beli kue lapis di kantin!'], ['Hai, siapa namamu?', 'Aku Dito! Ayo main di lapangan.'], ['PR perkalian sudah?', 'Sudah dong, gampang!']];
@@ -665,6 +665,7 @@
   const PUNCAK = [[-92, -40, 30, 11], [-90, 25, 28, 9], [-94, 80, 30, 11], [92, -20, 30, 10], [94, 45, 28, 9], [90, 100, 26, 8], [-45, -95, 30, 11], [10, -100, 32, 13], [60, -92, 28, 10]];
   const tingkat = h => { const n = h / 2.2, f = Math.floor(n); return (f + halus((n - f - .55) / .45)) * 2.2; };
   function getTerrainHeight(x, z) {
+    if (x > 69 && x < 149 && z > -11 && z < 89) return 0; // lahan kota timur
     let gunung = 0;
     for (const [a, b, r, h] of PUNCAK) gunung = Math.max(gunung, h * halus((r - Math.hypot(x - a, z - b)) / r * 1.4));
     gunung = tingkat(gunung);
@@ -1721,7 +1722,7 @@
   function bangun() {
     scene.background = new T.Color(0x9fdcff);
     scene.fog = new T.FogExp2(0xfbe6c4, .011);
-    const tanah = tambalan(0, 0, 240, 240, 0x8cba4c, 0); tanah.material = tekstur('rumput', 0x8cba4c, 48, 48);
+    const tanah = tambalan(40, 0, 320, 240, 0x8cba4c, 0); tanah.material = tekstur('rumput', 0x8cba4c, 64, 48);
     balok(40, .04, 28, 0xd3bb8c, 0, .01, 0).material = tekstur('paving', 0xd3bb8c, 14, 10);
     balok(24, .05, 15, 0xd9b77c, 0, .03, .5).material = tekstur('paving', 0xd9b77c, 8, 5);
     [[0, -6.5, 22, .12], [0, 7.5, 22, .12], [-11, .5, .12, 14], [11, .5, .12, 14], [0, .5, 22, .12]].forEach(([x, z, a, b]) => balok(a, .02, b, 0xffffff, x, .07, z));
@@ -1836,7 +1837,7 @@
       yaw -= ax * 1.4 * dt; // kamera ikut berbelok
       const s = Math.sin(yaw), c = Math.cos(yaw);
       const dx = s * -ay - c * ax, dz = c * -ay + s * ax;
-      const x = Math.max(-68, Math.min(68, p.x + dx * laju * dt)), z = Math.max(-68, Math.min(110, p.z + dz * laju * dt));
+      const x = Math.max(-68, Math.min(p.z > -8 && p.z < 86 ? 146 : 68, p.x + dx * laju * dt)), z = Math.max(-68, Math.min(110, p.z + dz * laju * dt));
       if (!tabrak(x, p.z, p.y, .45)) p.x = x;
       if (!tabrak(p.x, z, p.y, .45)) p.z = z;
       pemain.rotation.y = belok(pemain.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-12 * dt));
@@ -2008,7 +2009,7 @@
       [kanan, arah.clone().cross(kanan)].forEach(e => { const a = p.dot(e); t.addScaledVector(e, Math.round(a / texel) * texel - a); });
       matahari.target.position.copy(t); matahari.position.set(t.x - 34, t.y + 32, t.z - 30); matahari.target.updateMatrixWorld();
     }
-    desa?.(waktu, p, set.grafik === '360p' ? 55 : 80);
+    desa?.(waktu, p, set.grafik === '360p' ? 55 : 80); kota?.(dt, p);
     // pose memegang ompreng dikunci paling akhir, sesudah semua ayunan
     if (api.pegang) pemain.tangan.forEach(t => { t.rotation.set(-1.1, 0, 0); });
     if (duduk) pemain.kaki.forEach(k => { k.rotation.x = -Math.PI / 2; });
@@ -2025,7 +2026,7 @@
       R.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
       el.appendChild(R.domElement);
       scene = new T.Scene(); cam = new T.PerspectiveCamera(62, 1, .1, 320);
-      bangun(); pintu.push({ key: 'rumah', nama: 'RUMAH', x: -12.6, z: 27.6 }); desa = window.DESA3D?.({ T, scene, mesh, balok, faset, tekstur, dinding, angin, pengaturan: () => set }); langit(); taburSampah();
+      bangun(); pintu.push({ key: 'rumah', nama: 'RUMAH', x: -12.6, z: 27.6 }); desa = window.DESA3D?.({ T, scene, mesh, balok, faset, tekstur, dinding, angin, pengaturan: () => set }); kota = window.KOTA3D?.({ T, scene, balok, mesh, tekstur, dinding, orang, ayun, gelembung, tabrak, AVATAR, hemat }); langit(); taburSampah();
       avatarKini = opsi.avatar || 'siswa'; pemain = orang(avatarKini); pemain.position.set(0, 0, 11.5); pemain.rotation.y = yaw = Math.PI;
       suaraku = gelembung(0, 3.2, 0, pemain); suaraku.scale.set(3 / pemain.scale.x, .47 / pemain.scale.x, 1); clearDuplicateCharacters(); cam.position.set(0, 3, 17); lihat.set(0, 1.5, 11.5);
       addEventListener('resize', ukuran);
