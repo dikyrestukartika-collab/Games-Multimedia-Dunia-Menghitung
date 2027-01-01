@@ -203,7 +203,7 @@
   .g-lobi small{display:block;font-size:.5em}
   .g-putarhp{display:none;position:fixed;inset:0;z-index:200;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#2a1608;color:#fff6e5;text-align:center;font-size:1.3em}
   .g-putarhp b{font-size:3em}
-  @media (orientation:portrait){.g-putarhp{display:flex}}
+  @media (orientation:portrait) and (pointer:coarse){.g-putarhp{display:flex}}
   .g-lembar{padding-top:6px}
   .g-hitung .g-simpan input{width:80%;height:24px;background:#ffe0a3;border:2px dashed #e08a1e;font-size:.7em}
   .g-hitung .g-simpan td{height:auto}
@@ -434,12 +434,12 @@
     } catch (err) { /* browser tidak mendukung */ }
   }
   function isiHUD(coins, stars, totalStars) {
-    stars = Math.max(stars || 0, +baca('dm_bintang') || 0); simpan('dm_bintang', String(stars));
+    stars = Object.values(bacaRapor()).reduce((t, x) => t + x.benar, 0); // bintang = benar sekali coba
     hudAkhir = [coins, stars, totalStars];
     if (coins > koinLalu) { dompet += coins - koinLalu; simpanDompet(); }
     koinLalu = coins;
     const hud = $('#hud');
-    hud.innerHTML = `<span class="g-chip g-nama"></span><span class="g-chip">🪙 ${dompet}</span><span class="g-chip">⭐ ${stars}${totalStars ? ' / ' + totalStars : ''}</span><button type="button" class="g-gir" aria-label="Pengaturan">⚙️</button>`;
+    hud.innerHTML = `<span class="g-chip g-nama"></span><span class="g-chip">🪙 ${dompet}</span><span class="g-chip">⭐ ${stars}</span><button type="button" class="g-gir" aria-label="Pengaturan">⚙️</button>`;
     $('.g-nama', hud).textContent = '👤 ' + namaSiswa;
     
     $('.g-gir', hud).onclick = () => { suara('click'); bukaPengaturan(); };
@@ -515,12 +515,12 @@
   };
 
   // ---- Prestasi ----
-  const LENCANA = { pembeli: ['Pembeli Pertama', 'Bantu satu pembeli berhitung'], teliti: ['Kasir Teliti', '3 soal beruntun tanpa salah'], jelajah: ['Penjelajah Sekolah', 'Kunjungi 4 zona'], ramah: ['Ramah Tamah', 'Mengobrol dengan NPC'], juara: ['Juara Hitung', 'Selesaikan semua soal'], buku: ['Kutu Buku', 'Tamatkan satu buku'], tanya: ['Anak Peduli', 'Tanyai Petani atau Peternak'], tolong: ['Tangan Penolong', 'Bantu warga berhitung sampai selesai'], sempurna: ['Tanpa Salah', 'Selesaikan satu soal tanpa salah'], pustaka: ['Sahabat Perpustakaan', 'Baca buku di perpustakaan'], rajin: ['Rajin Berlatih', 'Selesaikan 10 soal'] };
+  const LENCANA = { teliti: ['Otak Teliti', '3 soal beruntun tanpa salah'], jelajah: ['Penjelajah Sekolah', 'Kunjungi 4 zona'], ramah: ['Ramah Tamah', 'Mengobrol dengan NPC'], juara: ['Juara Hitung', 'Coba latihan Kelas 1 sampai 6'], buku: ['Kutu Buku', 'Tamatkan satu buku'], tanya: ['Anak Peduli', 'Tanyai Petani atau Peternak'], tolong: ['Tangan Penolong', 'Bantu warga berhitung sampai selesai'], sempurna: ['Tanpa Salah', 'Selesaikan satu soal tanpa salah'], pustaka: ['Sahabat Perpustakaan', 'Baca buku di perpustakaan'], rajin: ['Rajin Berlatih', 'Selesaikan 10 soal'] };
   const ambil = k => { try { return JSON.parse(baca(k) || '[]'); } catch (e) { return []; } };
   const punya = new Set(ambil('dm_prestasi')), kunjung = new Set(ambil('dm_kunjung')), tuntas = new Set();
   let beruntun = 0, galat = false;
   function raih(id) {
-    if (punya.has(id)) return;
+    if (!LENCANA[id] || punya.has(id)) return;
     punya.add(id); simpan('dm_prestasi', JSON.stringify([...punya]));
     const t = buat('div', 'g-toast', `🏆 ${LENCANA[id][0]}`); t.setAttribute('role', 'status'); document.body.append(t);
     setTimeout(() => t.remove(), 3000);
@@ -939,9 +939,13 @@
   function catatRapor(n, sekaliCoba) {
     const r = bacaRapor(), k = r[n] || { soal: 0, benar: 0 }; k.soal++; if (sekaliCoba) k.benar++; r[n] = k; simpan('dm_rapor', JSON.stringify(r));
     if (sekaliCoba) raih('sempurna');
+    beruntun = sekaliCoba ? beruntun + 1 : 0; if (beruntun >= 3) raih('teliti');
+    if ([1, 2, 3, 4, 5, 6].every(i => r[i])) raih('juara');
+    isiHUD(...hudAkhir);
     if (Object.values(r).reduce((t, x) => t + x.soal, 0) >= 10) raih('rajin');
   }
-  const tabelRapor = () => { const r = bacaRapor(); return '<table style="margin:8px auto"><tr><th>Kelas / Tugas</th><th>Soal selesai</th><th>Benar sekali coba</th></tr>' + [1, 2, 3, 4, 5, 6, 'Bantu Petani', 'Bantu Peternak', 'Bantu Pembeli'].map(n => { const k = r[n]; return `<tr><td>${n}</td><td>${k?.soal || 0}</td><td>${k ? Math.round(k.benar / k.soal * 100) + '%' : '–'}</td></tr>`; }).join('') + '</table>'; };
+  const TUGAS = [1, 2, 3, 4, 5, 6, 'Bantu Petani', 'Bantu Peternak'];
+  const tabelRapor = () => { const r = bacaRapor(); return '<table style="margin:8px auto"><tr><th>Kelas / Tugas</th><th>Soal selesai</th><th>Benar sekali coba</th></tr>' + TUGAS.map(n => { const k = r[n]; return `<tr><td>${typeof n === 'number' ? 'Kelas ' + n : n}</td><td>${k?.soal || 0}</td><td>${k ? Math.round(k.benar / k.soal * 100) + '%' : '–'}</td></tr>`; }).join('') + '</table>'; };
   let jedaPancing = 0; // cooldown 4 detik
   function tombolJeda(teks, aksi) {
     const b = tombol(teks, () => { if (Date.now() >= jedaPancing) aksi(); });
@@ -1210,7 +1214,6 @@
       baca: modeBaca,
       pinjam: () => { suara('correct'); W.pikir('Aku pinjam satu buku. Nanti kubaca! 📚'); },
       hitung: () => bukaCounter('perpustakaan'),
-      layani: () => dunia?.pintu === 'kantin' ? bukaCounter('kantin') : pilihKoperasi(),
       beli: beliMakan, toko: pilihKoperasi, mbg: ruangMBG, bk: ruangBK
     })[t.id]?.();
   }
@@ -1270,7 +1273,7 @@
       window.GAME_AUDIO?.hewan?.(dekatJenis); bunyiNanti = Date.now() + 6000 + Math.random() * 6000;
     }, 500);
     document.head.append(buat('style', '', '#hud.g{justify-content:flex-end!important}body.g-mancing :is(.g-stik,.g-tombol,.g-menu,.g-aksi3d,.g-masuk,.g-tas){display:none!important}'));
-    W.onAksi = q => { if (q?.id === 'hitung' && W.kunciRuang === 'perpustakaan') q = { ...q, id: 'baca', label: '📖 Baca' }; titik = q; t.hidden = !q; if (q) t.textContent = q.label; };
+    W.onAksi = q => { if (q?.id === 'layani') q = null; if (q?.id === 'hitung' && W.kunciRuang === 'perpustakaan') q = { ...q, id: 'baca', label: '📖 Baca' }; titik = q; t.hidden = !q; if (q) t.textContent = q.label; };
   }
   function ruangBK() {
     const [b] = ruang('Ruang BK', 'bk'), d = EX().bk;
@@ -1452,7 +1455,7 @@
     const atur = ya => { if (ya && energi < 20) kabar('Energi minimal 20 untuk lari. Makan dulu, yuk!'); lariTahan = ya; lari.classList.toggle('aktif', ya); };
     lari.dataset.mt = 'lari'; loncat.dataset.mt = 'lompat';
     $('.g-tombol', el).append(lari, loncat);
-    (window.MT?.atur || kontrolCadangan)({
+    ((matchMedia('(pointer:coarse)').matches && window.MT?.atur) || kontrolCadangan)({
       analog: { turun: geser, gerak: geser, naik: () => { stik.x = stik.y = 0; knop.style.transform = ''; } },
       lari: { turun: () => atur(true), naik: () => atur(false) },
       lompat: { turun: lompat },
@@ -1618,13 +1621,27 @@
     };
     langkah(lalu);
   }
-  const ARAH = { ArrowUp: 'atas', ArrowLeft: 'kiri', ArrowDown: 'bawah', ArrowRight: 'kanan', Shift: 'lari' };
+  const ARAH = { ArrowUp: 'atas', ArrowLeft: 'kiri', ArrowDown: 'bawah', ArrowRight: 'kanan', Shift: 'lari', KeyW: 'atas', KeyA: 'kiri', KeyS: 'bawah', KeyD: 'kanan' };
   addEventListener('keydown', e => {
-    if (!raf || $('.g-modal')) return;
-    if (ARAH[e.key]) { tekan[ARAH[e.key]] = true; e.preventDefault(); }
+    if (!raf || $('.g-modal') || e.ctrlKey || e.metaKey || e.target.matches?.('textarea, input:not([readonly])')) return;
+    const arah = ARAH[e.key] || ARAH[e.code];
+    if (arah) { tekan[arah] = true; e.preventDefault(); }
     else if (e.code === 'Space' && !e.target.closest?.('button')) { e.preventDefault(); if (!e.repeat) lompat(); }
   });
-  addEventListener('keyup', e => { delete tekan[ARAH[e.key]]; });
+  addEventListener('keyup', e => { delete tekan[ARAH[e.key] || ARAH[e.code]]; });
+  // PC: E = aksi, Q/Esc = tutup, angka + Backspace + Enter = isi jawaban
+  addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('textarea, input:not([readonly])')) return;
+    const atas = [...document.querySelectorAll('.g-ruang, .g-modal, .g-pancing')].pop();
+    const tampak = (s, akar = document) => [...akar.querySelectorAll(s)].filter(b => b.getClientRects().length && !b.disabled);
+    let b;
+    if (e.code === 'KeyE' && !atas) b = tampak('button.g-aksi3d, button.g-masuk')[0];
+    else if (atas && (e.key === 'Escape' || e.code === 'KeyQ')) b = tampak('button', atas).filter(x => /Tutup|Batal|Keluar/.test(x.textContent)).pop();
+    else if (atas && /^[0-9]$/.test(e.key)) b = tampak('.g-angka button', atas).find(x => x.textContent === e.key);
+    else if (atas && e.key === 'Backspace') b = tampak('.g-angka button', atas).find(x => x.textContent.startsWith('⌫'));
+    else if (atas && e.key === 'Enter') b = tampak('button', atas).find(x => x.textContent === 'Periksa');
+    if (b) { e.preventDefault(); b.click(); }
+  });
 
   const UI = window.GAME_UI = {
     // handler: { onStart, onGuide, onMap, onReport, onReset }
@@ -1669,7 +1686,27 @@
       }
       if (id === 'guide') {
         const el = layar(id);
-        el.innerHTML = `<div class="g-papan"><h2>Cara bermain</h2><ol style="text-align:left"><li>Baca cerita, lalu pilih yang diketahui dan ditanyakan.</li><li>Pilih kalimat matematikanya.</li><li>Hitung bersusun. Isi satu angka tiap kotak, mulai dari satuan (biru).</li></ol></div>`;
+        el.innerHTML = `<div class="g-papan" style="text-align:left"><h2 style="text-align:center">Cara bermain</h2>
+          <h3>Kegiatan</h3><ul>
+            <li>Jelajahi sekolah dan desa, lalu masuk ke ruangan lewat pintunya.</li>
+            <li><b>Kelas 1–6:</b> kerjakan soal cerita di papan tulis.</li>
+            <li><b>Bantu Hitung:</b> bantu Petani dan Peternak menghitung.</li>
+            <li><b>Koperasi:</b> beli pulpen (untuk menjawab soal), ransel, dan aksesori, atau jual hasilmu.</li>
+            <li><b>Lainnya:</b> antar MBG, baca buku, memancing, menyiram tanaman, dan menyapu.</li>
+            <li><b>Energi:</b> untuk berlari. Isi lagi dengan makan, duduk, atau tidur.</li>
+            <li><b>Rapor:</b> buka ☰ Menu, lalu Lihat Rapor. Nilai dihitung dari jawaban benar sekali coba.</li>
+          </ul>
+          <h3>Kontrol Windows / PC</h3><ul>
+            <li><b>W A S D</b> atau <b>panah</b>: jalan dan belok</li>
+            <li><b>Shift</b>: lari · <b>Spasi</b>: lompat</li>
+            <li><b>Seret mouse</b>: putar kamera</li>
+            <li><b>E</b>: tombol aksi (masuk, duduk, bantu, beli)</li>
+            <li><b>Angka, Backspace, Enter</b>: isi, hapus, periksa jawaban (klik kotak untuk pindah)</li>
+            <li><b>Q</b> atau <b>Esc</b>: tutup jendela</li>
+          </ul>
+          <h3>Kontrol HP</h3><ul>
+            <li>Joystick untuk berjalan, tombol Lari dan Lompat, geser layar untuk kamera.</li>
+          </ul></div>`;
         el.firstChild.append(tombol('Ke peta sekolah', ke('onMap', 'map')));
       }
       window.scrollTo?.(0, 0);
@@ -1732,10 +1769,9 @@
         if (W && window.INTERIOR3D && W.masuk(dunia.pintu)) { document.body.classList.add('g-dalam'); if (z.bgKey === 'warung') kunjungKoperasi(); return; }
         if (z.bgKey === 'bk') return ruangBK();
         if (z.bgKey === 'mbg') return ruangMBG();
-        if (z.bgKey === 'lapangan' && W && +kelasNo !== 4) return kuisKelas(+kelasNo);
-        pos = pintu(denah(), z.bgKey); // keluar nanti = depan pintu ini
-        const masuk = () => muat(z.bgKey === 'lapangan' && W ? 'Kelas ' + kelasNo : RUANG[z.bgKey].nama, () => onSelectZone?.(z.id));
-        if (z.bgKey === 'perpustakaan') pilihPerpus(masuk); else if (z.bgKey === 'warung') pilihKoperasi(); else masuk();
+        if (z.bgKey === 'lapangan') return kuisKelas(+kelasNo);
+        if (z.bgKey === 'kantin') return beliMakan();
+        if (z.bgKey === 'perpustakaan') pilihPerpus(); else if (z.bgKey === 'warung') pilihKoperasi();
       });
       dunia.masuk.className = 'g-masuk'; dunia.masuk.hidden = true;
       el.append(dunia.masuk);
@@ -1872,18 +1908,18 @@
       }
     },
 
-    // stats: { coins, stars, totalStars, storyPct, mathPct }
-    renderReport(stats = {}) {
+    // nilai dihitung dari latihan kelas dan bantuan warga (dm_rapor)
+    renderReport() {
       const tersimpan = baca('playerSchool') || '', sd = cekSekolah(tersimpan) ? sekolah : tersimpan;
-      const skor = Math.round(((stats.storyPct || 0) + (stats.mathPct || 0)) / 2);
-      const predikat = skor >= 90 ? 'A (Sangat Baik)' : skor >= 75 ? 'B (Baik)' : skor >= 60 ? 'C (Cukup)' : 'D (Perlu Latihan)';
-      const { coins = 0, stars = 0, totalStars = 0, storyPct = 0, mathPct = 0 } = stats;
-      const bar = (nama, v) => `<p>${nama}: <b>${Math.round(v)}%</b><br><progress max="100" value="${v}" style="width:90%;height:22px"></progress></p>`;
+      const r = bacaRapor(), isi = TUGAS.map(n => r[n]).filter(Boolean);
+      const soalnya = isi.reduce((t, k) => t + k.soal, 0), benar = isi.reduce((t, k) => t + k.benar, 0);
+      const skor = soalnya ? Math.round(benar / soalnya * 100) : null;
+      const predikat = skor === null ? 'Belum ada nilai' : skor >= 90 ? 'A (Sangat Baik)' : skor >= 75 ? 'B (Baik)' : skor >= 60 ? 'C (Cukup)' : 'D (Perlu Latihan)';
       const el = layar('report');
-      el.innerHTML = `<div class="g-papan"><h2>Rapor Harian — ${sd}</h2><p>Nilai Akhir: <b style="font-size:1.8em">${skor}</b> / 100<br>Predikat: <b>${predikat}</b></p><p>👤 <b>${namaSiswa}</b></p><p>🪙 ${dompet} koin<br>⭐ ${stars}${totalStars ? ' dari ' + totalStars : ''} bintang</p>${bar('Pemahaman cerita', storyPct)}${bar('Ketelitian hitung bersusun', mathPct)}</div>`;
+      el.innerHTML = `<div class="g-papan"><h2>Rapor Harian — ${sd}</h2><p>👤 <b>${namaSiswa}</b></p><p>Nilai Akhir: <b style="font-size:1.8em">${skor ?? '–'}</b>${skor === null ? '' : ' / 100'}<br>Predikat: <b>${predikat}</b></p>
+        <p>✏️ ${soalnya} soal selesai · ✅ ${benar} benar sekali coba<br>🪙 ${dompet} koin · 📚 ${dibaca.size} buku dibaca · 🏆 ${[...punya].filter(k => LENCANA[k]).length}/${Object.keys(LENCANA).length} prestasi</p>${tabelRapor()}</div>`;
       el.firstChild.append(tombol('Ke peta sekolah', () => aksi.onMap ? aksi.onMap() : UI.showScreen('map')),
         tombol('Main dari awal', konfirmasiReset));
-      el.firstChild.insertAdjacentHTML('beforeend', '<h3>Latihan Kelas 1–6</h3>' + tabelRapor());
       UI.showScreen('report');
     }
   };

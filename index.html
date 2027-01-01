@@ -81,9 +81,7 @@
     };
 
     function rapor() {
-      const persen = ([b, s]) => b + s ? b / (b + s) * 100 : 0;
-      UI.renderReport({ coins: bintang() * 10, stars: bintang(), totalStars: semua.length * 3,
-        storyPct: persen(coba.hitung), mathPct: persen(coba.hitung) });
+      UI.renderReport();
       hud();
       bunyi('win');
     }

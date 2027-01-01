@@ -21,7 +21,7 @@
   };
   window.GAME_AUDIO = {
     enabled: true,
-    toggleMute() { this.enabled = !this.enabled; if (this.enabled) this.play('click'); return this.enabled; },
+    toggleMute() { this.enabled = !this.enabled; this.musikAtur?.(...this.aturan); if (this.enabled) this.play('click'); return this.enabled; },
     play(nama, tunda = 0) {
       if (!this.enabled || !suara[nama] || !konteks()) return;
       try {
@@ -36,32 +36,21 @@
       } catch (e) { /* suara tidak boleh menghentikan game */ }
     }
   };
-  // BGM: melodi pentatonik, dijadwalkan per nada
-  const lagu = [523,659,784,659,880,784,659,0,587,659,784,587,523,587,523,0], bas = [131,175,147,196];
-  let jam = 0, ke = 0, induk = null, boleh = false, nyala = true, vol = .5;
-  function detak() {
-    if (!ctx || ctx.state !== 'running' || document.hidden) return;
-    const t = ctx.currentTime + .05;
-    [[lagu[ke % 16], 'triangle', .12, .25], [ke % 4 ? 0 : bas[(ke / 4) % 4], 'sine', .16, .8]].forEach(([f, gel, v, d]) => {
-      if (!f) return;
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = gel; o.frequency.value = f;
-      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-      o.connect(g); g.connect(induk); o.start(t); o.stop(t + d);
-    });
-    ke++;
-  }
+  // BGM: backsound.mp3 diputar berulang
+  let lagu = null, boleh = false, nyala = true, vol = .5;
   function segarkan() {
     try {
-      if (boleh && nyala && konteks()) {
-        if (!induk) { induk = ctx.createGain(); induk.connect(ctx.destination); }
-        induk.gain.value = vol;
-        if (!jam) jam = setInterval(detak, 280);
-      } else { clearInterval(jam); jam = 0; }
+      if (!lagu) { lagu = new Audio('backsound.mp3'); lagu.loop = true; lagu.preload = 'auto'; }
+      lagu.volume = Math.max(0, Math.min(1, vol));
+      if (boleh && nyala && vol > 0 && window.GAME_AUDIO.enabled && !document.hidden) lagu.play()?.catch(() => {});
+      else lagu.pause();
     } catch (e) { /* musik opsional */ }
   }
   window.GAME_AUDIO.musik = ya => { boleh = ya; segarkan(); };
-  window.GAME_AUDIO.musikAtur = (ya, v) => { nyala = ya; vol = v; segarkan(); };
+  window.GAME_AUDIO.aturan = [true, .5];
+  window.GAME_AUDIO.musikAtur = (ya, v) => { nyala = ya; vol = v; window.GAME_AUDIO.aturan = [ya, v]; segarkan(); };
+  document.addEventListener('keydown', segarkan);
+  document.addEventListener('visibilitychange', segarkan);
   document.addEventListener('pointerdown', segarkan);
   // Android: aktifkan audio pada sentuhan pertama
   document.addEventListener('pointerdown', konteks, { once: true });
